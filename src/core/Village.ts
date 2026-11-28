@@ -54,6 +54,19 @@ export function nextBuilding(buildings: readonly Building[], collected: number):
   return buildings.filter((b) => collected < b.need).sort((a, b) => a.need - b.need)[0] ?? null;
 }
 
+/** 마을 질문 해설: 질문 한 줄 + 정답 한 줄 (베트남어와 뜻). 정답 줄은 굵게 */
+export interface TalkLine {
+  vi: string;
+  ko: string;
+  strong?: boolean;
+}
+export function answerLines(q: VillageQuestion): TalkLine[] {
+  return [
+    { vi: q.q, ko: q.ko },
+    { vi: q.right, ko: q.rightKo, strong: true },
+  ];
+}
+
 /** 다음 재건 목표: 건물 이름, 필요한 수, 남은 수 (다 지었으면 null) */
 export interface RebuildGoal {
   name: string;

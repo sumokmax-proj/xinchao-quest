@@ -90,7 +90,7 @@ export function sanitizeDex(raw: unknown): Dex {
   return out;
 }
 
-/* ---------- 단어장 화면용 정리 ---------- */
+/* ---------- 단어 도감 화면용 정리 ---------- */
 
 export interface BookEntry {
   vi: string;

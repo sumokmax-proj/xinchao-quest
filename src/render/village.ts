@@ -185,7 +185,7 @@ function gate(w: number): THREE.Group {
   return g;
 }
 
-/** 마을 축제 등불: 두 줄로 걸린 색 등 */
+/** 등불 축제: 두 줄로 걸린 색 등 */
 function lanterns(grid: Grid, rows: number[]): THREE.Group {
   const g = new THREE.Group();
   const colors = ['#e8463a', '#f2c84b', '#e87a2a'];

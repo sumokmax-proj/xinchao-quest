@@ -45,8 +45,9 @@
 
   <div class="talk" id="talk" hidden>
     <p class="tname" id="talkName"></p>
-    <p class="ttext" id="talkText" lang="vi"></p>
+    <p class="ttext"><span id="talkText" lang="vi"></span><small id="talkTitleKo" hidden></small><em class="tbadge" id="talkBadge" hidden></em></p>
     <p class="tsub" id="talkSub"></p>
+    <div class="tlines" id="talkLines" hidden></div>
     <div class="qa" id="talkOpts" hidden>
       <button type="button" id="talkL"><span class="arr">←</span><span id="talkLText" lang="vi"></span></button>
       <button type="button" id="talkR"><span id="talkRText" lang="vi"></span><span class="arr">→</span></button>
@@ -80,7 +81,7 @@
     <p class="profile" id="startProfile" hidden></p>
     <div class="daily" id="startDaily" role="img" hidden></div>
     <button type="button" class="btn" id="btnStart">모험 시작</button>
-    <button type="button" class="btn ghost" id="btnBook">단어장 <small id="bookCount"></small><i class="badge" id="bookBadge" hidden></i></button>
+    <button type="button" class="btn ghost" id="btnBook">단어 도감 <small id="bookCount"></small><i class="badge" id="bookBadge" hidden></i></button>
     <p class="note" id="startNote"></p>
   </section>
 
@@ -143,7 +144,7 @@
     </div>
     <div class="btnrow">
       <button type="button" class="btn ghost" id="btnMenu">목록</button>
-      <button type="button" class="btn ghost" id="btnBook2">단어장</button>
+      <button type="button" class="btn ghost" id="btnBook2">단어 도감</button>
       <button type="button" class="btn" id="btnRetry">다시 하기</button>
     </div>
   </section>

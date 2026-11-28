@@ -178,11 +178,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   #endOv .endstars .starrow i{font-size:28px}
   #endOv .stats div{padding:4px 10px}
 }
-.btnrow{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}
-.btnrow.two{grid-template-columns:1fr 2fr}
+.btnrow{display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+.btnrow.two{grid-template-columns:auto 1fr}
 .endtip{margin:0;align-self:center;background:#3a2c12;border:1px solid var(--gold);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--gold);text-align:center}
 .btnrow .btn.urge{border:2px solid var(--gold);animation:teach .9s ease-in-out infinite}
-.btnrow .btn{padding:0 6px}
+.btnrow .btn{padding:0 12px;white-space:nowrap}
+@media (max-width:360px){.btnrow .btn{font-size:14px;padding:0 8px}}
 /* 스테이지 목록 */
 .stage{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 12px}
 .stage .num{width:34px;height:34px;flex:none;border-radius:50%;background:var(--teal);color:#06231f;display:grid;place-items:center;font-family:var(--font-display);font-size:18px}
@@ -220,7 +221,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #game:has(#startOv:not([hidden])) .hudaily{display:none} /* 시작 화면에는 가운데 막대만 */
 .hudaily span{font-size:0}
 .hudaily span::before{content:"오늘";font-size:11px}
-/* 단어장 */
+/* 단어 도감 */
 .overlay.book{z-index:11;justify-content:flex-start;background:var(--night);padding-top:calc(20px + env(safe-area-inset-top))}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border-radius:14px;padding:4px}
 .tabs button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:700;color:var(--muted)}
@@ -250,6 +251,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tname{margin:0;font-size:12px;font-weight:800;color:#a0602a}
 .ttext{margin:2px 0 0;font-size:20px;font-weight:800;line-height:1.25}
 .tsub{margin:2px 0 0;font-size:13px;color:#5a6a64}
+.ttext{display:flex;align-items:baseline;gap:8px}
+.ttext small{font-size:13px;font-weight:700;color:#5a6a64}
+.tbadge{margin-left:auto;font-style:normal;font-size:14px;font-weight:800;color:#7a4a00;background:#ffd98a;border-radius:10px;padding:2px 8px;align-self:center}
+.ttext [hidden],.tlines[hidden]{display:none}
+.tlines{margin-top:6px;display:grid;gap:6px}
+.tline{display:grid;gap:1px;padding-left:10px;border-left:3px solid #d8cfb8}
+.tline b{font-size:14px;font-weight:600;color:#5a6a64}
+.tline span{font-size:12px;color:#7d8a85}
+.tline.strong{border-left-color:var(--good)}
+.tline.strong b{font-size:17px;font-weight:800;color:#1f2a27}
+.tline.strong span{font-size:13px;color:#5a6a64}
 .tlink{display:block;margin:8px 0 0 auto;min-height:40px;padding:0 14px;border:2px solid #a0602a;border-radius:12px;background:#fff3dc;color:#7a4618;font-weight:800;font-size:14px}
 .tlink:active{background:#f6d9a8}
 .tlink[hidden]{display:none}

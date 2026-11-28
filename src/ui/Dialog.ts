@@ -6,6 +6,13 @@ export interface DialogLink {
   onClick: () => void;
 }
 
+/** 대화창 꾸밈: 제목 옆 한국어 뜻, 오른쪽 배지(보상), 베트남어·뜻 줄들 */
+export interface DialogExtra {
+  titleKo?: string;
+  badge?: string;
+  lines?: { vi: string; ko: string; strong?: boolean }[];
+}
+
 /**
  * 마을 대화창 (화면 아래). NPC에게 부딪히면 뜬다.
  * - 그냥 말: 화면을 누르거나 방향키를 누르면 닫힘
@@ -37,8 +44,9 @@ export class Dialog {
     return this.isOpen && this.onAnswer !== null;
   }
 
-  say(name: string, text: string, sub = '', onClose?: () => void, link?: DialogLink): void {
+  say(name: string, text: string, sub = '', onClose?: () => void, link?: DialogLink, extra?: DialogExtra): void {
     this.open(name, text, sub);
+    if (extra) this.decorate(extra);
     el('talkOpts').hidden = true;
     this.onAnswer = null;
     this.onClose = onClose ?? null;
@@ -105,10 +113,34 @@ export class Dialog {
     this.onClose = null;
   }
 
+  private decorate(x: DialogExtra): void {
+    el('talkTitleKo').textContent = x.titleKo ?? '';
+    el('talkTitleKo').hidden = !x.titleKo;
+    el('talkBadge').textContent = x.badge ?? '';
+    el('talkBadge').hidden = !x.badge;
+    const box = el('talkLines');
+    box.replaceChildren();
+    for (const line of x.lines ?? []) {
+      const row = document.createElement('div');
+      row.className = line.strong ? 'tline strong' : 'tline';
+      const vi = document.createElement('b');
+      vi.lang = 'vi';
+      vi.textContent = line.vi;
+      const ko = document.createElement('span');
+      ko.textContent = line.ko;
+      row.append(vi, ko);
+      box.appendChild(row);
+    }
+    box.hidden = !x.lines?.length;
+  }
+
   private open(name: string, text: string, sub: string): void {
     this.shownAt = performance.now();
     this.link = null;
     el('talkLink').hidden = true;
+    el('talkTitleKo').hidden = true;
+    el('talkBadge').hidden = true;
+    el('talkLines').hidden = true;
     el('talk').hidden = false;
     el('talkName').textContent = name;
     el('talkText').textContent = text;

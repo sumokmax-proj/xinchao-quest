@@ -54,7 +54,7 @@ import { WaveProgress, type WaveData } from './Waves';
 import { rollWave, stageMix } from './WaveRoll';
 import { combineGuard, isStruggling, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
-import { activeNpcs, builtSet, newlyBuilt, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { buy, gearEffects, guardedDamage, pickFood, suggestPurchase, useItem, type GearEffects, type ShopItem } from './Shop';
 import { isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
 
@@ -429,7 +429,7 @@ export class Game {
         this.dialog.say(
           t.building.name,
           '…무너져 있다.',
-          `도감에 단어 ${t.building.need}개를 모으면 다시 지어져요 (지금 ${collected}개)`,
+          `도감에 단어 ${t.building.need}개를 모으면 되살아나요 (지금 ${collected}개)`,
           undefined,
           this.bookLink(collected),
         );
@@ -457,7 +457,7 @@ export class Game {
         const goal = rebuildGoal(VILLAGE.buildings, collected);
         const stage = STAGES[lastUnlocked(STAGES, this.save.stages)];
         const sub = goal
-          ? `새 단어 ${goal.left}개만 더 익히면 ${josa(goal.name, '이', '가')} 다시 지어질 것이오. 다음 목적지: ${stage.name}`
+          ? `새 단어 ${goal.left}개만 더 익히면 ${josa(goal.name, '이', '가')} 되살아날 것이오. 다음 목적지: ${stage.name}`
           : `마을이 완전히 살아났소! 다음 목적지: ${stage.name}`;
         this.dialog.say(npc.name, 'Chào dũng sĩ!', `용사여, 반갑소. ${sub}`, undefined, goal ? this.bookLink(collected) : undefined);
         this.askedThisVisit.add(npc.id);
@@ -506,10 +506,10 @@ export class Game {
         persist(this.save);
         this.updateHud();
         this.drawDailyBars();
-        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', `잘하네요! "${q.right}" = ${q.rightKo} · +${fmtDong(gold)}`), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold), lines: answerLines(q) }), 700);
       } else {
         sfx.bad();
-        setTimeout(() => this.dialog.say(npc.name, q.right, `이렇게 대답하면 돼요: ${q.rightKo}`), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q) }), 700);
       }
       this.refreshNpcLabels();
     });
@@ -736,7 +736,7 @@ export class Game {
     if (pattern === 'slam') this.wave(g.x, g.z, CONFIG.feel.shockwaveSlam, '#ffe2a8');
   }
 
-  /** 단어장 열기. 마을을 본 뒤라면 도감 위에 "다음 재건까지 N개" 한 줄을 붙인다 */
+  /** 단어 도감 열기. 마을을 본 뒤라면 도감 위에 "다음 재건까지 N개" 한 줄을 붙인다 */
   openBook(tab?: 'dex' | 'wrong'): void {
     const goal = this.seen('village') ? rebuildGoal(VILLAGE.buildings, dexProgress(this.save.dex, WORDS).collected) : null;
     const line = goal ? `${goal.name}까지 ${goal.left}개 · 몬스터 퀴즈를 맞히면 채워져요` : '';

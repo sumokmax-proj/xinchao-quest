@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import villageJson from '../src/data/village.json';
-import { activeNpcs, builtSet, newlyBuilt, nextBuilding, rebuildGoal, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, nextBuilding, rebuildGoal, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
 import { Grid } from '../src/world/Grid';
 import { seq } from './helpers';
 import { hasFinal, josa } from '../src/core/korean';
@@ -132,5 +132,26 @@ describe('조사 이/가', () => {
     expect(hasFinal('2')).toBe(false);
     expect(hasFinal('10')).toBe(true);
     expect(hasFinal('5')).toBe(false);
+  });
+});
+
+describe('이름과 해설', () => {
+  it('건물·NPC 이름: 괄호 없음, 서양 판타지에 안 맞는 이름 없음', () => {
+    const names = [...V.buildings.map((b) => b.name), ...V.npcs.map((n) => n.name)];
+    for (const n of names) {
+      expect(n, n).not.toMatch(/[()]/);
+      expect(n, n).not.toMatch(/훈장|서당/);
+    }
+  });
+  it('조사: 등불 축제가, 현자의 서고가', () => {
+    expect(josa('등불 축제', '이', '가')).toBe('등불 축제가');
+    expect(josa('현자의 서고', '이', '가')).toBe('현자의 서고가');
+  });
+  it('마을 질문 해설: 질문 줄 + 굵은 정답 줄', () => {
+    const q = V.questions[0];
+    expect(answerLines(q)).toEqual([
+      { vi: q.q, ko: q.ko },
+      { vi: q.right, ko: q.rightKo, strong: true },
+    ]);
   });
 });

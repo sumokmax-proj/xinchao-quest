@@ -42,7 +42,7 @@ import { Dialog, type DialogLink } from '../ui/Dialog';
 import { josa } from './korean';
 import { buildVillageProps, makeNpc } from '../render/village';
 import { mergeByMaterial } from '../render/merge';
-import { loadRigged, type RiggedModel } from '../render/Rigged';
+import { loadRigged, preloadModel, type RiggedModel } from '../render/Rigged';
 import { QuizBubble } from '../ui/QuizBubble';
 import { banner, toast } from '../ui/Toasts';
 import { CameraRig } from '../world/CameraRig';
@@ -79,7 +79,7 @@ export interface DebugSnapshot {
   result: 'win' | 'lose' | null;
   map: string[];
   player: { c: number; r: number; hp: number; maxHp: number; level: number; gold: number; ready: boolean };
-  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; telegraph: Cell[]; act: string | null }[];
+  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; telegraph: Cell[]; act: string | null; shield: { dc: number; dr: number } | null }[];
   quiz: { revive: boolean; answerSide: 0 | 1; acceptsInput: boolean; locked: boolean; timeLeft: number; limit: number; prompt: string; kind: string; phase: boolean } | null;
   fx: { off: string[]; slowMo: boolean; shockwaves: number };
   daily: { count: number; goal: number; done: boolean; streak: number };
@@ -247,6 +247,11 @@ export class Game {
     this.pools = stageWords(WORDS, STAGES, index);
     this.mode = 'field';
     this.clearNpcs();
+    // 뼈대 모델(스켈레톤)을 쓰는 스테이지면 미리 내려받는다 (등장 순간 도형 모양이 보이지 않게)
+    for (const w of st.waves) for (const k of w.enemies) {
+      const rig = (CONFIG.enemies[k] as { rig?: string }).rig;
+      if (rig) preloadModel(rig);
+    }
     if (st.map === this.mapName) return;
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
     this.map = getMap(st.map);
@@ -1153,7 +1158,19 @@ export class Game {
     p.attackCooldown = CONFIG.player.attackCooldown;
     p.swing();
     sfx.swing();
-    const { damage, crit } = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum)), this.rng, CONFIG.player, this.bonus.crit);
+    const rolled = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum)), this.rng, CONFIG.player, this.bonus.crit);
+    // 스켈레톤 전사의 방패: 앞에서 때리면 "탱" 하고 피해가 크게 준다 (옆·뒤로 돌아가라는 신호)
+    if (g.blocks(p.cell)) {
+      const dmg = Math.max(1, Math.round(rolled.damage * CONFIG.skeleton.blockRatio));
+      g.hp = applyDamage(g.hp, dmg);
+      g.blocked();
+      sfx.clang();
+      if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, '막힘 ' + dmg, 'block');
+      if (this.fxo('sparks')) this.particles.spark(g.x, g.z, 8, '#9fd0ff');
+      if (g.hp <= 0) this.startQuiz(g, false);
+      return;
+    }
+    const { damage, crit } = rolled;
     const hpBefore = g.hp;
     g.hp = applyDamage(g.hp, damage);
     g.takeHit(DIRS[dir], { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
@@ -1577,7 +1594,7 @@ export class Game {
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)
-        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, telegraph: g.telegraphCells, act: g.act })),
+        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, telegraph: g.telegraphCells, act: g.act, shield: g.stats.ai === 'shield' ? { ...g.facing } : null })),
       quiz: q
         ? {
             revive: isDue(this.save.review, q.question.word.vi, dayKey(new Date())),

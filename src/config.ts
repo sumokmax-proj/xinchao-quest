@@ -215,6 +215,53 @@ export const CONFIG = {
       leapCooldown: 4.5,
       howlEvery: 7, // 울부짖기 간격
     },
+    /** 스켈레톤 전사: 앞을 큰 방패로 막는다 → 옆·뒤로 돌아가 때린다. 돌아서는 데 turnTime이 걸림 */
+    skelWarrior: {
+      hp: 40,
+      damage: 10,
+      telegraph: 0.85,
+      attackRecover: 1.3,
+      moveDuration: 0.3,
+      chaseStepDelay: 0.62,
+      quizCount: 1,
+      exp: 22,
+      gold: 6000,
+      scale: 1,
+      pattern: 'single',
+      range: 1,
+      name: '스켈레톤 전사',
+      phases: [],
+      ai: 'shield',
+      rig: 'skel-warrior.glb',
+    },
+    /** 스켈레톤 궁수: 멀리서 일직선 화살(긴 예고 줄), 가까이 오면 물러남 (플레이어보다 느려서 구석으로 몰면 잡힘) */
+    skelArcher: {
+      hp: 26,
+      damage: 9,
+      telegraph: 1.0,
+      attackRecover: 1.8,
+      moveDuration: 0.3,
+      chaseStepDelay: 0.5,
+      quizCount: 1,
+      exp: 16,
+      gold: 4500,
+      scale: 1,
+      pattern: 'ranged',
+      range: 6,
+      name: '스켈레톤 궁수',
+      phases: [],
+      ai: 'archer',
+      rig: 'skel-archer.glb',
+    },
+  },
+
+  /** 스켈레톤 (entities/skeletonBrain.ts) */
+  skeleton: {
+    turnTime: 0.8, // 전사가 옆·뒤의 플레이어 쪽으로 돌아서는 시간 (이 동안 공격 못 함 = 때릴 기회)
+    afterTurn: 0.35, // 다 돈 뒤 첫 공격 예고까지 (돌자마자 내리치지 않게)
+    blockRatio: 0.15, // 방패에 막히면 피해가 이 비율로 (크리티컬 없음)
+    keepDistance: 3, // 궁수: 플레이어가 이보다 가까우면 물러남
+    rigHeight: 1.3, // glb 모델의 키 (칸 = 1)
   },
 
   /** 늑대 무리 (entities/monsterBrain.ts) */
@@ -286,7 +333,7 @@ export const CONFIG = {
   run: {
     // 웨이브 구성 섞기: 몬스터별 강함 점수. 여기에 없는 몬스터(대장·보스)는 섞지 않고 그대로 나온다
     // 늑대는 무리로 다녀야 해서 섞지 않는다 ("늑대 무리" 웨이브는 늘 그대로)
-    enemyCost: { goblin: 1, monkey: 1, dog: 1.5, frog: 1.5, buffalo: 2 } as Partial<Record<string, number>>,
+    enemyCost: { goblin: 1, monkey: 1, dog: 1.5, frog: 1.5, buffalo: 2, skelWarrior: 2.5, skelArcher: 1.5 } as Partial<Record<string, number>>,
     waveMaxExtra: 1, // 섞은 뒤 몬스터 수는 원래보다 최대 이만큼만 많아짐
     // 판 보너스 (src/data/bonuses.json): 웨이브를 깨면 바닥에 2개, 하나를 주우면 그 판 동안만
     pickupDelay: 0.6, // 마지막 몬스터를 잡고 물건이 떨어지기까지
@@ -373,8 +420,10 @@ export interface EnemyStats {
   scale: number;
   /** true면 공격하지 않고 도망친다 (황금 고블린) */
   flee?: boolean;
-  /** 특별한 행동 (M6). pack: 늑대 무리 */
-  ai?: 'pack';
+  /** 특별한 행동 (M6). pack: 늑대 무리, shield: 방패 전사, archer: 거리 두는 궁수 */
+  ai?: 'pack' | 'shield' | 'archer';
+  /** 뼈대 애니메이션이 있는 glb 모델 (public/models). 받기 전에는 도형 모양 */
+  rig?: string;
   /** 뛰어들기 사이 간격 (늑대) */
   leapCooldown?: number;
   /** 울부짖기 간격 (우두머리 늑대) */

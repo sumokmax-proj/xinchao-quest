@@ -9,7 +9,7 @@ import type { Cell } from '../src/world/Grid';
  * 새 몬스터를 CONFIG.enemies에 넣으면 자동으로 여기서 검사된다.
  */
 
-const W = 11;
+const W = 15; // 사거리 6인 궁수도 들어가게
 const H = 11;
 const field = (walls: Cell[] = []) => (c: number, r: number) =>
   c < 0 || r < 0 || c >= W || r >= H || walls.some((w) => w.c === c && w.r === r);

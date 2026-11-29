@@ -94,6 +94,12 @@ function willDodge(key, rng) {
   return dodgeChoice.get(key);
 }
 
+const shieldChoice = new Map();
+function flankChoice(key, rng) {
+  if (!shieldChoice.has(key)) shieldChoice.set(key, rng() < DODGE);
+  return shieldChoice.get(key);
+}
+
 function decide(s, rng) {
   if (s.quiz) {
     if (!s.quiz.acceptsInput) return null;
@@ -126,8 +132,17 @@ function decide(s, rng) {
   const idle = s.goblins.filter((g) => g.state === 'idle');
   const golden = idle.filter((g) => g.kind === 'golden');
   const targets = golden.length ? golden : idle;
+  // 스켈레톤 전사의 방패 앞이면: 방패가 없는 옆·뒤 칸으로 돌아간다 (사람도 "탱" 소리를 듣고 배움)
+  const inFront = (g) => g.shield && p.c === g.c + g.shield.dc && p.r === g.r + g.shield.dr;
   for (const g of targets) {
-    if (Math.abs(g.c - p.c) + Math.abs(g.r - p.r) === 1) return DIRS.find((d) => p.c + d.dc === g.c && p.r + d.dr === g.r).key;
+    if (Math.abs(g.c - p.c) + Math.abs(g.r - p.r) !== 1) continue;
+    // 서툰 사람은 가끔 그냥 방패를 때린다 (돌아갈지는 dodge 확률로, 전사의 자리마다 한 번 정함)
+    if (inFront(g) && flankChoice(`${g.c},${g.r}`, rng)) {
+      const flank = (n) => Math.abs(n.c - g.c) + Math.abs(n.r - g.r) === 1 && !(n.c === g.c + g.shield.dc && n.r === g.r + g.shield.dr);
+      const d = firstStep(s, p, flank, danger);
+      if (d) return d.key;
+    }
+    return DIRS.find((d) => p.c + d.dc === g.c && p.r + d.dr === g.r).key;
   }
   if (!targets.length) {
     // 웨이브를 깨면 물건 2개가 떨어진다: 첫 번째 물건(순서는 게임이 섞음)으로 걸어간다
@@ -352,6 +367,8 @@ async function playStage(page, rng, shot, flags) {
   const perf = { calls: 0, triangles: 0, geometries: 0 };
   let frames = 0;
   const special = {};
+  const hitBy = {};
+  let prevSnap = null;
   let prevActs = new Set();
   while (Date.now() - t0 < TIMEOUT) {
     if (frames++ % 20 === 0) {
@@ -373,6 +390,13 @@ async function playStage(page, rng, shot, flags) {
       }
     }
     prevActs = acts;
+    // 맞았으면: 바로 전 화면에서 플레이어 칸을 빨갛게 칠하던 몬스터가 범인
+    if (prevSnap && s.stats.hurt > prevSnap.stats.hurt) {
+      const pc = prevSnap.player;
+      const who = prevSnap.goblins.filter((g) => g.telegraph.some((t) => t.c === pc.c && t.r === pc.r)).map((g) => g.kind);
+      for (const k of who.length ? who : ['?']) hitBy[k] = (hitBy[k] ?? 0) + 1;
+    }
+    prevSnap = s;
     const tele = s.goblins.find((g) => g.telegraph.length > 1);
     if (tele && !flags.teleShots.has(tele.kind)) {
       flags.teleShots.add(tele.kind);
@@ -468,6 +492,7 @@ async function playStage(page, rng, shot, flags) {
     endHp: Math.round((Math.max(0, final.player.hp) / final.player.maxHp) * 100) + '%',
     bonuses: (final.run?.bonuses?.join(' ') || '-') + (final.run && final.run.golden !== 'none' ? ` · 황금 고블린 ${goldenLabel[final.run.golden] ?? final.run.golden}` : ''),
     waves: (final.run?.waves ?? []).map((w) => w.join('+')).join(' / '),
+    hitBy: Object.entries(hitBy).map(([k, n]) => `${k}×${n}`).join(' ') || '-',
     special: Object.entries(special).map(([k, n]) => `${k}×${n}`).join(' ') || '-',
     perf,
   };
@@ -681,6 +706,9 @@ const md = [
   '',
   '## 이번 판의 웨이브 구성 (판마다 섞임)',
   ...allRows.filter((r) => r.waves).map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.waves}`),
+  '',
+  '## 맞은 공격 (바로 전 화면에서 플레이어 칸을 빨갛게 칠하던 몬스터, ?는 알 수 없음)',
+  ...allRows.filter((r) => r.hitBy && r.hitBy !== '-').map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.hitBy}`),
   '',
   '## 몬스터의 특별한 행동 (M6: 울부짖기·방패·재생 ... 횟수)',
   ...allRows.filter((r) => r.special && r.special !== '-').map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.special}`),

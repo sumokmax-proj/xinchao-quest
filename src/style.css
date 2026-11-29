@@ -81,6 +81,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .float.crit{font-size:30px;color:#ffdf6b}
 .float.hurtn{color:#ff8c7a}
 .float.heal{color:var(--good)}
+.float.block{color:#9fd0ff;font-size:20px}
 
 /* quiz bubble */
 .quiz{position:absolute;left:0;top:0;width:min(300px,calc(100% - 24px));transform:translate(-50%,-100%);background:var(--ink);color:#1f2a27;border-radius:16px;padding:10px 10px 8px;box-shadow:0 6px 0 rgba(0,0,0,.35);pointer-events:auto;animation:bubble .2s ease-out}

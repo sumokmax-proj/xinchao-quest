@@ -19,6 +19,11 @@ function fetchModel(file: string): Promise<GLTF | null> {
   return p;
 }
 
+/** 미리 내려받기 (결과는 같은 캐시를 씀) */
+export function preloadModel(file: string): void {
+  void fetchModel(file);
+}
+
 export interface RigOptions {
   height: number; // 게임 안에서의 키 (칸 = 1)
   hide?: string[]; // 숨길 부품 이름 (방패·두손검처럼 쓰지 않는 소품)

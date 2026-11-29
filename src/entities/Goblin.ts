@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { CONFIG, type EnemyKind, type EnemyStats } from '../config';
 import { faceAngle } from '../combat/BumpAttack';
 import { attackCells, canPounce, canShoot, telegraphDone, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
@@ -12,6 +12,8 @@ import { HpLabel } from '../ui/Labels';
 import type { Cell, Grid, Step } from '../world/Grid';
 import { chooseFleeStep, chooseGoblinStep, isAdjacent } from './goblinBrain';
 import { firstStepTo, holdDistanceStep } from './monsterBrain';
+import { lineUpStep, retreatStep, shieldBlocks, stepToward, warriorDecision } from './skeletonBrain';
+import { loadRigged, type RiggedModel } from '../render/Rigged';
 import { manhattan } from '../world/Grid';
 
 export type GoblinState = 'idle' | 'dazed' | 'dead';
@@ -59,6 +61,14 @@ export class Goblin {
   private howlT = 0; // 울부짖는 중 (남은 시간)
   /** 울부짖음으로 빨라진 남은 시간 */
   hasteT = 0;
+  /** 바라보는 방향 (스켈레톤 전사의 방패 방향) */
+  facing: Step = { dc: 0, dr: 1 };
+  private turnT = 0; // 전사: 돌아서는 중 (남은 시간)
+  private blockT = 0; // 방패에 막은 직후 (보여 주기·점검용)
+  private retreatT = 0; // 궁수: 물러나는 중
+  private rig: RiggedModel | null = null;
+  private rigLock = 0; // 한 번만 재생하는 동작(맞음·막음·등장)이 끝날 때까지
+  private shieldArc: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null;
   private flashT = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -96,6 +106,49 @@ export class Goblin {
     this.model.group.scale.setScalar(0.01);
     scene.add(this.model.group);
     this.hpLabel = new HpLabel(this.boss);
+    // 방패 전사: 앞쪽 바닥에 파란 반원 = "이쪽은 막힌다" (몸과 함께 돈다)
+    if (this.stats.ai === 'shield') {
+      const arc = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.5, 16, 1, 0, Math.PI),
+        new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      arc.rotation.x = Math.PI / 2; // 반원이 앞(+z)으로
+      arc.position.set(0, 0.04, 0.12);
+      this.shieldArc = arc;
+      this.model.group.add(arc);
+    }
+    if (this.stats.rig) {
+      void loadRigged(this.stats.rig, { height: CONFIG.skeleton.rigHeight }).then((rig) => {
+        if (rig && !this.gone) this.attachRig(rig);
+      });
+    }
+  }
+
+  /** glb 모델이 오면 도형 모양 대신 쓴다 (맞으면 번쩍이는 재질도 넘겨받음) */
+  private attachRig(rig: RiggedModel): void {
+    this.rig = rig;
+    for (const child of this.model.group.children) if (child !== this.model.stars && child !== this.shieldArc) child.visible = false;
+    this.model.group.add(rig.root);
+    this.model.mats.push(...rig.mats);
+    if (this.spawnT < 1 && rig.has('Spawn_Ground_Skeletons')) {
+      rig.play('Spawn_Ground_Skeletons', { once: true, seconds: 0.9, fade: 0 });
+      this.rigLock = 0.9;
+    } else rig.play('Idle_Combat', { fade: 0 });
+  }
+
+  /** 스켈레톤 전사: 이 칸에서 때리면 방패에 막히나 */
+  blocks(attacker: Cell): boolean {
+    return this.stats.ai === 'shield' && this.state === 'idle' && shieldBlocks({ c: this.c, r: this.r }, this.facing, attacker);
+  }
+
+  /** 방패에 막힘: 방패를 들어 올리는 동작 */
+  blocked(): void {
+    this.blockT = 0.4;
+    this.squashT = 0;
+    if (this.rig?.has('Block_Hit')) {
+      this.rig.play('Block_Hit', { once: true, seconds: 0.4, fade: 0.04, restart: true });
+      this.rigLock = 0.4;
+    }
   }
 
   /** 빨간 예고 중인 칸들 (없으면 빈 배열). 자동 플레이 점검용 */
@@ -106,6 +159,9 @@ export class Goblin {
   /** 지금 하고 있는 특별한 행동 (자동 플레이 점검용): 울부짖기, 빨라짐 ... 없으면 null */
   get act(): string | null {
     if (this.state !== 'idle') return null;
+    if (this.blockT > 0) return 'block';
+    if (this.turnT > 0) return 'turn';
+    if (this.retreatT > 0) return 'retreat';
     if (this.howlT > 0) return 'howl';
     if (this.hasteT > 0) return 'fast';
     return null;
@@ -121,6 +177,10 @@ export class Goblin {
   /** 맞았을 때: 하얗게 번쩍, 맞은 방향으로 살짝 밀림, 찌그러짐 (연출 스위치로 하나씩 끌 수 있음) */
   takeHit(dir: Step, fx = { flash: true, knockback: true, squash: true }): void {
     if (fx.flash) this.flashT = CONFIG.feel.hitFlash;
+    if (this.rig?.has('Hit_A') && this.blockT <= 0) {
+      this.rig.play('Hit_A', { once: true, seconds: 0.3, fade: 0.04, restart: true });
+      this.rigLock = 0.3;
+    }
     if (fx.squash) this.squashT = 0.18;
     const knock = fx.knockback ? CONFIG.feel.knockback : 0;
     this.knockX = dir.dc * knock;
@@ -177,6 +237,16 @@ export class Goblin {
   update(dt: number, animDt: number, ctx: GoblinContext): void {
     const grp = this.model.group;
     const baseScale = this.stats.scale;
+    if (this.rig) {
+      this.rig.update(animDt);
+      this.pickRigAnim(animDt);
+    }
+    if (this.blockT > 0) this.blockT -= animDt;
+    if (this.shieldArc) {
+      this.shieldArc.visible = this.state === 'idle';
+      this.shieldArc.material.opacity = this.blockT > 0 ? 1 : this.turnT > 0 ? 0.35 + Math.sin(ctx.nowMs / 50) * 0.2 : 0.6;
+    }
+    if (this.retreatT > 0) this.retreatT -= animDt;
     if (this.spawnT < 1) this.spawnT = Math.min(1, this.spawnT + animDt * 3);
     if (this.state === 'dead') {
       // 쓰러짐: 앞의 절반은 뒤로 벌러덩, 뒤의 절반은 작아지며 사라짐
@@ -262,6 +332,10 @@ export class Goblin {
         else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
         ctx.onStrike(this, pattern);
         const landing = pattern === 'pounce' ? t.cells[0] : null;
+        if (this.rig && this.stats.ai === 'archer') {
+          this.rig.play('2H_Ranged_Shoot', { once: true, seconds: 0.35, fade: 0.04, restart: true });
+          this.rigLock = 0.35;
+        }
         this.clearTelegraph();
         this.attackCooldown = this.stats.attackRecover;
         // 뛰어들기: 사이 칸으로 착지 (그 칸에 플레이어가 들어왔으면 제자리)
@@ -289,18 +363,55 @@ export class Goblin {
       if (step) this.walk(step);
       return;
     }
-    // 원거리(개구리): 같은 줄에 들어오면 멈춰서 쏜다
-    if (this.stats.pattern === 'ranged' && canShoot(me, ctx.player, this.stats.range, (c, r) => this.grid.isBlocked(c, r))) {
-      this.face = faceAngle(Math.sign(ctx.player.c - this.c), Math.sign(ctx.player.r - this.r));
-      if (this.attackCooldown <= 0 && ctx.playerHp > 0) this.startTelegraph(ctx.player);
-      return;
-    }
     if (this.stats.howlEvery && ctx.playerHp > 0) {
       this.howlCd -= fast;
       if (this.howlCd <= 0 && manhattan(me, ctx.player) <= ai.howlRange) {
         this.howlCd = this.stats.howlEvery;
         this.howlT = ai.howlTime;
         sfx.howl();
+        return;
+      }
+    }
+    // 스켈레톤 전사: 플레이어를 보고 있을 때만 공격. 옆·뒤에 있으면 turnTime 동안 돌아섬 (그동안 방패는 원래 방향)
+    if (this.stats.ai === 'shield') {
+      const dec = warriorDecision(this.facing, me, ctx.player);
+      if (dec === 'turn') {
+        if (this.turnT <= 0) this.turnT = CONFIG.skeleton.turnTime;
+        this.turnT -= dt;
+        if (this.turnT <= 0) {
+          this.turnT = 0;
+          this.facing = stepToward(me, ctx.player) ?? this.facing;
+          this.face = faceAngle(this.facing.dc, this.facing.dr);
+          this.attackCooldown = Math.max(this.attackCooldown, CONFIG.skeleton.afterTurn);
+        }
+        return;
+      }
+      this.turnT = 0;
+    }
+    // 스켈레톤 궁수: 가까우면 물러난다 (플레이어보다 느림)
+    if (this.stats.ai === 'archer' && this.moveCooldown <= 0) {
+      const free = (c: number, r: number) => ctx.isFree(c, r, this);
+      const back = retreatStep(me, ctx.player, CONFIG.skeleton.keepDistance, free);
+      if (back) {
+        const face = this.face;
+        this.walk(back);
+        this.face = face; // 뒷걸음질: 플레이어를 본 채로
+        this.retreatT = this.stats.moveDuration + 0.1;
+        this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
+        return;
+      }
+    }
+    if (this.stats.pattern === 'ranged' && canShoot(me, ctx.player, this.stats.range, (c, r) => this.grid.isBlocked(c, r))) {
+      this.face = faceAngle(Math.sign(ctx.player.c - this.c), Math.sign(ctx.player.r - this.r));
+      if (this.attackCooldown <= 0 && ctx.playerHp > 0) this.startTelegraph(ctx.player);
+      return;
+    }
+    // 궁수: 사거리 근처면 같은 줄로 비켜 선다
+    if (this.stats.ai === 'archer' && this.moveCooldown <= 0 && manhattan(me, ctx.player) <= this.stats.range + 1) {
+      const side = lineUpStep(me, ctx.player, (c, r) => ctx.isFree(c, r, this));
+      if (side) {
+        this.walk(side);
+        this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
         return;
       }
     }
@@ -340,6 +451,27 @@ export class Goblin {
     this.r += step.dr;
     this.moveT = 0;
     this.face = faceAngle(step.dc, step.dr);
+    this.facing = { dc: step.dc, dr: step.dr };
+  }
+
+  /** glb 모델의 동작 고르기: 등장·맞음·막음 → 예고(공격 준비) → 걷기(뒷걸음) → 대기 */
+  private pickRigAnim(animDt: number): void {
+    const rig = this.rig!;
+    if (this.rigLock > 0) {
+      this.rigLock -= animDt;
+      return;
+    }
+    if (this.state === 'dead') return;
+    if (this.state === 'dazed') return rig.play('Idle_Combat', { speed: 0.3 });
+    if (this.tele) {
+      const left = this.tele.state.duration - this.tele.state.elapsed;
+      if (this.stats.ai === 'archer') return rig.play('2H_Ranged_Aiming', { fade: 0.1 });
+      // 칼을 내리치는 순간이 예고가 끝나는 순간과 맞도록
+      return rig.play('1H_Melee_Attack_Chop', { once: true, seconds: Math.max(0.3, left + 0.15), fade: 0.08 });
+    }
+    if (this.moveT < 1) return rig.play(this.retreatT > 0 && rig.has('Walking_Backwards') ? 'Walking_Backwards' : 'Walking_D_Skeletons', { speed: 1.6 });
+    if (this.stats.ai === 'shield' && rig.has('Blocking')) return rig.play('Blocking', { fade: 0.2 });
+    rig.play('Idle_Combat', { fade: 0.2 });
   }
 
   private startTelegraph(target: Cell, force?: AttackPattern): void {

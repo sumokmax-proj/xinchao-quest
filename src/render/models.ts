@@ -70,6 +70,8 @@ export interface GoblinModel {
   /** 빛나는 눈 (늑대: 우두머리가 울부짖으면 빨갛게) */
   eyes?: THREE.MeshBasicMaterial;
   eyeColor?: string;
+  /** 용의 날개 (펄럭임) */
+  wings?: THREE.Group;
 }
 
 /** tint: 색만 바꾼 고블린 (황금 고블린) */

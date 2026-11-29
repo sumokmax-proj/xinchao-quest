@@ -168,11 +168,11 @@
         ]
       },
       {
-        "label": "시장이 시끌벅적",
+        "label": "밤 골목의 해골 궁수",
         "enemies": [
           "dog",
           "dog",
-          "buffalo",
+          "skelArcher",
           "goblin",
           "goblin"
         ]
@@ -264,13 +264,12 @@
         ]
       },
       {
-        "label": "정예 부대",
+        "label": "해골 부대",
         "enemies": [
-          "buffalo",
-          "buffalo",
-          "monkey",
-          "monkey",
-          "frog",
+          "skelWarrior",
+          "skelWarrior",
+          "skelArcher",
+          "skelArcher",
           "frog"
         ]
       },

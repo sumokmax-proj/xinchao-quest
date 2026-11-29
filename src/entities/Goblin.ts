@@ -13,6 +13,7 @@ import type { Cell, Grid, Step } from '../world/Grid';
 import { chooseFleeStep, chooseGoblinStep, isAdjacent } from './goblinBrain';
 import { firstStepTo, holdDistanceStep } from './monsterBrain';
 import { lineUpStep, retreatStep, shieldBlocks, stepToward, warriorDecision } from './skeletonBrain';
+import { chargeEnd, ogreChoice, regenHit, regenTick, type RegenState } from './bruteBrain';
 import { loadRigged, type RiggedModel } from '../render/Rigged';
 import { manhattan } from '../world/Grid';
 
@@ -32,6 +33,8 @@ export interface GoblinContext {
   packSlot?: (self: Goblin) => Cell | null;
   /** 우두머리 늑대가 울부짖음을 마친 순간 */
   onHowl?: (self: Goblin) => void;
+  /** 트롤이 재생한 순간 (초록 숫자) */
+  onRegen?: (self: Goblin, healed: number) => void;
   nowMs: number;
 }
 
@@ -69,6 +72,11 @@ export class Goblin {
   private rig: RiggedModel | null = null;
   private rigLock = 0; // 한 번만 재생하는 동작(맞음·막음·등장)이 끝날 때까지
   private shieldArc: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null;
+  private regen: RegenState = { sinceHit: 0, acc: 0 }; // 트롤
+  private regenShowT = 0; // 트롤: 방금 재생함 (보여 주기·점검용)
+  private stuckT = 0; // 오우거: 몽둥이가 박혀 멈춤
+  private chargeCd = 2; // 오우거: 다음 돌진까지
+  private dashMove = 0; // 돌진 중에는 한 칸 이동 시간이 짧다
   private flashT = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -160,6 +168,8 @@ export class Goblin {
   get act(): string | null {
     if (this.state !== 'idle') return null;
     if (this.blockT > 0) return 'block';
+    if (this.stuckT > 0) return 'stuck';
+    if (this.regenShowT > 0) return 'regen';
     if (this.turnT > 0) return 'turn';
     if (this.retreatT > 0) return 'retreat';
     if (this.howlT > 0) return 'howl';
@@ -177,6 +187,7 @@ export class Goblin {
   /** 맞았을 때: 하얗게 번쩍, 맞은 방향으로 살짝 밀림, 찌그러짐 (연출 스위치로 하나씩 끌 수 있음) */
   takeHit(dir: Step, fx = { flash: true, knockback: true, squash: true }): void {
     if (fx.flash) this.flashT = CONFIG.feel.hitFlash;
+    this.regen = regenHit(this.regen);
     if (this.rig?.has('Hit_A') && this.blockT <= 0) {
       this.rig.play('Hit_A', { once: true, seconds: 0.3, fade: 0.04, restart: true });
       this.rigLock = 0.3;
@@ -247,6 +258,7 @@ export class Goblin {
       this.shieldArc.material.opacity = this.blockT > 0 ? 1 : this.turnT > 0 ? 0.35 + Math.sin(ctx.nowMs / 50) * 0.2 : 0.6;
     }
     if (this.retreatT > 0) this.retreatT -= animDt;
+    if (this.regenShowT > 0) this.regenShowT -= animDt;
     if (this.spawnT < 1) this.spawnT = Math.min(1, this.spawnT + animDt * 3);
     if (this.state === 'dead') {
       // 쓰러짐: 앞의 절반은 뒤로 벌러덩, 뒤의 절반은 작아지며 사라짐
@@ -269,7 +281,8 @@ export class Goblin {
     this.knockX *= Math.pow(0.0005, animDt);
     this.knockZ *= Math.pow(0.0005, animDt);
 
-    if (this.moveT < 1) this.moveT = Math.min(1, this.moveT + animDt / this.stats.moveDuration);
+    if (this.moveT < 1) this.moveT = Math.min(1, this.moveT + animDt / (this.dashMove || this.stats.moveDuration));
+    if (this.moveT >= 1) this.dashMove = 0;
     const e = easeInOut(this.moveT);
     this.x = this.fromX + (this.grid.worldX(this.c) - this.fromX) * e;
     this.z = this.fromZ + (this.grid.worldZ(this.r) - this.fromZ) * e;
@@ -291,6 +304,7 @@ export class Goblin {
     if (this.face !== undefined) grp.rotation.y = lerpAngle(grp.rotation.y, this.face, Math.min(1, animDt * 14));
     // 울부짖기: 머리(club)를 하늘로 치켜듦
     if (this.howlT > 0) this.model.club.rotation.x = -0.9;
+    else if (this.stuckT > 0) this.model.club.rotation.x = 2.1 + Math.sin(ctx.nowMs / 40) * 0.05; // 땅에 박힌 몽둥이를 빼려고 낑낑
     else this.model.club.rotation.x = this.lungeT < 1 ? 0.5 + Math.sin(Math.min(1, this.lungeT) * Math.PI) * 1.6 : 0.5 - 1.3 * windup;
     // 크기: 등장 → 숨쉬기 / 맞으면 찌그러짐 / 준비 동작 때 웅크림
     if (this.squashT > 0) this.squashT -= animDt;
@@ -318,6 +332,23 @@ export class Goblin {
     this.moveCooldown -= fast;
     this.attackCooldown -= fast;
     if (this.leapCd > 0) this.leapCd -= fast;
+    if (this.chargeCd > 0) this.chargeCd -= dt;
+    // 트롤: 잠깐 안 맞으면 HP가 차오름
+    if (this.stats.ai === 'regen') {
+      const b = CONFIG.brute;
+      const r = regenTick(this.hp, this.maxHp, this.regen, dt, b.regenDelay, b.regenRate);
+      this.regen = r.state;
+      if (r.healed > 0) {
+        this.hp = r.hp;
+        this.regenShowT = 0.5;
+        ctx.onRegen?.(this, r.healed);
+      }
+    }
+    // 오우거: 몽둥이가 박혀 멈춤
+    if (this.stuckT > 0) {
+      this.stuckT -= dt;
+      return;
+    }
 
     // 빨간 예고 진행 중
     if (this.tele) {
@@ -332,6 +363,18 @@ export class Goblin {
         else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
         ctx.onStrike(this, pattern);
         const landing = pattern === 'pounce' ? t.cells[0] : null;
+        if (pattern === 'smash3') this.stuckT = CONFIG.brute.stuckTime;
+        if (pattern === 'charge') {
+          const dir = { dc: Math.sign(t.cells[0].c - this.c), dr: Math.sign(t.cells[0].r - this.r) };
+          const end = chargeEnd({ c: this.c, r: this.r }, dir, this.stats.range, (c, r) => ctx.isFree(c, r, this));
+          const n = Math.abs(end.c - this.c) + Math.abs(end.r - this.r);
+          if (n > 0) {
+            this.walk({ dc: end.c - this.c, dr: end.r - this.r });
+            this.facing = dir;
+            this.face = faceAngle(dir.dc, dir.dr);
+            this.dashMove = CONFIG.brute.chargeMove * n;
+          }
+        }
         if (this.rig && this.stats.ai === 'archer') {
           this.rig.play('2H_Ranged_Shoot', { once: true, seconds: 0.35, fade: 0.04, restart: true });
           this.rigLock = 0.35;
@@ -412,6 +455,14 @@ export class Goblin {
       if (side) {
         this.walk(side);
         this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
+        return;
+      }
+    }
+    if (this.stats.ai === 'ogre' && ctx.playerHp > 0 && this.attackCooldown <= 0) {
+      const choice = ogreChoice(me, ctx.player, this.chargeCd <= 0, this.stats.range, (c, r) => ctx.isFree(c, r, this));
+      if (choice === 'charge') {
+        this.chargeCd = CONFIG.brute.chargeCooldown;
+        this.startTelegraph(ctx.player, 'charge');
         return;
       }
     }

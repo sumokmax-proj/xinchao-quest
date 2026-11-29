@@ -20,6 +20,7 @@ function patternsOf(kind: EnemyKind): AttackPattern[] {
   const out: AttackPattern[] = [s.pattern];
   if (s.pattern === 'slam') out.push('wide'); // 고블린 왕은 휘두르기와 번갈아
   if (s.ai === 'pack') out.push('pounce');
+  if (s.ai === 'ogre') out.push('charge');
   return out;
 }
 
@@ -27,6 +28,7 @@ function patternsOf(kind: EnemyKind): AttackPattern[] {
 function setups(pattern: AttackPattern, range: number): { me: Cell; player: Cell }[] {
   const me = { c: 5, r: 5 };
   if (pattern === 'pounce') return [{ me, player: { c: 7, r: 5 } }];
+  if (pattern === 'charge') return [3, 4, 5].map((d) => ({ me, player: { c: 5 + d, r: 5 } }));
   if (pattern === 'ranged') return Array.from({ length: range }, (_, i) => ({ me, player: { c: 5 + i + 1, r: 5 } }));
   return [{ me, player: { c: 6, r: 5 } }];
 }

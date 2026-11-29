@@ -765,6 +765,11 @@ export class Game {
 
   /** 몬스터의 공격이 떨어진 순간: 고블린 왕은 빗나가도 땅이 울린다 */
   private onStrike(g: Goblin, pattern: AttackPattern): void {
+    if (g.kind === 'ogre') {
+      this.shake(pattern === 'smash3' ? CONFIG.feel.shakeBossAttack : CONFIG.feel.shakeHit);
+      if (pattern === 'smash3') this.wave(g.x, g.z, 2, '#ffe2a8');
+      return;
+    }
     if (g.kind !== 'king') return;
     this.shake(CONFIG.feel.shakeBossAttack);
     if (pattern === 'slam') this.wave(g.x, g.z, CONFIG.feel.shockwaveSlam, '#ffe2a8');
@@ -1461,6 +1466,9 @@ export class Game {
       onDodge: () => this.dodged(),
       packSlot: (g: Goblin) => this.packSlots.get(g) ?? null,
       onHowl: (g: Goblin) => this.howl(g),
+      onRegen: (g: Goblin, healed: number) => {
+        if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.6 * g.stats.scale, g.z, '+' + healed, 'heal');
+      },
       nowMs,
     };
     this.updatePackSlots();
@@ -1563,7 +1571,9 @@ export class Game {
     const spots = [-2, -4, -6, -8].flatMap((dr) => [-3, -1, 1, 3].map((dc) => ({ c: c + dc, r: r + dr })));
     kinds.forEach((k, i) => {
       const s = spots[i % spots.length];
-      this.goblins.push(new Goblin(k, s.c, s.r, this.grid, this.scene, this.rng));
+      const g = new Goblin(k, s.c, s.r, this.grid, this.scene, this.rng);
+      g.hp = Math.ceil(g.maxHp / 2); // HP 막대가 보이고, 트롤은 재생하는 게 보이게
+      this.goblins.push(g);
     });
   }
 

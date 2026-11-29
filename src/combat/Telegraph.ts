@@ -9,8 +9,10 @@ import { CONFIG } from '../config';
  * - ranged: 떨어져서 일직선으로 최대 range칸 (개구리 물총) → 줄에서 벗어난다
  * - slam:   자기 주변 8칸 (고블린 왕 내려찍기) → 두 칸 떨어진다
  * - pounce: 한 칸 떨어진 곳에서 2칸 뛰어들기 (늑대). 사이 칸 + 노리는 칸 → 옆으로 피한다
+ * - smash3: 앞칸을 가운데로 3×3 내려찍기 (오우거) → 두 칸 떨어진다
+ * - charge: 일직선 돌진 (오우거). 줄 전체 → 줄에서 벗어난다
  */
-export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce';
+export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce' | 'smash3' | 'charge';
 
 /** 빨간 예고. 시간이 다 되면 그 칸들 중 하나에 플레이어가 아직 있을 때만 맞는다. */
 export interface TelegraphState {
@@ -65,6 +67,20 @@ export function attackCells(pattern: AttackPattern, me: Cell, target: Cell, isBl
       const out: Cell[] = [];
       for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) if (c || r) out.push({ c: me.c + c, r: me.r + r });
       return out.filter(open);
+    }
+    case 'smash3': {
+      const out: Cell[] = [];
+      for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) out.push({ c: target.c + c, r: target.r + r });
+      return out.filter((c) => open(c) && !(c.c === me.c && c.r === me.r));
+    }
+    case 'charge': {
+      const out: Cell[] = [];
+      for (let i = 1; i <= range; i++) {
+        const c = { c: me.c + dc * i, r: me.r + dr * i };
+        if (!open(c)) break;
+        out.push(c);
+      }
+      return out;
     }
     case 'pounce':
       // 몬스터와 노리는 칸 사이 + 노리는 칸 (일직선 2칸 떨어져 있을 때만 쓴다: canPounce)

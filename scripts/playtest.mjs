@@ -573,6 +573,7 @@ async function playOnce(context, url, run) {
     return { run, rows: [], errors, shots };
   }
   const before = (await snap(page)).profile;
+  const tWall = Date.now(); // 게임이 센 시간과 같은 구간을 재는 실제 시간
   const webgl = !(await page.isVisible('#err'));
   await shot('start');
   await shot.small('start');
@@ -664,12 +665,14 @@ async function playOnce(context, url, run) {
     await page.waitForTimeout(1500);
     await shot('village-after');
   }
+  const wallSeconds = Math.round((Date.now() - tWall) / 1000);
   const final = await snap(page);
   await page.close();
   if (flags.quizTiming && Math.abs(flags.quizTiming.took - flags.quizTiming.limit) > 0.8)
     errors.push(`퀴즈 시간 초과가 제한시간과 다름: 제한 ${flags.quizTiming.limit}초, 실제 ${flags.quizTiming.took}초`);
   // 게임이 센 "논 시간"은 봇이 잰 실제 시간과 비슷해야 한다 (마을·컷 포함)
-  if (final.profile.seconds - before.seconds > totalSeconds + 30) errors.push(`게임이 센 플레이 시간 ${final.profile.seconds}초가 실제 ${totalSeconds}초보다 훨씬 김`);
+  // 같은 구간(첫 화면 ~ 끝)을 잰 실제 시간과 비교. 설정 창·내려 둔 시간은 게임이 안 세므로 게임 쪽이 더 길면 문제
+  if (final.profile.seconds - before.seconds > wallSeconds + 10) errors.push(`게임이 센 플레이 시간 ${final.profile.seconds - before.seconds}초가 실제 ${wallSeconds}초보다 훨씬 김`);
   return { run, rows, quizTiming: flags.quizTiming, totalSeconds, profileBefore: before, profileAfter: final.profile, fps, gpu, errors, shots };
 }
 

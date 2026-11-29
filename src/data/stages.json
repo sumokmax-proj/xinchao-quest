@@ -117,10 +117,9 @@
         ]
       },
       {
-        "label": "강가의 무리",
+        "label": "다리 밑 트롤",
         "enemies": [
-          "buffalo",
-          "goblin",
+          "troll",
           "goblin",
           "monkey",
           "monkey"
@@ -158,12 +157,11 @@
         ]
       },
       {
-        "label": "들개 무리",
+        "label": "골목의 오우거",
         "enemies": [
+          "ogre",
           "dog",
           "dog",
-          "dog",
-          "monkey",
           "monkey"
         ]
       },
@@ -221,12 +219,11 @@
         ]
       },
       {
-        "label": "논두렁 혼전",
+        "label": "논을 가로지르는 오우거",
         "enemies": [
+          "ogre",
           "frog",
           "frog",
-          "buffalo",
-          "buffalo",
           "dog",
           "dog"
         ]

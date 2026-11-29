@@ -253,6 +253,51 @@ export const CONFIG = {
       ai: 'archer',
       rig: 'skel-archer.glb',
     },
+    /** 트롤 (홍강 둑길, 다리 밑): 단단하고 가로 3칸 휘두르기. 잠깐 안 맞으면 HP가 차오른다(초록 숫자) → 몰아쳐서 잡기 */
+    troll: {
+      hp: 60,
+      damage: 11,
+      telegraph: 0.9,
+      attackRecover: 1.4,
+      moveDuration: 0.36,
+      chaseStepDelay: 0.75,
+      quizCount: 1,
+      exp: 24,
+      gold: 6500,
+      scale: 1.35,
+      pattern: 'wide',
+      range: 1,
+      name: '트롤',
+      phases: [],
+      ai: 'regen',
+    },
+    /** 오우거 (시장 골목·논두렁): 느리고 매우 셈. 3×3 내려찍기(긴 예고) 뒤 몽둥이가 박혀 멈춤, 가끔 일직선 돌진 */
+    ogre: {
+      hp: 80,
+      damage: 16,
+      telegraph: 1.2,
+      attackRecover: 0.6, // 멈춤(stuckTime) 뒤에 더해짐
+      moveDuration: 0.45,
+      chaseStepDelay: 0.95,
+      quizCount: 1,
+      exp: 32,
+      gold: 9000,
+      scale: 1.45,
+      pattern: 'smash3',
+      range: 5, // 돌진 거리
+      name: '오우거',
+      phases: [],
+      ai: 'ogre',
+    },
+  },
+
+  /** 트롤·오우거 (entities/bruteBrain.ts) */
+  brute: {
+    regenDelay: 2.5, // 트롤: 이 시간 동안 안 맞으면 재생 시작
+    regenRate: 0.05, // 트롤: 초당 최대 HP의 5%
+    stuckTime: 1.6, // 오우거: 내려찍은 뒤 몽둥이가 박혀 멈추는 시간 (때릴 기회)
+    chargeCooldown: 6, // 오우거: 돌진 사이 간격
+    chargeMove: 0.06, // 오우거 돌진: 한 칸 지나가는 시간 (보이는 속도)
   },
 
   /** 스켈레톤 (entities/skeletonBrain.ts) */
@@ -421,7 +466,7 @@ export interface EnemyStats {
   /** true면 공격하지 않고 도망친다 (황금 고블린) */
   flee?: boolean;
   /** 특별한 행동 (M6). pack: 늑대 무리, shield: 방패 전사, archer: 거리 두는 궁수 */
-  ai?: 'pack' | 'shield' | 'archer';
+  ai?: 'pack' | 'shield' | 'archer' | 'regen' | 'ogre';
   /** 뼈대 애니메이션이 있는 glb 모델 (public/models). 받기 전에는 도형 모양 */
   rig?: string;
   /** 뛰어들기 사이 간격 (늑대) */

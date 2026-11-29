@@ -69,7 +69,7 @@ describe('웨이브 구성 섞기', () => {
     const mix = stageMix(st.waves, COST);
     const rng = seeded(7);
     const seen = new Set<string>();
-    for (let i = 0; i < 50; i++) seen.add([...rollWave(st.waves[2].enemies, mix, COST, rng)].sort().join(','));
+    for (let i = 0; i < 50; i++) seen.add([...rollWave(st.waves[1].enemies, mix, COST, rng)].sort().join(','));
     expect(seen.size).toBeGreaterThan(2);
   });
 

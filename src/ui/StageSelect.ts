@@ -33,7 +33,7 @@ export class StageSelect {
       const topics = document.createElement('small');
       const { main } = stageWords(words, stages, i);
       const prog = dexProgress(dex, main);
-      topics.textContent = (st.topics.length ? st.topics.join(' · ') : '모든 단어') + ` · 단어 ${prog.collected}/${prog.total}`;
+      topics.textContent = (st.topics.length ? st.topics.join(' · ') : st.review ? '복습 위주 · 모든 단어' : '모든 단어') + ` · 단어 ${prog.collected}/${prog.total}`;
       body.append(name, topics);
       b.append(num, body);
       // 깬 스테이지만 별 3칸 (빈 칸이 "다시 하면 더 받을 수 있다"는 표시)

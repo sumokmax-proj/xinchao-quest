@@ -61,7 +61,7 @@ import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEf
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
-import { isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
+import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
 
 const STAGES = stagesJson as StageData[];
 const WORDS = wordsJson as Word[];
@@ -614,6 +614,7 @@ export class Game {
       isLast,
       ending: this.ending
         ? {
+            ...finaleText(STAGES, (k) => CONFIG.enemies[k as EnemyKind]?.name ?? k),
             totalSeconds: this.save.profile.seconds,
             collected: dexProgress(this.save.dex, WORDS).collected,
             totalWords: WORDS.length,

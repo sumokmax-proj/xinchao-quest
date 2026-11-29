@@ -1,3 +1,4 @@
+import { josa } from './korean';
 import type { Rng } from './random';
 import type { WaveData } from './Waves';
 
@@ -105,4 +106,15 @@ export function sanitizeStageRecords(raw: unknown): StageRecords {
     out[id] = { clears: n(r.clears), best: n(r.best), stars: Math.min(3, Math.max(n(r.stars), n(r.clears) > 0 ? 1 : 0)) };
   }
   return out;
+}
+
+/**
+ * 엔딩 화면 제목: 마지막 스테이지의 마지막 웨이브 첫 몬스터(최종 보스) 이름과 장소로 만든다.
+ * 스테이지를 더해도 글이 낡지 않게 (예전에는 "고블린 왕을 물리쳤어요!"가 박혀 있었음)
+ */
+export function finaleText(stages: readonly StageData[], nameOf: (kind: string) => string): { title: string; sub: string } {
+  const last = stages[stages.length - 1];
+  const boss = nameOf(last.waves[last.waves.length - 1].enemies[0]);
+  const place = last.name.split(' · ')[0];
+  return { title: josa(boss, '을', '를') + ' 물리쳤어요!', sub: `마을 앞부터 ${place}까지, 베트남어로 길을 열었어요` };
 }

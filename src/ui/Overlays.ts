@@ -10,7 +10,7 @@ export interface EndSummary {
   hasNext: boolean; // 이겼고 다음 스테이지가 있음 → 큰 버튼이 "다음 스테이지"
   isLast: boolean;
   /** 마지막 스테이지를 깼을 때: 지금까지의 전체 기록 */
-  ending: { totalSeconds: number; collected: number; totalWords: number; accuracy: number; kills: number } | null;
+  ending: { title: string; sub: string; totalSeconds: number; collected: number; totalWords: number; accuracy: number; kills: number } | null;
   correct: number;
   total: number;
   kills: number;
@@ -90,8 +90,8 @@ export function showEnd(s: EndSummary): void {
   el('btnRetry').textContent = s.hasNext ? '다음 스테이지 ▶' : '다시 하기';
   el('endOv').classList.toggle('ending', !!s.ending);
   if (s.ending) {
-    el('endTitle').textContent = '고블린 왕을 물리쳤어요!';
-    el('endSub').textContent = '마을 앞부터 요새까지, 베트남어로 길을 열었어요';
+    el('endTitle').textContent = s.ending.title;
+    el('endSub').textContent = s.ending.sub;
   }
   el('endTip').hidden = !s.tip;
   el('endTip').textContent = s.tip;

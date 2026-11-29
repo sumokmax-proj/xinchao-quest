@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import stagesJson from '../src/data/stages.json';
 import words from '../src/data/words.json';
 import { CONFIG } from '../src/config';
-import { isUnlocked, lastUnlocked, pickPool, recordClear, sanitizeStageRecords, starsFor, scaleEnemy, stageWords, type StageData } from '../src/core/Stages';
+import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, sanitizeStageRecords, starsFor, scaleEnemy, stageWords, type StageData } from '../src/core/Stages';
 import { MAPS } from '../src/world/maps';
 import { Grid } from '../src/world/Grid';
 import { seq } from './helpers';
@@ -175,5 +175,10 @@ describe('스테이지 별 (퀴즈 정답률)', () => {
       b: { stars: 0 },
       c: { stars: 3 },
     });
+  });
+  it('엔딩 제목은 최종 보스·마지막 장소에서 (용·탕롱 성채)', () => {
+    const t = finaleText(STAGES, (k) => CONFIG.enemies[k as keyof typeof CONFIG.enemies]?.name ?? k);
+    expect(t.title).toBe('용을 물리쳤어요!');
+    expect(t.sub).toBe('마을 앞부터 탕롱 성채까지, 베트남어로 길을 열었어요');
   });
 });

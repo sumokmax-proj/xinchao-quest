@@ -29,7 +29,7 @@
   <div class="hurt" id="hurt"></div>
 
   <header class="hud">
-    <div class="me">
+    <div class="me" id="hudMe" role="button" tabindex="0" aria-label="상태 보기">
       <div class="row"><span class="lv" id="lv">Lv 1</span><div class="bar" id="hpBar"><i id="hpFill"></i><b id="hpText">100 / 100</b></div></div>
       <div class="bar exp"><i id="expFill" style="width:0%"></i></div>
       <div class="bonusrow" id="bonusRow" aria-label="이번 판 보너스"></div>
@@ -89,6 +89,12 @@
     <h2>어디로 갈까요?</h2>
     <div class="booklist" id="stageList"></div>
     <button type="button" class="btn ghost" id="btnStageClose">닫기</button>
+  </section>
+
+  <section class="overlay book status" id="statusOv" hidden>
+    <h2>상태</h2>
+    <div class="booklist" id="statusList"></div>
+    <button type="button" class="btn ghost" id="btnStatusClose">닫기</button>
   </section>
 
   <section class="overlay" id="setOv" hidden>

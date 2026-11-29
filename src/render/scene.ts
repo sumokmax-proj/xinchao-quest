@@ -114,56 +114,67 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
   const fruitM = FRUIT.map((c) => mat(c));
 
   const paddies: [number, number][] = [];
-  const add = (o: THREE.Object3D, x: number, z: number) => {
+  const add = (o: THREE.Object3D, x: number, z: number, shadow = true) => {
     o.position.x += x;
     o.position.z += z;
     o.traverse((k) => {
-      k.castShadow = true;
+      k.castShadow = shadow;
     });
     root.add(o);
   };
+
+  /**
+   * 나무 한 그루 (테마 모양). shadow=false: 맵 바깥 장식용 → 그림자 없이, 대나무가 아니면 가벼운 도형으로
+   * (바깥은 수백 그루라 모델 나무를 쓰면 폰이 그릴 삼각형이 두 배가 된다)
+   */
+  const tree = (x: number, z: number, shadow: boolean) => {
+    if (theme.tree === 'bamboo') {
+      const g = new THREE.Group();
+      const n = 2 + Math.floor(rng() * 2);
+      for (let k = 0; k < n; k++) {
+        const ox = rand(rng, -0.25, 0.25);
+        const oz = rand(rng, -0.25, 0.25);
+        const h = rand(rng, 0.8, 1.15);
+        const cane = new THREE.Mesh(caneG, trunkM);
+        cane.scale.y = h;
+        cane.position.set(ox, 0.85 * h, oz);
+        cane.rotation.z = rand(rng, -0.08, 0.08);
+        g.add(cane);
+        const leaf = new THREE.Mesh(bLeafG, rng() < 0.5 ? leafA : leafB);
+        leaf.position.set(ox, 1.7 * h, oz);
+        g.add(leaf);
+      }
+      add(g, x, z, shadow);
+    } else if (shadow && prop('tree_single_A')) {
+      const t = prop(rng() < 0.5 ? 'tree_single_A' : 'tree_single_B')!;
+      t.position.set(rand(rng, -0.08, 0.08), 0, rand(rng, -0.08, 0.08));
+      t.rotation.y = rand(rng, 0, 6);
+      t.scale.setScalar(rand(rng, 0.85, 1.1));
+      add(t, x, z, shadow);
+    } else {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(trunkG, trunkM);
+      trunk.position.y = 0.22;
+      g.add(trunk);
+      const round = rng() < 0.4;
+      const leaf = new THREE.Mesh(round ? roundG : coneG, rng() < 0.5 ? leafA : leafB);
+      leaf.position.y = round ? 0.78 : 0.85;
+      g.add(leaf);
+      g.position.set(rand(rng, -0.08, 0.08), 0, rand(rng, -0.08, 0.08));
+      g.scale.setScalar(rand(rng, 0.85, 1.1));
+      g.rotation.y = rand(rng, 0, 6);
+      add(g, x, z, shadow);
+    }
+  };
+
 
   for (let r = 0; r < grid.height; r++)
     for (let c = 0; c < grid.width; c++) {
       const ch = grid.tileAt(c, r);
       const x = grid.worldX(c);
       const z = grid.worldZ(r);
-      if (ch === 'T' && theme.tree === 'bamboo') {
-        const g = new THREE.Group();
-        const n = 2 + Math.floor(rng() * 2);
-        for (let k = 0; k < n; k++) {
-          const ox = rand(rng, -0.25, 0.25);
-          const oz = rand(rng, -0.25, 0.25);
-          const h = rand(rng, 0.8, 1.15);
-          const cane = new THREE.Mesh(caneG, trunkM);
-          cane.scale.y = h;
-          cane.position.set(ox, 0.85 * h, oz);
-          cane.rotation.z = rand(rng, -0.08, 0.08);
-          g.add(cane);
-          const leaf = new THREE.Mesh(bLeafG, rng() < 0.5 ? leafA : leafB);
-          leaf.position.set(ox, 1.7 * h, oz);
-          g.add(leaf);
-        }
-        add(g, x, z);
-      } else if (ch === 'T' && prop('tree_single_A')) {
-        const t = prop(rng() < 0.5 ? 'tree_single_A' : 'tree_single_B')!;
-        t.position.set(rand(rng, -0.08, 0.08), 0, rand(rng, -0.08, 0.08));
-        t.rotation.y = rand(rng, 0, 6);
-        t.scale.setScalar(rand(rng, 0.85, 1.1));
-        add(t, x, z);
-      } else if (ch === 'T') {
-        const g = new THREE.Group();
-        const trunk = new THREE.Mesh(trunkG, trunkM);
-        trunk.position.y = 0.22;
-        g.add(trunk);
-        const round = rng() < 0.4;
-        const leaf = new THREE.Mesh(round ? roundG : coneG, rng() < 0.5 ? leafA : leafB);
-        leaf.position.y = round ? 0.78 : 0.85;
-        g.add(leaf);
-        g.position.set(rand(rng, -0.08, 0.08), 0, rand(rng, -0.08, 0.08));
-        g.scale.setScalar(rand(rng, 0.85, 1.1));
-        g.rotation.y = rand(rng, 0, 6);
-        add(g, x, z);
+      if (ch === 'T') {
+        tree(x, z, true);
       } else if (ch === 'R' && prop('rock_single_A')) {
         const names = ['rock_single_A', 'rock_single_B', 'rock_single_C'];
         const t = prop(names[Math.floor(rng() * names.length)])!;
@@ -240,6 +251,17 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
         light.position.set(x, 1, z);
         root.add(light);
       }
+    }
+
+  // 맵 바깥 나무: 맵 끝에서 카메라가 멈춰도 HUD·D-pad 뒤로 보이는 바깥이 빈 바닥이 아니게 (위 4줄, 아래 6줄, 양옆 2줄)
+  const OUT = { top: 4, bottom: 6, side: 2 };
+  const outerY = -0.31; // 바깥 바닥(outer) 높이에 맞춤
+  for (let r = -OUT.top; r < grid.height + OUT.bottom; r++)
+    for (let c = -OUT.side; c < grid.width + OUT.side; c++) {
+      if (grid.inBounds(c, r)) continue;
+      const before = root.children.length;
+      tree(grid.worldX(c), grid.worldZ(r), false);
+      for (let k = before; k < root.children.length; k++) root.children[k].position.y += outerY;
     }
 
   // 논의 벼는 개수가 많아서 한 번에 그린다 (InstancedMesh)

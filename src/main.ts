@@ -53,7 +53,7 @@ async function boot(): Promise<void> {
     if (landscape.matches) {
       game.paused = true;
       game.releaseAll();
-    } else if (el('setOv').hidden && el('fxOv').hidden) game.paused = false;
+    } else if (el('setOv').hidden && el('fxOv').hidden && el('statusOv').hidden) game.paused = false;
   };
   landscape.addEventListener('change', onRotate);
   onRotate();
@@ -128,6 +128,24 @@ async function boot(): Promise<void> {
     el('fxOv').hidden = true;
     game.paused = false;
   });
+  // 상태창: HUD의 Lv·HP 패널을 누르면 (퀴즈·대화 중에는 안 열림). 열려 있는 동안 게임이 멈춘다
+  const openStatus = () => {
+    if (!game.canOpenStatus) return;
+    game.openStatus();
+    game.paused = true;
+    game.releaseAll();
+  };
+  el('hudMe').addEventListener('click', openStatus);
+  el('hudMe').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') openStatus();
+  });
+  game.status.onClose = () => {
+    if (el('setOv').hidden && el('fxOv').hidden) game.paused = false;
+  };
+  game.status.onBook = () => {
+    game.status.close();
+    game.openBook('dex');
+  };
   el('btnSettings').addEventListener('click', () => {
     syncSettings();
     el('setOv').hidden = false;

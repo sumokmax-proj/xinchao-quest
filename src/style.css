@@ -35,6 +35,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .me{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:grid;gap:6px}
 .me .row{display:flex;align-items:center;gap:8px}
 .lv{font-family:var(--font-display);font-size:18px;color:var(--teal);min-width:42px}
+.me{cursor:pointer;position:relative}
+.me .lv::after{content:"▸";font-family:var(--font-body,inherit);font-size:12px;margin-left:3px;color:var(--muted);vertical-align:2px}
+.me:active{background:rgba(255,255,255,.06)}
 .bar{position:relative;height:16px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;flex:1}
 .bar i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--teal);border-radius:999px;transition:width .25s}
 .bar.low i{background:var(--red)}
@@ -303,3 +306,35 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes pop{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.05)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes bubble{from{opacity:0;margin-top:10px}to{opacity:1;margin-top:0}}
 @media (prefers-reduced-motion: reduce){.banner,.float,.toast,.quiz{animation-duration:.01s}.quiz.teach .qa button:not(.right):not(.wrong){animation:none;box-shadow:0 0 0 3px #f3d27a}}
+
+/* 상태창 (보기 전용) */
+.sthead{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stlv{font-family:var(--font-display);font-weight:400;font-size:28px;color:var(--teal);white-space:nowrap}
+.stbars{flex:1;display:grid;gap:8px}
+.stbartop{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.stbartop b{color:#fff;font-variant-numeric:tabular-nums}
+.stbar i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.12);position:relative;overflow:hidden;margin-top:3px}
+.stbar i::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p));background:var(--teal)}
+.stbar.exp i::after{background:var(--gold)}
+.stbar small{font-size:11px;color:var(--muted)}
+.ststats{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ststats>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.ststats dt{font-size:12px;color:var(--muted)}
+.ststats dd{margin:2px 0 0;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.ststats small{display:block;font-size:11px;color:var(--muted)}
+.ststats em{font-style:normal;color:var(--gold);font-weight:700}
+.strow .stbody{flex:1;display:grid;gap:2px;min-width:0}
+.strow .stbody span{text-align:left;font-size:12px}
+.strow.empty{opacity:.55;border-style:dashed}
+.strow.empty .sicon{background:rgba(255,255,255,.15);border-radius:8px}
+.stbag{display:grid;gap:6px}
+.stcell{display:grid;justify-items:center;gap:4px;min-height:68px;align-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 4px;font-size:12px;text-align:center}
+.stcell.empty{background:none;border-style:dashed}
+.stchips{display:flex;flex-wrap:wrap;gap:6px}
+.stchips .bchip{font-size:12px}
+.strecords{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.strec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;color:inherit;font:inherit}
+.strec dt{font-size:12px;color:var(--muted)}
+.strec dd{margin:2px 0 0;font-size:16px;font-weight:800}
+.strec.book{border-color:var(--gold)}
+.strec.book dd::after{content:" →";color:var(--gold)}

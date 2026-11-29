@@ -33,6 +33,8 @@ import { floatText, toScreen } from '../ui/Labels';
 import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, type EndSummary } from '../ui/Overlays';
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
+import { StatusView } from '../ui/StatusView';
+import { statusSummary } from './Status';
 import { ShopView } from '../ui/ShopView';
 import { Cartoon, type Panel } from '../ui/Cartoon';
 import { Dialog, type DialogLink } from '../ui/Dialog';
@@ -136,6 +138,7 @@ export class Game {
   private golden: GoldenState = 'none';
   private readonly bubble: QuizBubble;
   private readonly book = new WordBook();
+  readonly status = new StatusView();
   private readonly shop = new ShopView((id) => this.buyItem(id), SHOP);
   private fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0, bagSlots: 0 };
   private charmsLeft = 0;
@@ -759,6 +762,31 @@ export class Game {
     if (g.kind !== 'king') return;
     this.shake(CONFIG.feel.shakeBossAttack);
     if (pattern === 'slam') this.wave(g.x, g.z, CONFIG.feel.shockwaveSlam, '#ffe2a8');
+  }
+
+  /** 상태창을 열 수 있나: 퀴즈·대화·카툰 중에는 안 됨 (퀴즈 시간을 멈추는 데 쓰이지 않게) */
+  get canOpenStatus(): boolean {
+    return this.running && !this.quiz && !this.dialog.isOpen && !this.cartoon.isOpen && !this.status.isOpen;
+  }
+
+  /** 상태창 열기 (보기 전용): 능력치(기본 + 장비), 장비, 가방, 이번 판 보너스, 기록 */
+  openStatus(): void {
+    const pr = this.save.profile;
+    const s = statusSummary(pr, this.save.inventory, SHOP, this.player.stats.hp);
+    const dex = dexProgress(this.save.dex, WORDS);
+    const inVillage = this.mode === 'village';
+    const min = Math.floor(pr.seconds / 60);
+    this.status.open(s, {
+      bonuses: inVillage ? [] : this.bonusTaken.map((id) => BONUSES.find((b) => b.id === id)).filter((b): b is BonusDef => !!b),
+      records: [
+        // 전투 중에는 도감으로 넘어가지 않는다 (멈춘 판 위에 다른 창이 겹치지 않게)
+        { label: '단어 도감', value: `${dex.collected} / ${dex.total}`, book: inVillage },
+        { label: '정답률', value: pr.answered ? `${Math.round((pr.correct / pr.answered) * 100)}%` : '-' },
+        { label: '처치한 몬스터', value: `${pr.kills}마리` },
+        { label: '연속 출석', value: `${this.dailyNow().streak}일` },
+        { label: '총 플레이 시간', value: min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분` },
+      ],
+    });
   }
 
   /** 단어 도감 열기. 마을을 본 뒤라면 도감 위에 "다음 재건까지 N개" 한 줄을 붙인다 */
@@ -1546,7 +1574,7 @@ export class Game {
       music: musicState(),
       daily: this.dailyNow(),
       fx: { off: [...this.save.fxOff], slowMo: this.timeFx.slowing, shockwaves: this.shockwaves.count },
-      overlay: ['shopOv', 'bookOv', 'stageOv', 'endOv', 'startOv'].find((id) => !el(id).hidden) ?? null,
+      overlay: ['statusOv', 'shopOv', 'bookOv', 'stageOv', 'endOv', 'startOv'].find((id) => !el(id).hidden) ?? null,
       bag: this.save.inventory.bag.slice(),
       trinket: this.save.inventory.trinket,
       gear: this.save.inventory.gear.slice(),

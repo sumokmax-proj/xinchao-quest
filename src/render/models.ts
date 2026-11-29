@@ -72,6 +72,8 @@ export interface GoblinModel {
   eyeColor?: string;
   /** 용의 날개 (펄럭임) */
   wings?: THREE.Group;
+  /** 용의 입 불빛 (불 숨결 예고 동안 커짐 = 준비 동작) */
+  glow?: THREE.Mesh;
 }
 
 /** tint: 색만 바꾼 고블린 (황금 고블린) */

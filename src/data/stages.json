@@ -287,6 +287,43 @@
           "goblin"
         ]
       }
+    ],
+    "boss": true
+  },
+  {
+    "id": "nest",
+    "name": "탕롱 성채 · 용의 둥지",
+    "map": "nest-07",
+    "topics": [],
+    "power": 5.4,
+    "damage": 3.3,
+    "boss": true,
+    "review": 0.6,
+    "waves": [
+      {
+        "label": "성문의 해골 경비",
+        "enemies": [
+          "skelWarrior",
+          "skelWarrior",
+          "skelArcher",
+          "skelArcher"
+        ]
+      },
+      {
+        "label": "둥지를 지키는 짐승들",
+        "enemies": [
+          "troll",
+          "alphaWolf",
+          "wolf",
+          "wolf"
+        ]
+      },
+      {
+        "label": "용이 깨어났다",
+        "enemies": [
+          "dragon"
+        ]
+      }
     ]
   }
 ]

@@ -10,6 +10,7 @@ import { isCorrect, makeQuestion, resolveQuiz, updateWrongNote, type Question, t
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
+import { pushedTo } from '../entities/dragonBrain';
 import { sfx, setPitchVary, setSoundEnabled, unlockAudio } from '../audio/Sfx';
 import { vibrate } from '../audio/Haptics';
 import { fxOn, setAllFx, toggleFx, type FxId } from './Fx';
@@ -46,7 +47,7 @@ import { loadRigged, preloadModel, type RiggedModel } from '../render/Rigged';
 import { QuizBubble } from '../ui/QuizBubble';
 import { banner, toast } from '../ui/Toasts';
 import { CameraRig } from '../world/CameraRig';
-import { DIRS, Grid, findSpawnCell, isCellFree, type Cell, type Dir, type MapData } from '../world/Grid';
+import { DIRS, Grid, findSpawnCell, isCellFree, type Cell, type Dir, type MapData, type Step } from '../world/Grid';
 import { getMap } from '../world/maps';
 import type * as THREE from 'three';
 import { defaultRng, pick } from './random';
@@ -571,7 +572,7 @@ export class Game {
     this.reset();
     this.beginRun();
     Hud.setPlace(null);
-    playMusic(index === STAGES.length - 1 ? 'boss' : 'field');
+    playMusic(STAGES[index].boss ? 'boss' : 'field');
     banner(this.stage.name, '웨이브 1 · ' + this.stage.waves[0].label);
   }
 
@@ -643,7 +644,8 @@ export class Game {
       el('btnMenu').hidden = bigGoesToVillage;
       el('btnMenu').parentElement!.classList.toggle('two', bigGoesToVillage);
     };
-    if (this.ending) this.story('ending', show);
+    if (this.ending) this.story('finale', show);
+    else if (win && this.stage.waves.some((w) => w.enemies.includes('king'))) this.story('kingFall', show);
     else show();
   }
 
@@ -764,7 +766,28 @@ export class Game {
   }
 
   /** 몬스터의 공격이 떨어진 순간: 고블린 왕은 빗나가도 땅이 울린다 */
-  private onStrike(g: Goblin, pattern: AttackPattern): void {
+  /** 용의 날개 바람: 플레이어가 바람 방향으로 밀려난다 (벽·몬스터 앞에서 멈춤) */
+  private pushPlayer(dir: Step, n: number): void {
+    const p = this.player;
+    if (p.stats.hp <= 0) return;
+    const occupied = this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r }));
+    const to = pushedTo(p.cell, dir, n, (c, r) => isCellFree(this.grid, c, r, occupied));
+    if (to.c !== p.c || to.r !== p.r) {
+      p.moveTo(to);
+      this.collectAt(to);
+    }
+  }
+
+  private onStrike(g: Goblin, pattern: AttackPattern, cells: Cell[] = []): void {
+    if (g.kind === 'dragon') {
+      this.shake(CONFIG.feel.shakeBossAttack);
+      if (this.fxo('sparks')) {
+        const color = pattern === 'gust' ? '#e8f4ff' : pattern === 'tail' ? '#ffe2a8' : '#ff8a3a';
+        for (const c of cells) this.particles.spark(this.grid.worldX(c.c), this.grid.worldZ(c.r), 4, color);
+      }
+      if (pattern === 'meteor') this.wave(g.x, g.z, 3.2, '#ffb040');
+      return;
+    }
     if (g.kind === 'ogre') {
       this.shake(pattern === 'smash3' ? CONFIG.feel.shakeBossAttack : CONFIG.feel.shakeHit);
       if (pattern === 'smash3') this.wave(g.x, g.z, 2, '#ffe2a8');
@@ -1252,7 +1275,8 @@ export class Game {
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
     const due = dueWords(this.save.review, dayKey(new Date()));
     const force = due.length && this.rng() < CONFIG.review.dueChance ? WORDS.find((w) => w.vi === pick(this.rng, due)) : undefined;
-    const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : CONFIG.quiz.reviewChance;
+    // 복습 두루마리 > 스테이지의 복습 비율(용의 둥지) > 기본
+    const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : (this.stage.review ?? CONFIG.quiz.reviewChance);
     return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, CONFIG.quiz.toneChance, force);
   }
 
@@ -1312,7 +1336,7 @@ export class Game {
       if (ok) {
         this.run.correct++;
         sfx.good();
-        toast(`<b>정답!</b> ${pair} · 왕에게 큰 피해`, 'good');
+        toast(`<b>정답!</b> ${pair} · ${esc(g.stats.name)}에게 큰 피해`, 'good'); // 고블린 왕·용 ("에게"는 받침과 상관없음)
       } else {
         this.run.wrong.set(q.word.vi, q.word.ko);
         sfx.bad();
@@ -1462,7 +1486,8 @@ export class Game {
       playerHp: p.stats.hp,
       isFree: (c: number, r: number, self: Goblin) => this.freeFor(c, r, self),
       onHitPlayer: (damage: number) => this.hurtPlayer(damage),
-      onStrike: (g: Goblin, pattern: AttackPattern) => this.onStrike(g, pattern),
+      onStrike: (g: Goblin, pattern: AttackPattern, cells: Cell[]) => this.onStrike(g, pattern, cells),
+      onPush: (dir: Step, n: number) => this.pushPlayer(dir, n),
       onDodge: () => this.dodged(),
       packSlot: (g: Goblin) => this.packSlots.get(g) ?? null,
       onHowl: (g: Goblin) => this.howl(g),
@@ -1500,8 +1525,10 @@ export class Game {
               this.spawnWave(ev.index, false);
             };
             const hasKing = this.stage.waves[ev.index].enemies.includes('king');
+            const hasDragon = this.stage.waves[ev.index].enemies.includes('dragon');
             if (this.stageIndex === 0 && ev.index === 1) this.story('intro', go);
             else if (hasKing) this.story('king', go);
+            else if (hasDragon) this.story('dragon', go);
             else go();
           });
         // 판 보너스: 바닥에 물건 2개 → 하나를 주우면 다음 웨이브 (1스테이지를 처음 깨기 전에는 없음: 첫 판은 전투만 배운다)

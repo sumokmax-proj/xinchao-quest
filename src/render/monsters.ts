@@ -3,7 +3,7 @@ import type { EnemyKind } from '../config';
 import { mat } from './scene';
 import { makeGoblin, type GoblinModel } from './models';
 import { mergeByMaterial } from './merge';
-import { makeOgre, makeSkeletonShape, makeTroll } from './rpgMonsters';
+import { makeDragon, makeOgre, makeSkeletonShape, makeTroll } from './rpgMonsters';
 
 /**
  * 스테이지마다 다른 몬스터 모델. 맞는 CC0 에셋이 없어 도형을 조합해 만든다.
@@ -26,6 +26,7 @@ export const MONSTER_COLOR: Record<EnemyKind, string> = {
   skelArcher: '#e9e4d4',
   troll: '#6f8f6a',
   ogre: '#d9a273',
+  dragon: '#b8322a',
 };
 
 const flashMat = (color: string) => new THREE.MeshLambertMaterial({ color, emissive: '#000000' });
@@ -292,8 +293,8 @@ function makeWolf(alpha: boolean): GoblinModel {
 export function makeMonster(kind: EnemyKind): GoblinModel {
   const model = buildMonster(kind);
   const keep = new Set<THREE.Material>(model.eyes ? [...model.mats, model.eyes] : model.mats);
-  mergeByMaterial(model.group, { skip: new Set([model.club, model.stars]), keep });
-  mergeByMaterial(model.club, { keep });
+  mergeByMaterial(model.group, { skip: new Set(model.wings ? [model.club, model.stars, model.wings] : [model.club, model.stars]), keep });
+  mergeByMaterial(model.club, { keep, skip: model.glow ? new Set([model.glow]) : undefined });
   mergeByMaterial(model.stars);
   return model;
 }
@@ -324,6 +325,8 @@ function buildMonster(kind: EnemyKind): GoblinModel {
       return makeTroll();
     case 'ogre':
       return makeOgre();
+    case 'dragon':
+      return makeDragon();
     default:
       return makeGoblin(kind === 'boss');
   }

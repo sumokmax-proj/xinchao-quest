@@ -57,6 +57,33 @@ function goblinKing(x: number, y: number, down = false): string {
   <path d="M${x - 14} ${y - 54}q14-10 28 0" ${S} fill="#fff"/>`;
 }
 
+/** 용 (카툰 컷). x,y = 발 위치. down이면 뻗음 */
+function dragon(x: number, y: number, down = false): string {
+  if (down)
+    return `<ellipse cx="${x}" cy="${y - 16}" rx="78" ry="20" fill="#b8322a" ${S}/>
+  <path d="M${x - 70} ${y - 30}q-30-30 -10-50q10 30 40 34z" fill="#7a1f22" ${S}/>
+  <path d="M${x + 60} ${y - 26}q40-10 50 14q-26-6 -46 4z" fill="#7a1f22" ${S}/>
+  <circle cx="${x - 70}" cy="${y - 26}" r="22" fill="#b8322a" ${S}/>
+  <path d="M${x - 84} ${y - 46}l-8-18 14 10M${x - 62} ${y - 46}l4-20 6 18" fill="#f4ecd2" ${S}/>
+  <path d="M${x - 80} ${y - 32}l6 6m0-6l-6 6M${x - 66} ${y - 32}l6 6m0-6l-6 6" ${S}/>
+  <path d="M${x - 92} ${y - 14}q-8 4-14 -2" ${S} fill="none"/>
+  <text x="${x - 94}" y="${y - 70}" font-size="18">✦ ✦</text>`;
+  return `
+  <path d="M${x - 20} ${y - 70}q-80-60 -120-20q40-6 60 20q-30-2 -40 18q40-10 70 10z" fill="#7a1f22" ${S}/>
+  <path d="M${x + 20} ${y - 70}q80-60 120-20q-40-6 -60 20q30-2 40 18q-40-10 -70 10z" fill="#7a1f22" ${S}/>
+  <path d="M${x + 36} ${y - 14}q50 6 60 -20q6 -10 16 -8l-6 12z" fill="#b8322a" ${S}/>
+  <ellipse cx="${x}" cy="${y - 40}" rx="42" ry="38" fill="#b8322a" ${S}/>
+  <ellipse cx="${x}" cy="${y - 32}" rx="24" ry="26" fill="#f0c27a" ${S}/>
+  <path d="M${x - 28} ${y - 4}v4h14v-8M${x + 14} ${y - 4}v4h14v-8" fill="#b8322a" ${S}/>
+  <path d="M${x - 6} ${y - 76}q0-24 14-34" stroke="#b8322a" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M${x - 6} ${y - 76}q0-24 14-34" ${S} fill="none" opacity=".4"/>
+  <ellipse cx="${x + 14}" cy="${y - 118}" rx="26" ry="20" fill="#b8322a" ${S}/>
+  <path d="M${x + 30} ${y - 124}h22q6 8 -2 14h-22z" fill="#b8322a" ${S}/>
+  <path d="M${x + 2} ${y - 134}l-10-20 18 12M${x + 22} ${y - 136}l6-22 6 20" fill="#f4ecd2" ${S}/>
+  <circle cx="${x + 18}" cy="${y - 122}" r="5" fill="#ffd23f" ${S}/><circle cx="${x + 19}" cy="${y - 122}" r="2" fill="${INK}"/>
+  <path d="M${x + 52} ${y - 116}q14 -2 22 -10q-4 12 6 20q-12 -4 -22 2z" fill="#ffb040" ${S}/>`;
+}
+
 const sky = (c1: string, c2: string) =>
   `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="190" fill="url(#g)"/>`;
 const ground = (c: string, y = 150) => `<rect y="${y}" width="300" height="${190 - y}" fill="${c}"/>`;
@@ -121,6 +148,20 @@ export const ART: Record<string, string> = {
   ${goblinKing(170, 172, true)}
   ${hero(60, 172, { sword: true, mood: 'happy' })}
   <text x="20" y="40" font-size="22">✨</text><text x="250" y="60" font-size="22">✨</text>`,
+  /** 탕롱 성채의 용 */
+  dragon: `${sky('#2a0d10', '#8a2a1a')}
+  ${ground('#5e3a32', 162)}
+  <rect x="10" y="70" width="46" height="92" fill="#6e5a56" ${S}/><rect x="244" y="70" width="46" height="92" fill="#6e5a56" ${S}/>
+  <path d="M6 70h54l-27-22z M240 70h54l-27-22z" fill="#a8382a" ${S}/>
+  ${dragon(150, 172)}
+  <text x="214" y="40" font-size="20" font-weight="900" fill="#ffb040" stroke="${INK}" stroke-width="1">화르륵!</text>`,
+  /** 용이 쓰러졌다 */
+  dragonDown: `${sky('#f6c89a', '#ffe8c8')}
+  ${ground('#8a5e50', 150)}
+  <circle cx="250" cy="44" r="18" fill="#ffd86a" ${S}/>
+  ${dragon(190, 172, true)}
+  ${hero(60, 172, { sword: true, mood: 'happy' })}
+  <text x="20" y="40" font-size="22">✨</text>`,
   /** 다시 하노이 카페 */
   cafe: `${sky('#f6d29a', '#fbe8c8')}
   <rect x="0" y="0" width="300" height="34" fill="#d6453a" ${S}/><path d="M0 34q15 12 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0" fill="#d6453a" ${S}/>

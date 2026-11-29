@@ -33,7 +33,8 @@ function setups(pattern: AttackPattern, range: number): { me: Cell; player: Cell
   return [{ me, player: { c: 6, r: 5 } }];
 }
 
-const kinds = (Object.keys(CONFIG.enemies) as EnemyKind[]).filter((k) => CONFIG.enemies[k].damage > 0);
+// 용은 공격 칸을 dragonBrain이 따로 계산하므로 tests/dragon.test.ts에서 같은 검사를 한다
+const kinds = (Object.keys(CONFIG.enemies) as EnemyKind[]).filter((k) => CONFIG.enemies[k].damage > 0 && (CONFIG.enemies[k] as { ai?: string }).ai !== 'dragon');
 
 describe('모든 공격에는 피할 칸이 있다', () => {
   for (const kind of kinds) {

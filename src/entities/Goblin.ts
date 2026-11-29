@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type EnemyKind, type EnemyStats } from '../config';
 import { faceAngle } from '../combat/BumpAttack';
-import { attackCells, canPounce, canShoot, telegraphDone, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
+import { attackCells, canPounce, canShoot, escapeSteps, telegraphDone, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
 import { easeInOut, easeOut, lerpAngle } from '../core/math';
 import { rand, type Rng } from '../core/random';
 import { makeTelegraphMesh } from '../render/Effects';
@@ -14,6 +14,7 @@ import { chooseFleeStep, chooseGoblinStep, isAdjacent } from './goblinBrain';
 import { firstStepTo, holdDistanceStep } from './monsterBrain';
 import { lineUpStep, retreatStep, shieldBlocks, stepToward, warriorDecision } from './skeletonBrain';
 import { chargeEnd, ogreChoice, regenHit, regenTick, type RegenState } from './bruteBrain';
+import { breathCells, chooseDragonAttack, dragonMoves, gustCells, meteorCells, tailCells } from './dragonBrain';
 import { loadRigged, type RiggedModel } from '../render/Rigged';
 import { manhattan } from '../world/Grid';
 
@@ -26,13 +27,15 @@ export interface GoblinContext {
   isFree: (c: number, r: number, self: Goblin) => boolean;
   onHitPlayer: (damage: number) => void;
   /** 예고가 끝나 공격이 떨어진 순간 (빗나가도). 쇼크웨이브 같은 연출용 */
-  onStrike: (self: Goblin, pattern: AttackPattern) => void;
+  onStrike: (self: Goblin, pattern: AttackPattern, cells: Cell[]) => void;
   /** 예고가 시작될 때 빨간 칸에 있던 플레이어가 피했을 때 (판 보너스 "날쌘 발") */
   onDodge?: () => void;
   /** 늑대 무리: 이 늑대가 맡은 포위 자리 (없으면 null) */
   packSlot?: (self: Goblin) => Cell | null;
   /** 우두머리 늑대가 울부짖음을 마친 순간 */
   onHowl?: (self: Goblin) => void;
+  /** 용의 날개 바람에 맞음: 바람 방향으로 n칸 밀려남 */
+  onPush?: (dir: Step, n: number) => void;
   /** 트롤이 재생한 순간 (초록 숫자) */
   onRegen?: (self: Goblin, healed: number) => void;
   nowMs: number;
@@ -77,6 +80,7 @@ export class Goblin {
   private stuckT = 0; // 오우거: 몽둥이가 박혀 멈춤
   private chargeCd = 2; // 오우거: 다음 돌진까지
   private dashMove = 0; // 돌진 중에는 한 칸 이동 시간이 짧다
+  private dragonTurn = 0; // 용: 몇 번째 공격인지 (공격을 돌아가며 고름)
   private flashT = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -167,6 +171,7 @@ export class Goblin {
   /** 지금 하고 있는 특별한 행동 (자동 플레이 점검용): 울부짖기, 빨라짐 ... 없으면 null */
   get act(): string | null {
     if (this.state !== 'idle') return null;
+    if (this.stats.ai === 'dragon' && this.tele) return this.tele.pattern; // 용: 지금 쓰는 공격
     if (this.blockT > 0) return 'block';
     if (this.stuckT > 0) return 'stuck';
     if (this.regenShowT > 0) return 'regen';
@@ -300,7 +305,34 @@ export class Goblin {
       lx -= Math.sin(this.face) * 0.12 * windup;
       lz -= Math.cos(this.face) * 0.12 * windup;
     }
-    grp.position.set(this.x + this.knockX + lx, this.moveT < 1 ? Math.sin(this.moveT * Math.PI) * 0.07 : 0, this.z + this.knockZ + lz);
+    // 용: 불덩이 비를 부를 때 날아오름
+    const fly = this.tele?.pattern === 'meteor' ? Math.sin(Math.min(1, telegraphProgress(this.tele.state)) * Math.PI) * 1.4 : 0;
+    grp.position.set(this.x + this.knockX + lx, (this.moveT < 1 ? Math.sin(this.moveT * Math.PI) * 0.07 : 0) + fly, this.z + this.knockZ + lz);
+    // 큰 몬스터(고블린 왕·오우거·용)가 뒤(위쪽 화면)의 플레이어를 가리면 반투명 → 플레이어와 빨간 칸이 늘 보이게
+    if (baseScale >= 1.4) {
+      const behind = ctx.player.r < this.r && this.r - ctx.player.r <= 2 && Math.abs(ctx.player.c - this.c) <= 1;
+      const want = behind || fly > 0.3 ? 0.4 : 1;
+      if (this.model.mats[0] && Math.abs(this.model.mats[0].opacity - want) > 0.01) {
+        const k = Math.min(1, animDt * 10);
+        for (const m of this.model.mats) {
+          m.transparent = true;
+          m.opacity += (want - m.opacity) * k;
+          m.depthWrite = m.opacity > 0.95;
+        }
+      }
+    }
+    if (this.model.glow) {
+      // 불 숨결 준비: 예고가 차오르는 만큼 입 불빛이 커짐 (빨간 칸을 가리지 않게 입 안에만)
+      const charging = this.tele && (this.tele.pattern === 'breath' || this.tele.pattern === 'meteor');
+      this.model.glow.visible = !!charging;
+      if (charging) this.model.glow.scale.setScalar(0.4 + windup * 1.4 + Math.sin(ctx.nowMs / 40) * 0.08);
+    }
+    if (this.model.wings) {
+      const flap = Math.sin(ctx.nowMs / (fly > 0 ? 70 : 240)) * (fly > 0 ? 0.6 : 0.18);
+      const [l, r] = this.model.wings.children;
+      if (l) l.rotation.z = flap;
+      if (r) r.rotation.z = -flap;
+    }
     if (this.face !== undefined) grp.rotation.y = lerpAngle(grp.rotation.y, this.face, Math.min(1, animDt * 14));
     // 울부짖기: 머리(club)를 하늘로 치켜듦
     if (this.howlT > 0) this.model.club.rotation.x = -0.9;
@@ -359,9 +391,12 @@ export class Goblin {
       if (telegraphDone(t)) {
         this.lungeT = 0;
         const pattern = this.tele.pattern;
-        if (telegraphHits(t, ctx.player, ctx.playerHp)) ctx.onHitPlayer(this.stats.damage);
-        else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
-        ctx.onStrike(this, pattern);
+        const mul = this.stats.ai === 'dragon' ? (CONFIG.dragon.damageMul[pattern] ?? 1) : 1;
+        if (telegraphHits(t, ctx.player, ctx.playerHp)) {
+          ctx.onHitPlayer(Math.round(this.stats.damage * mul));
+          if (pattern === 'gust') ctx.onPush?.(this.facing, CONFIG.dragon.push);
+        } else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
+        ctx.onStrike(this, pattern, t.cells);
         const landing = pattern === 'pounce' ? t.cells[0] : null;
         if (pattern === 'smash3') this.stuckT = CONFIG.brute.stuckTime;
         if (pattern === 'charge') {
@@ -398,6 +433,10 @@ export class Goblin {
     if (this.moveT < 1) return;
 
     const me = { c: this.c, r: this.r };
+    if (this.stats.ai === 'dragon') {
+      this.dragonThink(me, ctx);
+      return;
+    }
     // 황금 고블린: 공격하지 않고 도망친다
     if (this.stats.flee) {
       if (this.moveCooldown > 0) return;
@@ -525,21 +564,68 @@ export class Goblin {
     rig.play('Idle_Combat', { fade: 0.2 });
   }
 
-  private startTelegraph(target: Cell, force?: AttackPattern): void {
+  /**
+   * 용: 단계(phasesDone)마다 공격이 늘어난다. 불 숨결·날개 바람은 플레이어 쪽으로 돌아서 쏘고,
+   * 등 뒤에 있으면 꼬리, 마지막 단계는 날아올라 불덩이 비 (피할 칸은 dragonBrain이 늘 남김)
+   */
+  private dragonThink(me: Cell, ctx: GoblinContext): void {
+    const d = CONFIG.dragon;
+    const free = (c: number, r: number) => ctx.isFree(c, r, this);
+    const dist = manhattan(me, ctx.player);
+    if (this.attackCooldown <= 0 && ctx.playerHp > 0 && dist <= d.reach) {
+      const first = chooseDragonAttack(this.phasesDone, this.facing, me, ctx.player, this.dragonTurn);
+      // 꼬리가 아니면: 이번 차례 공격부터 돌아가며, 플레이어에게 닿는 첫 공격을 쓴다
+      const front = dragonMoves(this.phasesDone).filter((m) => m !== 'tail');
+      const order = first === 'tail' ? ['tail' as const] : front.map((_, i) => front[(front.indexOf(first) + i) % front.length]);
+      const blocked = (c: number, r: number) => this.grid.isBlocked(c, r);
+      for (const atk of order) {
+        let cells: Cell[];
+        let time: number;
+        let dir = this.facing;
+        if (atk === 'tail') {
+          cells = tailCells(me, this.facing, blocked);
+          time = d.tail;
+        } else if (atk === 'meteor') {
+          time = d.meteor;
+          const pl = ctx.player;
+          const walkable = (c: number, r: number) => (c === pl.c && r === pl.r) || free(c, r);
+          cells = meteorCells(pl, d.meteorRadius, d.meteorDensity, escapeSteps(time, CONFIG.player.moveDuration), walkable, this.rng);
+        } else {
+          const dc = ctx.player.c - me.c;
+          const dr = ctx.player.r - me.r;
+          dir = Math.abs(dc) >= Math.abs(dr) ? { dc: Math.sign(dc), dr: 0 } : { dc: 0, dr: Math.sign(dr) };
+          cells = atk === 'breath' ? breathCells(me, dir, blocked) : gustCells(me, dir, blocked);
+          time = atk === 'breath' ? this.stats.telegraph : d.gust;
+        }
+        if (!cells.some((c) => c.c === ctx.player.c && c.r === ctx.player.r)) continue;
+        this.dragonTurn++;
+        this.facing = dir;
+        this.face = faceAngle(dir.dc, dir.dr);
+        this.startTelegraph(ctx.player, atk, { cells, duration: time });
+        return;
+      }
+    }
+    if (this.moveCooldown > 0 || dist <= 1) return;
+    const { step, cooldown } = chooseGoblinStep(me, ctx.player, this.kind, this.wanderDelay, free, this.rng);
+    this.moveCooldown = cooldown;
+    if (step) this.walk(step);
+  }
+
+  private startTelegraph(target: Cell, force?: AttackPattern, preset?: { cells: Cell[]; duration: number }): void {
     let pattern: AttackPattern = force ?? this.stats.pattern;
     if (pattern === 'slam') {
       // 고블린 왕: 3칸 휘두르기 → 주변 8칸 내려찍기 → 휘두르기 ...
       pattern = this.slamNext ? 'slam' : 'wide';
       this.slamNext = !this.slamNext;
     }
-    const cells = attackCells(pattern, { c: this.c, r: this.r }, target, (c, r) => this.grid.isBlocked(c, r), this.stats.range);
+    const cells = preset ? preset.cells : attackCells(pattern, { c: this.c, r: this.r }, target, (c, r) => this.grid.isBlocked(c, r), this.stats.range);
     const meshes = cells.map((cell) => {
       const mesh = makeTelegraphMesh(this.grid.worldX(cell.c), this.grid.worldZ(cell.r));
       this.scene.add(mesh);
       return mesh;
     });
     // 내려찍기는 시간이 조금 더 걸린다 (8칸을 보고 두 칸 물러날 시간)
-    const duration = telegraphTime(pattern, this.stats.telegraph);
+    const duration = preset ? preset.duration : telegraphTime(pattern, this.stats.telegraph);
     // 시작할 때 플레이어가 빨간 칸 안에 있었나 (끝날 때 밖이면 "피함")
     const aimed = cells.some((c) => c.c === target.c && c.r === target.r);
     this.tele = { pattern, state: { cells, elapsed: 0, duration }, meshes, aimed };

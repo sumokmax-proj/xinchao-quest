@@ -289,6 +289,36 @@ export const CONFIG = {
       phases: [],
       ai: 'ogre',
     },
+    /** 7스테이지 탕롱 성채의 최종 보스. HP 2/3·1/3마다 단계 퀴즈, 단계마다 공격이 늘어남, 마지막은 3문제 연속 */
+    dragon: {
+      hp: 400,
+      damage: 18,
+      telegraph: 1.1, // 불 숨결 (다른 공격은 dragon.*)
+      attackRecover: 1.0,
+      moveDuration: 0.5,
+      chaseStepDelay: 1.0,
+      quizCount: 3,
+      exp: 300,
+      gold: 200000,
+      scale: 1.6, // 2에서 줄임: 날개가 옆칸의 플레이어를 가렸음
+      pattern: 'breath',
+      range: 1,
+      name: '용',
+      phases: [2 / 3, 1 / 3],
+      ai: 'dragon',
+    },
+  },
+
+  /** 용 (entities/dragonBrain.ts). 예고 시간(초)과 피해 배율 */
+  dragon: {
+    reach: 4, // 플레이어가 이 거리 안이면 공격
+    tail: 0.9, // 꼬리 휘두르기 예고
+    gust: 1.0, // 날개 바람 예고
+    meteor: 1.5, // 불덩이 비 예고 (날아오름)
+    meteorRadius: 3,
+    meteorDensity: 0.5, // 반경 안 칸 중 불덩이 비율 (피할 칸은 늘 남김)
+    push: 2, // 날개 바람에 맞으면 밀려나는 칸 수
+    damageMul: { breath: 1, tail: 0.8, gust: 0.5, meteor: 0.7 } as Record<string, number>,
   },
 
   /** 트롤·오우거 (entities/bruteBrain.ts) */
@@ -466,7 +496,7 @@ export interface EnemyStats {
   /** true면 공격하지 않고 도망친다 (황금 고블린) */
   flee?: boolean;
   /** 특별한 행동 (M6). pack: 늑대 무리, shield: 방패 전사, archer: 거리 두는 궁수 */
-  ai?: 'pack' | 'shield' | 'archer' | 'regen' | 'ogre';
+  ai?: 'pack' | 'shield' | 'archer' | 'regen' | 'ogre' | 'dragon';
   /** 뼈대 애니메이션이 있는 glb 모델 (public/models). 받기 전에는 도형 모양 */
   rig?: string;
   /** 뛰어들기 사이 간격 (늑대) */

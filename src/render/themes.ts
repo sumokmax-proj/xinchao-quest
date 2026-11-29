@@ -118,6 +118,20 @@ export const THEMES: Record<string, Theme> = {
     sunColor: 0xffb090,
     sun: 0.72,
   },
+  /** 탕롱 성채 · 용의 둥지: 붉은 하늘, 그을린 회색 돌바닥(빨간 예고가 잘 보이게 바닥은 붉지 않게), 따뜻한 불빛 */
+  nest: {
+    ...meadow,
+    sky: '#2a0d10',
+    outer: '#2e2422',
+    ground: ['#6a645e', '#615b55'],
+    edge: '#48423e',
+    rock: '#8a827c',
+    hemiSky: 0xffe0c8,
+    hemiGround: 0x3a2a24,
+    hemi: 0.5,
+    sunColor: 0xffc8a0,
+    sun: 0.75,
+  },
 };
 
 export const getTheme = (name: string | undefined): Theme => THEMES[name ?? 'meadow'] ?? meadow;

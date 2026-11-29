@@ -150,7 +150,8 @@ export function makeDragon(): GoblinModel {
   part(g, tail, scale, [0, 0, 0]);
   part(g, cone(0.12, 0.22, 4), wing, [0, 0.18, -1.48], [1, 1, 0.4], [-Math.PI / 2, 0, 0]);
   for (let i = 0; i < 5; i++) part(g, cone(0.05, 0.16, 4), wing, [0, 0.78 - i * 0.05, 0.1 - i * 0.18]); // 등 가시
-  // 날개 두 장 (펄럭이는 것은 Goblin이 wings로 움직임)
+  // 날개 두 장 (펄럭이는 것은 Goblin이 wings로 움직임). 막은 번쩍임·반투명에 함께 쓰이도록 mats에 넣음
+  const membrane = new THREE.MeshLambertMaterial({ color: '#7a1f22', side: THREE.DoubleSide, emissive: '#000000' });
   const wings = new THREE.Group();
   wings.position.set(0, 0.72, -0.08);
   g.add(wings);
@@ -158,16 +159,16 @@ export function makeDragon(): GoblinModel {
     const side = new THREE.Group();
     side.name = x < 0 ? 'wingL' : 'wingR';
     wings.add(side);
-    part(side, cyl(0.035, 0.03, 0.9), scale, [x * 0.45, 0.08, 0], [1, 1, 1], [0, 0, x * 1.35]); // 날개 뼈
+    part(side, cyl(0.035, 0.03, 0.78), scale, [x * 0.39, 0.08, 0], [1, 1, 1], [0, 0, x * 1.35]); // 날개 뼈
     const shape = new THREE.Shape();
     shape.moveTo(0, 0);
-    shape.lineTo(x * 0.95, 0.22);
-    shape.lineTo(x * 0.85, -0.12);
-    shape.lineTo(x * 0.6, -0.35);
+    shape.lineTo(x * 0.8, 0.22);
+    shape.lineTo(x * 0.72, -0.1);
+    shape.lineTo(x * 0.52, -0.32);
     shape.lineTo(x * 0.35, -0.42);
     shape.lineTo(x * 0.12, -0.3);
     shape.lineTo(0, 0);
-    const mem = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: '#7a1f22', side: THREE.DoubleSide, emissive: '#000000' }));
+    const mem = new THREE.Mesh(new THREE.ShapeGeometry(shape), membrane);
     mem.rotation.x = -Math.PI / 2 + 0.25;
     mem.position.y = 0.05;
     side.add(mem);
@@ -185,10 +186,16 @@ export function makeDragon(): GoblinModel {
     part(club, ball(0.02), mat('#1a1a1a'), [x * 0.05, 0.3, 0.6]); // 콧구멍
   }
   const eyes = glowEyes(club, 0.36, 0.38, 0.09, '#ffd23f', 0.035);
-  const m = done(g, club, 1.6, [scale, belly, wing]);
+  // 입 불빛: 평소엔 안 보이고, 불 숨결 예고 동안 커진다
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: 0.9 }));
+  glow.position.set(0, 0.22, 0.64);
+  glow.visible = false;
+  club.add(glow);
+  const m = done(g, club, 1.6, [scale, belly, wing, membrane]);
   m.eyes = eyes;
   m.eyeColor = '#ffd23f';
   m.wings = wings;
+  m.glow = glow;
   return m;
 }
 

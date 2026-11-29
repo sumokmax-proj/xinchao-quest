@@ -31,9 +31,12 @@ describe('stages.json', () => {
   it('스테이지 주제마다 단어가 6개 이상 (2지선다 보기가 다양하게)', () => {
     STAGES.forEach((_, i) => expect(stageWords(words, STAGES, i).main.length).toBeGreaterThanOrEqual(6));
   });
-  it('마지막 스테이지 마지막 웨이브에 지역 보스(고블린 왕)', () => {
+  it('마지막 스테이지 마지막 웨이브에 최종 보스(용), 고블린 요새 마지막 웨이브에 고블린 왕 (M6)', () => {
     const last = STAGES[STAGES.length - 1];
-    expect(last.waves[last.waves.length - 1].enemies).toContain('king');
+    expect(last.waves[last.waves.length - 1].enemies).toEqual(['dragon']);
+    const fort = STAGES.find((st) => st.id === 'fort')!;
+    expect(fort.waves[fort.waves.length - 1].enemies).toContain('king');
+    expect(fort.boss && last.boss).toBe(true);
   });
   it('스테이지마다 그 스테이지에서 처음 나오는 몬스터가 있음 (1스테이지 제외)', () => {
     const seen = new Set<string>();

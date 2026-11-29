@@ -387,6 +387,13 @@ async function playStage(page, rng, shot, flags) {
       if (!flags.teleShots.has(a)) {
         flags.teleShots.add(a);
         await shot('act-' + a.replace(':', '-'));
+        // 여러 박자 연출(용의 불덩이 비)은 한 장이 아니라 예고 → 떨어짐 → 뒤까지 이어서
+        if (a === 'dragon:meteor') {
+          await page.waitForTimeout(700);
+          await shot('act-dragon-meteor-2');
+          await page.waitForTimeout(700);
+          await shot('act-dragon-meteor-3');
+        }
       }
     }
     prevActs = acts;

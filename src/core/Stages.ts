@@ -13,6 +13,10 @@ export interface StageData {
   /** 적 공격 피해 배율 (1 = 기본) */
   damage: number;
   waves: WaveData[];
+  /** 보스 스테이지 (배경음) */
+  boss?: boolean;
+  /** 오답노트 단어가 나올 확률 (없으면 quiz.reviewChance) */
+  review?: number;
 }
 
 /** 스테이지별 기록 (저장됨) */

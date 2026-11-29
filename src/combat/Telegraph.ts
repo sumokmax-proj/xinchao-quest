@@ -11,8 +11,9 @@ import { CONFIG } from '../config';
  * - pounce: 한 칸 떨어진 곳에서 2칸 뛰어들기 (늑대). 사이 칸 + 노리는 칸 → 옆으로 피한다
  * - smash3: 앞칸을 가운데로 3×3 내려찍기 (오우거) → 두 칸 떨어진다
  * - charge: 일직선 돌진 (오우거). 줄 전체 → 줄에서 벗어난다
+ * - breath·tail·gust·meteor: 용의 공격 (칸은 entities/dragonBrain.ts가 계산)
  */
-export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce' | 'smash3' | 'charge';
+export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce' | 'smash3' | 'charge' | 'breath' | 'tail' | 'gust' | 'meteor';
 
 /** 빨간 예고. 시간이 다 되면 그 칸들 중 하나에 플레이어가 아직 있을 때만 맞는다. */
 export interface TelegraphState {
@@ -82,6 +83,11 @@ export function attackCells(pattern: AttackPattern, me: Cell, target: Cell, isBl
       }
       return out;
     }
+    case 'breath':
+    case 'tail':
+    case 'gust':
+    case 'meteor':
+      return []; // 용: Goblin이 dragonBrain으로 계산해 넘긴다
     case 'pounce':
       // 몬스터와 노리는 칸 사이 + 노리는 칸 (일직선 2칸 떨어져 있을 때만 쓴다: canPounce)
       return [{ c: me.c + dc, r: me.r + dr }, { ...target }].filter(open);

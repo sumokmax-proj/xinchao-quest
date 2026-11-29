@@ -121,7 +121,9 @@ export class Shockwaves {
 
 /** 바닥의 빨간 예고 칸 */
 export function makeTelegraphMesh(x: number, z: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
-  const mesh = new THREE.Mesh(teleGeo, new THREE.MeshBasicMaterial({ color: '#ff3b2b', transparent: true, opacity: 0.2, depthWrite: false }));
+  // depthTest를 끄고 나중에 그림: 큰 몬스터(용 날개 등)가 빨간 칸을 가려도 늘 보이게 (피할 칸을 못 보면 안 됨)
+  const mesh = new THREE.Mesh(teleGeo, new THREE.MeshBasicMaterial({ color: '#ff3b2b', transparent: true, opacity: 0.2, depthWrite: false, depthTest: false }));
+  mesh.renderOrder = 10;
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(x, 0.02, z);
   return mesh;

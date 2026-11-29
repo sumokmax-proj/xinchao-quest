@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { breathCells, chooseDragonAttack, dragonMoves, gustCells, meteorCells, pushedTo, tailCells } from '../src/entities/dragonBrain';
-import { hasEscape } from '../src/combat/Telegraph';
+import { escapeSteps, hasEscape } from '../src/combat/Telegraph';
+import { CONFIG } from '../src/config';
 
 const W = 13;
 const blocked = (c: number, r: number) => c < 0 || r < 0 || c >= W || r >= W;
@@ -55,6 +56,13 @@ describe('용: 공격 모양', () => {
     expect(hasEscape(breathCells(me, down, blocked), { c: 6, r: 7 }, open, 4)).toBe(true);
     expect(hasEscape(gustCells(me, down, blocked), { c: 6, r: 7 }, open, 4)).toBe(true);
     expect(hasEscape(tailCells(me, down, blocked), { c: 6, r: 5 }, open, 4)).toBe(true);
+  });
+});
+
+describe('용: 예고 시간', () => {
+  it('어떤 공격이든 4걸음 이상 걸을 시간 (위 모양 검사의 전제)', () => {
+    for (const t of [CONFIG.enemies.dragon.telegraph, CONFIG.dragon.tail, CONFIG.dragon.gust, CONFIG.dragon.meteor])
+      expect(escapeSteps(t, CONFIG.player.moveDuration)).toBeGreaterThanOrEqual(4);
   });
 });
 

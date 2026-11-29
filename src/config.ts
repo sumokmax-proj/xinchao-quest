@@ -289,12 +289,12 @@ export const CONFIG = {
       phases: [],
       ai: 'ogre',
     },
-    /** 7스테이지 탕롱 성채의 최종 보스. HP 2/3·1/3마다 단계 퀴즈, 단계마다 공격이 늘어남, 마지막은 3문제 연속 */
+    /** 7스테이지 탕롱 성채의 최종 보스. HP 70%·40%마다 단계 퀴즈, 단계마다 공격이 늘어남, 마지막은 3문제 연속 */
     dragon: {
-      hp: 400,
-      damage: 18,
+      hp: 520,
+      damage: 20,
       telegraph: 1.1, // 불 숨결 (다른 공격은 dragon.*)
-      attackRecover: 1.0,
+      attackRecover: 0.85,
       moveDuration: 0.5,
       chaseStepDelay: 1.0,
       quizCount: 3,
@@ -304,7 +304,7 @@ export const CONFIG = {
       pattern: 'breath',
       range: 1,
       name: '용',
-      phases: [2 / 3, 1 / 3],
+      phases: [0.7, 0.4], // 불덩이 비 단계(마지막)가 HP 40%만큼 이어지게
       ai: 'dragon',
     },
   },

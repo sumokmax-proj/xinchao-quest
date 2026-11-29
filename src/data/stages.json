@@ -68,13 +68,12 @@
         ]
       },
       {
-        "label": "나무 위에서 우르르",
+        "label": "늑대 무리",
         "enemies": [
-          "monkey",
-          "monkey",
-          "monkey",
-          "monkey",
-          "goblin"
+          "wolf",
+          "wolf",
+          "alphaWolf",
+          "monkey"
         ]
       },
       {

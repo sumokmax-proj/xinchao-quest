@@ -19,6 +19,8 @@ export const MONSTER_COLOR: Record<EnemyKind, string> = {
   frog: '#8fd62f',
   king: '#f2c84b',
   golden: '#ffd84a',
+  wolf: '#7d8796',
+  alphaWolf: '#3b3f4a',
 };
 
 const flashMat = (color: string) => new THREE.MeshLambertMaterial({ color, emissive: '#000000' });
@@ -234,10 +236,57 @@ function makeGolden(): GoblinModel {
   return m;
 }
 
+/**
+ * 늑대: 회청색 털, 위로 선 뾰족한 귀, 긴 주둥이, 목 둘레 털갈기, **뒤로 곧게 뻗은 굵은 꼬리** (들개의 말린 꼬리와 다름).
+ * 빛나는 노란 눈은 우두머리가 울부짖으면 빨갛게 → "지금 빨라졌다"가 보인다.
+ * 우두머리: 더 크고 검은 몸, 흰 갈기, 등의 뾰족한 털, 얼굴의 흉터
+ */
+function makeWolf(alpha: boolean): GoblinModel {
+  const g = new THREE.Group();
+  const fur = flashMat(alpha ? '#3b3f4a' : '#7d8796');
+  const pale = flashMat(alpha ? '#f2f2ee' : '#c9cfd8');
+  const dark = flashMat(alpha ? '#1f2128' : '#4b5260');
+  const eyeColor = '#ffd23f';
+  const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+  // 낮고 긴 몸
+  part(g, new THREE.CapsuleGeometry(0.19, 0.42, 4, 10), fur, [0, 0.36, -0.06], [1.15, 0.95, 1], [Math.PI / 2, 0, 0]);
+  part(g, ball(0.17), dark, [0, 0.5, -0.12], [0.85, 0.4, 1.6]); // 등줄기
+  for (const [x, z] of [[-0.13, -0.3], [0.13, -0.3], [-0.13, 0.18], [0.13, 0.18]] as const) {
+    part(g, cyl(0.05, 0.04, 0.28), fur, [x, 0.14, z]);
+    part(g, ball(0.05), dark, [x, 0.03, z + 0.02], [1, 0.6, 1.3]);
+  }
+  // 목 둘레 털갈기 (위에서 보면 머리 뒤로 톱니 원)
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    part(g, cone(0.085, 0.24, 4), pale, [Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.12, 0.18], [1, 1, 1], [Math.PI / 2 + Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.9]);
+  }
+  // 꼬리: 뒤로 곧게, 끝이 굵어지는 솔
+  part(g, tube([[0, 0.42, -0.36], [0, 0.4, -0.58], [0, 0.34, -0.8]], 0.055), fur, [0, 0, 0]);
+  part(g, ball(0.11), pale, [0, 0.33, -0.86], [0.85, 0.8, 1.5]);
+  if (alpha) for (const z of [-0.32, -0.16, 0, 0.12]) part(g, cone(0.05, 0.18, 4), pale, [0, 0.6, z], [1, 1, 1], [-0.4, 0, 0]); // 등의 뾰족한 털
+  const club = new THREE.Group(); // 머리 (물기·울부짖기)
+  club.position.set(0, 0.56, 0.32);
+  g.add(club);
+  part(club, ball(0.16), fur, [0, 0, 0], [1, 0.95, 1.05]);
+  part(club, new THREE.BoxGeometry(0.12, 0.1, 0.26), fur, [0, -0.04, 0.2]); // 긴 주둥이
+  part(club, new THREE.BoxGeometry(0.1, 0.05, 0.2), pale, [0, -0.08, 0.22]);
+  part(club, ball(0.035), mat('#111111'), [0, -0.01, 0.34]);
+  for (const x of [-1, 1]) {
+    part(club, cone(0.065, 0.2, 4), dark, [x * 0.1, 0.17, -0.02], [1, 1, 0.7], [0, 0, -x * 0.2]); // 선 귀
+    part(club, ball(0.035), eyeMat, [x * 0.075, 0.05, 0.13]);
+    part(club, cone(0.018, 0.07, 4), mat('#ffffff'), [x * 0.04, -0.12, 0.29], [1, 1, 1], [Math.PI, 0, 0]); // 송곳니
+  }
+  if (alpha) part(club, new THREE.BoxGeometry(0.02, 0.14, 0.02), mat('#e8b0a0'), [0.075, 0.07, 0.15], [1, 1, 1], [0, 0, 0.5]); // 흉터
+  const m = finish(g, club, alpha ? 1.0 : 0.95, [fur, pale, dark]);
+  m.eyes = eyeMat;
+  m.eyeColor = eyeColor;
+  return m;
+}
+
 /** 몬스터 한 마리의 조각을 재질별로 합친다. 휘두르는 팔(club)과 빈사 별은 따로 움직이므로 그대로 */
 export function makeMonster(kind: EnemyKind): GoblinModel {
   const model = buildMonster(kind);
-  const keep = new Set<THREE.Material>(model.mats);
+  const keep = new Set<THREE.Material>(model.eyes ? [...model.mats, model.eyes] : model.mats);
   mergeByMaterial(model.group, { skip: new Set([model.club, model.stars]), keep });
   mergeByMaterial(model.club, { keep });
   mergeByMaterial(model.stars);
@@ -258,6 +307,10 @@ function buildMonster(kind: EnemyKind): GoblinModel {
       return makeKing();
     case 'golden':
       return makeGolden();
+    case 'wolf':
+      return makeWolf(false);
+    case 'alphaWolf':
+      return makeWolf(true);
     default:
       return makeGoblin(kind === 'boss');
   }

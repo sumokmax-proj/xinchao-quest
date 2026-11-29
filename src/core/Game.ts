@@ -9,6 +9,7 @@ import { decideBump, faceAngle } from '../combat/BumpAttack';
 import { isCorrect, makeQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
+import { assignPackSlots } from '../entities/monsterBrain';
 import { sfx, setPitchVary, setSoundEnabled, unlockAudio } from '../audio/Sfx';
 import { vibrate } from '../audio/Haptics';
 import { fxOn, setAllFx, toggleFx, type FxId } from './Fx';
@@ -78,7 +79,7 @@ export interface DebugSnapshot {
   result: 'win' | 'lose' | null;
   map: string[];
   player: { c: number; r: number; hp: number; maxHp: number; level: number; gold: number; ready: boolean };
-  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; telegraph: Cell[] }[];
+  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; telegraph: Cell[]; act: string | null }[];
   quiz: { revive: boolean; answerSide: 0 | 1; acceptsInput: boolean; locked: boolean; timeLeft: number; limit: number; prompt: string; kind: string; phase: boolean } | null;
   fx: { off: string[]; slowMo: boolean; shockwaves: number };
   daily: { count: number; goal: number; done: boolean; streak: number };
@@ -1090,6 +1091,28 @@ export class Game {
   }
 
   /** 고블린 self가 (c, r)로 갈 수 있나: 막힘 없음 + 플레이어·다른 고블린 없음 */
+  /** 늑대 무리의 포위 자리 (매 프레임 다시 나눔) */
+  private packSlots = new Map<Goblin, Cell | null>();
+
+  private updatePackSlots(): void {
+    this.packSlots.clear();
+    const pack = this.goblins.filter((g) => g.alive && !g.dazed && g.stats.ai === 'pack');
+    if (!pack.length) return;
+    const p = this.player.cell;
+    // 옆칸이 "비어 있다" = 벽이 아니고, 늑대가 아닌 몬스터·물건이 없음 (늑대가 서 있는 칸은 그 늑대의 자리 후보)
+    const others: Cell[] = [...this.pickups];
+    for (const g of this.goblins) if (g.alive && g.stats.ai !== 'pack') others.push({ c: g.c, r: g.r });
+    const open = (c: number, r: number) => !this.grid.isBlocked(c, r) && !others.some((o) => o.c === c && o.r === r);
+    const slots = assignPackSlots(pack.map((g) => ({ c: g.c, r: g.r })), p, open);
+    pack.forEach((g, i) => this.packSlots.set(g, slots[i]));
+  }
+
+  /** 우두머리 늑대가 울부짖음: 무리 전체가 잠깐 빨라지고(눈이 빨갛게), 파란 원이 퍼진다 (빨간 예고와 헷갈리지 않게) */
+  private howl(alpha: Goblin): void {
+    for (const g of this.goblins) if (g.alive && !g.dazed && g.stats.ai === 'pack') g.haste(CONFIG.pack.hasteTime);
+    this.wave(alpha.x, alpha.z, 3, '#9fd0ff');
+  }
+
   private freeFor(c: number, r: number, self: Goblin): boolean {
     const occupied: Cell[] = [this.player.cell, ...this.pickups];
     for (const g of this.goblins) if (g !== self && g.alive) occupied.push({ c: g.c, r: g.r });
@@ -1419,8 +1442,11 @@ export class Game {
       onHitPlayer: (damage: number) => this.hurtPlayer(damage),
       onStrike: (g: Goblin, pattern: AttackPattern) => this.onStrike(g, pattern),
       onDodge: () => this.dodged(),
+      packSlot: (g: Goblin) => this.packSlots.get(g) ?? null,
+      onHowl: (g: Goblin) => this.howl(g),
       nowMs,
     };
+    this.updatePackSlots();
     for (const g of this.goblins) {
       // 퀴즈 중에는 퀴즈 대상이 아닌 고블린만 0.25배속
       const slow = this.quiz && this.quiz.goblin !== g ? (this.bonus.freeze ? 0 : CONFIG.quiz.othersSpeed) : 1;
@@ -1517,7 +1543,7 @@ export class Game {
     this.goblins = [];
     const kinds = Object.keys(CONFIG.enemies) as EnemyKind[];
     const { c, r } = this.player.cell;
-    const spots = [-2, -4, -6].flatMap((dr) => [-2, 0, 2].map((dc) => ({ c: c + dc, r: r + dr })));
+    const spots = [-2, -4, -6, -8].flatMap((dr) => [-3, -1, 1, 3].map((dc) => ({ c: c + dc, r: r + dr })));
     kinds.forEach((k, i) => {
       const s = spots[i % spots.length];
       this.goblins.push(new Goblin(k, s.c, s.r, this.grid, this.scene, this.rng));
@@ -1551,7 +1577,7 @@ export class Game {
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)
-        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, telegraph: g.telegraphCells })),
+        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, telegraph: g.telegraphCells, act: g.act })),
       quiz: q
         ? {
             revive: isDue(this.save.review, q.question.word.vi, dayKey(new Date())),

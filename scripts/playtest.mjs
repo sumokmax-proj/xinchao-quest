@@ -351,6 +351,8 @@ async function playStage(page, rng, shot, flags) {
   if (GOLDEN) await page.evaluate(() => window.__game.debugGolden());
   const perf = { calls: 0, triangles: 0, geometries: 0 };
   let frames = 0;
+  const special = {};
+  let prevActs = new Set();
   while (Date.now() - t0 < TIMEOUT) {
     if (frames++ % 20 === 0) {
       const info = await page.evaluate(() => window.__renderInfo());
@@ -360,6 +362,17 @@ async function playStage(page, rng, shot, flags) {
     minHp = Math.min(minHp, s.player.hp);
     if (s.result) break;
     if (await skipCut(page, s, shot, flags)) continue;
+    // M6 몬스터의 특별한 행동(울부짖기·방패·재생 ...)을 세고, 종류마다 한 번 스크린샷
+    const acts = new Set(s.goblins.filter((g) => g.act).map((g) => g.kind + ':' + g.act));
+    for (const a of acts) {
+      if (prevActs.has(a)) continue;
+      special[a] = (special[a] ?? 0) + 1;
+      if (!flags.teleShots.has(a)) {
+        flags.teleShots.add(a);
+        await shot('act-' + a.replace(':', '-'));
+      }
+    }
+    prevActs = acts;
     const tele = s.goblins.find((g) => g.telegraph.length > 1);
     if (tele && !flags.teleShots.has(tele.kind)) {
       flags.teleShots.add(tele.kind);
@@ -455,6 +468,7 @@ async function playStage(page, rng, shot, flags) {
     endHp: Math.round((Math.max(0, final.player.hp) / final.player.maxHp) * 100) + '%',
     bonuses: (final.run?.bonuses?.join(' ') || '-') + (final.run && final.run.golden !== 'none' ? ` · 황금 고블린 ${goldenLabel[final.run.golden] ?? final.run.golden}` : ''),
     waves: (final.run?.waves ?? []).map((w) => w.join('+')).join(' / '),
+    special: Object.entries(special).map(([k, n]) => `${k}×${n}`).join(' ') || '-',
     perf,
   };
 }
@@ -667,6 +681,9 @@ const md = [
   '',
   '## 이번 판의 웨이브 구성 (판마다 섞임)',
   ...allRows.filter((r) => r.waves).map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.waves}`),
+  '',
+  '## 몬스터의 특별한 행동 (M6: 울부짖기·방패·재생 ... 횟수)',
+  ...allRows.filter((r) => r.special && r.special !== '-').map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.special}`),
   '',
   '## 회차별',
   ...results.map((r) => `- 회차 ${r.run}: 플레이 ${r.rows.length}번, 총 ${r.totalSeconds ?? '-'}초, FPS ${r.fps ?? '-'}, 오류 ${r.errors.length}` +

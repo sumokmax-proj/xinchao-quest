@@ -1,4 +1,5 @@
 import type { Cell } from '../world/Grid';
+import { CONFIG } from '../config';
 
 /**
  * 공격 모양 (몬스터마다 다름. 빨간 예고 칸의 모양이 곧 "어디로 피해야 하는지"를 알려준다)
@@ -7,8 +8,9 @@ import type { Cell } from '../world/Grid';
  * - wide:   앞 칸과 그 좌우 (들개 물어뜯기) → 뒤로 물러난다
  * - ranged: 떨어져서 일직선으로 최대 range칸 (개구리 물총) → 줄에서 벗어난다
  * - slam:   자기 주변 8칸 (고블린 왕 내려찍기) → 두 칸 떨어진다
+ * - pounce: 한 칸 떨어진 곳에서 2칸 뛰어들기 (늑대). 사이 칸 + 노리는 칸 → 옆으로 피한다
  */
-export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam';
+export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce';
 
 /** 빨간 예고. 시간이 다 되면 그 칸들 중 하나에 플레이어가 아직 있을 때만 맞는다. */
 export interface TelegraphState {
@@ -64,8 +66,52 @@ export function attackCells(pattern: AttackPattern, me: Cell, target: Cell, isBl
       for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) if (c || r) out.push({ c: me.c + c, r: me.r + r });
       return out.filter(open);
     }
+    case 'pounce':
+      // 몬스터와 노리는 칸 사이 + 노리는 칸 (일직선 2칸 떨어져 있을 때만 쓴다: canPounce)
+      return [{ c: me.c + dc, r: me.r + dr }, { ...target }].filter(open);
   }
 }
+
+/**
+ * 뛰어들기: 같은 줄로 딱 2칸 떨어져 있고, 사이 칸이 비어 있으면 뛰어들 수 있다.
+ * isFree는 벽·다른 몬스터를 모두 막힌 것으로 본다.
+ */
+export function canPounce(me: Cell, player: Cell, isFree: Blocked): boolean {
+  const dc = player.c - me.c;
+  const dr = player.r - me.r;
+  if (!((Math.abs(dc) === 2 && dr === 0) || (Math.abs(dr) === 2 && dc === 0))) return false;
+  return isFree(me.c + Math.sign(dc), me.r + Math.sign(dr));
+}
+
+/**
+ * "피할 칸이 있다" 확인 (단위 테스트·자동 점검용).
+ * 예고가 끝나기 전에 플레이어가 걸어갈 수 있는 칸(steps걸음 안, 빈 칸만 밟음) 중에
+ * 예고 칸이 아닌 곳이 하나라도 있으면 true. 지금 서 있는 칸이 안전해도 true.
+ */
+export function hasEscape(cells: readonly Cell[], player: Cell, isOpen: (c: number, r: number) => boolean, steps: number): boolean {
+  const danger = new Set(cells.map((c) => c.c + ',' + c.r));
+  const seen = new Set([player.c + ',' + player.r]);
+  let layer = [player];
+  for (let s = 0; s <= steps; s++) {
+    for (const p of layer) if (!danger.has(p.c + ',' + p.r)) return true;
+    if (s === steps) break;
+    const next: Cell[] = [];
+    for (const p of layer)
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = { c: p.c + dc, r: p.r + dr };
+        const key = n.c + ',' + n.r;
+        if (seen.has(key) || !isOpen(n.c, n.r)) continue;
+        seen.add(key);
+        next.push(n);
+      }
+    layer = next;
+  }
+  return false;
+}
+
+/** 예고 시간 안에 플레이어가 걸을 수 있는 걸음 수 (한 칸 0.15초). 반응 시간 0.25초를 빼고 센다 */
+export const escapeSteps = (telegraph: number, moveDuration: number, reaction = 0.25): number =>
+  Math.max(0, Math.floor((telegraph - reaction) / moveDuration));
 
 /** 원거리: 같은 줄(가로나 세로)에 있고, range칸 안이고, 사이에 막힌 칸이 없으면 쏠 수 있다 */
 export function canShoot(me: Cell, player: Cell, range: number, isBlocked: Blocked): boolean {
@@ -76,4 +122,11 @@ export function canShoot(me: Cell, player: Cell, range: number, isBlocked: Block
   const dr = Math.sign(player.r - me.r);
   for (let i = 1; i < dist; i++) if (isBlocked(me.c + dc * i, me.r + dr * i)) return false;
   return true;
+}
+
+/** 공격 모양별 예고 시간. 넓은 공격일수록 보고 피할 시간을 더 준다 */
+export function telegraphTime(pattern: AttackPattern, base: number): number {
+  if (pattern === 'slam') return base * 1.25; // 8칸을 보고 두 칸 물러날 시간
+  if (pattern === 'pounce') return base * CONFIG.pack.pounceTelegraph;
+  return base;
 }

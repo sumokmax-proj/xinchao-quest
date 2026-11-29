@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import { CONFIG, type EnemyKind, type EnemyStats } from '../config';
 import { faceAngle } from '../combat/BumpAttack';
-import { attackCells, canShoot, telegraphDone, telegraphHits, telegraphProgress, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
+import { attackCells, canPounce, canShoot, telegraphDone, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
 import { easeInOut, easeOut, lerpAngle } from '../core/math';
 import { rand, type Rng } from '../core/random';
 import { makeTelegraphMesh } from '../render/Effects';
@@ -11,6 +11,8 @@ import { sfx } from '../audio/Sfx';
 import { HpLabel } from '../ui/Labels';
 import type { Cell, Grid, Step } from '../world/Grid';
 import { chooseFleeStep, chooseGoblinStep, isAdjacent } from './goblinBrain';
+import { firstStepTo, holdDistanceStep } from './monsterBrain';
+import { manhattan } from '../world/Grid';
 
 export type GoblinState = 'idle' | 'dazed' | 'dead';
 
@@ -24,6 +26,10 @@ export interface GoblinContext {
   onStrike: (self: Goblin, pattern: AttackPattern) => void;
   /** 예고가 시작될 때 빨간 칸에 있던 플레이어가 피했을 때 (판 보너스 "날쌘 발") */
   onDodge?: () => void;
+  /** 늑대 무리: 이 늑대가 맡은 포위 자리 (없으면 null) */
+  packSlot?: (self: Goblin) => Cell | null;
+  /** 우두머리 늑대가 울부짖음을 마친 순간 */
+  onHowl?: (self: Goblin) => void;
   nowMs: number;
 }
 
@@ -48,6 +54,11 @@ export class Goblin {
   attackCooldown: number;
   private tele: { pattern: AttackPattern; state: TelegraphState; meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[]; aimed: boolean } | null = null;
   private slamNext = false; // 고블린 왕: 휘두르기와 내려찍기를 번갈아
+  private leapCd = 0; // 늑대: 다음 뛰어들기까지
+  private howlCd = 0; // 우두머리 늑대: 다음 울부짖기까지
+  private howlT = 0; // 울부짖는 중 (남은 시간)
+  /** 울부짖음으로 빨라진 남은 시간 */
+  hasteT = 0;
   private flashT = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -76,6 +87,8 @@ export class Goblin {
     this.moveCooldown = rand(rng, ai.firstMoveMin, ai.firstMoveMax);
     this.attackCooldown = ai.firstAttackDelay;
     this.wanderDelay = rand(rng, ai.wanderMin, ai.wanderMax);
+    this.leapCd = this.stats.leapCooldown ? rand(rng, 1, this.stats.leapCooldown) : 0;
+    this.howlCd = this.stats.howlEvery ? this.stats.howlEvery * 0.5 : 0;
     this.x = this.fromX = grid.worldX(c);
     this.z = this.fromZ = grid.worldZ(r);
     this.model = makeMonster(kind);
@@ -88,6 +101,14 @@ export class Goblin {
   /** 빨간 예고 중인 칸들 (없으면 빈 배열). 자동 플레이 점검용 */
   get telegraphCells(): Cell[] {
     return this.tele ? this.tele.state.cells.map((c) => ({ ...c })) : [];
+  }
+
+  /** 지금 하고 있는 특별한 행동 (자동 플레이 점검용): 울부짖기, 빨라짐 ... 없으면 null */
+  get act(): string | null {
+    if (this.state !== 'idle') return null;
+    if (this.howlT > 0) return 'howl';
+    if (this.hasteT > 0) return 'fast';
+    return null;
   }
 
   get dazed(): boolean {
@@ -106,9 +127,16 @@ export class Goblin {
     this.knockZ = dir.dr * knock;
   }
 
+  /** 우두머리의 울부짖음: 잠깐 빨라짐 (빨간 예고 시간은 그대로) */
+  haste(seconds: number): void {
+    this.hasteT = Math.max(this.hasteT, seconds);
+  }
+
   /** HP 0 → 빈사 (퀴즈 시작) */
   daze(): void {
     this.state = 'dazed';
+    this.howlT = 0;
+    this.hasteT = 0;
     this.clearTelegraph();
   }
 
@@ -191,7 +219,9 @@ export class Goblin {
     }
     grp.position.set(this.x + this.knockX + lx, this.moveT < 1 ? Math.sin(this.moveT * Math.PI) * 0.07 : 0, this.z + this.knockZ + lz);
     if (this.face !== undefined) grp.rotation.y = lerpAngle(grp.rotation.y, this.face, Math.min(1, animDt * 14));
-    this.model.club.rotation.x = this.lungeT < 1 ? 0.5 + Math.sin(Math.min(1, this.lungeT) * Math.PI) * 1.6 : 0.5 - 1.3 * windup;
+    // 울부짖기: 머리(club)를 하늘로 치켜듦
+    if (this.howlT > 0) this.model.club.rotation.x = -0.9;
+    else this.model.club.rotation.x = this.lungeT < 1 ? 0.5 + Math.sin(Math.min(1, this.lungeT) * Math.PI) * 1.6 : 0.5 - 1.3 * windup;
     // 크기: 등장 → 숨쉬기 / 맞으면 찌그러짐 / 준비 동작 때 웅크림
     if (this.squashT > 0) this.squashT -= animDt;
     const sq = Math.max(0, this.squashT) / 0.18;
@@ -208,10 +238,16 @@ export class Goblin {
     // 걸을 때 뒤뚱뒤뚱
     grp.rotation.z = this.moveT < 1 ? Math.sin(this.moveT * Math.PI * 2) * 0.12 : 0;
     this.model.stars.visible = false;
+    if (this.model.eyes) this.model.eyes.color.set(this.hasteT > 0 ? '#ff3b2f' : this.model.eyeColor ?? '#ffe06b');
     if (!ctx.running) return;
 
-    this.moveCooldown -= dt;
-    this.attackCooldown -= dt;
+    // 울부짖음으로 빨라지면 걸음·공격 간격만 빨라진다 (예고 시간은 아래에서 dt 그대로)
+    const ai = CONFIG.pack;
+    const fast = this.hasteT > 0 ? dt * ai.hasteSpeed : dt;
+    if (this.hasteT > 0) this.hasteT -= dt;
+    this.moveCooldown -= fast;
+    this.attackCooldown -= fast;
+    if (this.leapCd > 0) this.leapCd -= fast;
 
     // 빨간 예고 진행 중
     if (this.tele) {
@@ -225,9 +261,21 @@ export class Goblin {
         if (telegraphHits(t, ctx.player, ctx.playerHp)) ctx.onHitPlayer(this.stats.damage);
         else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
         ctx.onStrike(this, pattern);
+        const landing = pattern === 'pounce' ? t.cells[0] : null;
         this.clearTelegraph();
         this.attackCooldown = this.stats.attackRecover;
+        // 뛰어들기: 사이 칸으로 착지 (그 칸에 플레이어가 들어왔으면 제자리)
+        if (landing && ctx.isFree(landing.c, landing.r, this)) {
+          this.walk({ dc: landing.c - this.c, dr: landing.r - this.r });
+          this.moveT = 0.35;
+        }
       }
+      return;
+    }
+    // 우두머리 늑대: 울부짖는 중
+    if (this.howlT > 0) {
+      this.howlT -= dt;
+      if (this.howlT <= 0) ctx.onHowl?.(this);
       return;
     }
     if (this.moveT < 1) return;
@@ -247,10 +295,37 @@ export class Goblin {
       if (this.attackCooldown <= 0 && ctx.playerHp > 0) this.startTelegraph(ctx.player);
       return;
     }
+    if (this.stats.howlEvery && ctx.playerHp > 0) {
+      this.howlCd -= fast;
+      if (this.howlCd <= 0 && manhattan(me, ctx.player) <= ai.howlRange) {
+        this.howlCd = this.stats.howlEvery;
+        this.howlT = ai.howlTime;
+        sfx.howl();
+        return;
+      }
+    }
     if (isAdjacent(me, ctx.player)) {
       this.face = faceAngle(ctx.player.c - this.c, ctx.player.r - this.r);
       if (this.attackCooldown <= 0 && ctx.playerHp > 0) this.startTelegraph(ctx.player);
       return;
+    }
+    if (this.stats.ai === 'pack') {
+      const free = (c: number, r: number) => ctx.isFree(c, r, this);
+      // 두 칸 떨어진 일직선이면 뛰어들기 (사이 칸 + 플레이어 칸 예고)
+      if (this.leapCd <= 0 && this.attackCooldown <= 0 && ctx.playerHp > 0 && canPounce(me, ctx.player, free)) {
+        this.leapCd = this.stats.leapCooldown ?? 4;
+        this.startTelegraph(ctx.player, 'pounce');
+        return;
+      }
+      if (this.moveCooldown > 0) return;
+      const near = manhattan(me, ctx.player) <= CONFIG.goblinAi.chaseRange;
+      if (near) {
+        const slot = ctx.packSlot?.(this) ?? null;
+        const step = slot ? firstStepTo(me, slot, CONFIG.goblinAi.pathSearchDepth, free) : holdDistanceStep(me, ctx.player, ai.holdDistance, free);
+        this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter * 0.5);
+        if (step) this.walk(step);
+        return;
+      }
     }
     if (this.moveCooldown > 0) return;
     const { step, cooldown } = chooseGoblinStep(me, ctx.player, this.kind, this.wanderDelay, (c, r) => ctx.isFree(c, r, this), this.rng);
@@ -267,8 +342,8 @@ export class Goblin {
     this.face = faceAngle(step.dc, step.dr);
   }
 
-  private startTelegraph(target: Cell): void {
-    let pattern: AttackPattern = this.stats.pattern;
+  private startTelegraph(target: Cell, force?: AttackPattern): void {
+    let pattern: AttackPattern = force ?? this.stats.pattern;
     if (pattern === 'slam') {
       // 고블린 왕: 3칸 휘두르기 → 주변 8칸 내려찍기 → 휘두르기 ...
       pattern = this.slamNext ? 'slam' : 'wide';
@@ -281,7 +356,7 @@ export class Goblin {
       return mesh;
     });
     // 내려찍기는 시간이 조금 더 걸린다 (8칸을 보고 두 칸 물러날 시간)
-    const duration = pattern === 'slam' ? this.stats.telegraph * 1.25 : this.stats.telegraph;
+    const duration = telegraphTime(pattern, this.stats.telegraph);
     // 시작할 때 플레이어가 빨간 칸 안에 있었나 (끝날 때 밖이면 "피함")
     const aimed = cells.some((c) => c.c === target.c && c.r === target.r);
     this.tele = { pattern, state: { cells, elapsed: 0, duration }, meshes, aimed };

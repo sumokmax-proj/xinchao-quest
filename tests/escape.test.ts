@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG, type EnemyKind } from '../src/config';
+import { attackCells, canPounce, escapeSteps, hasEscape, telegraphTime, type AttackPattern } from '../src/combat/Telegraph';
+import type { Cell } from '../src/world/Grid';
+
+/**
+ * 핵심 규칙: "모든 공격은 빨간 예고 → 피할 수 있어야 한다".
+ * 모든 몬스터의 모든 공격 모양을, 넓은 들판과 벽 옆에서 플레이어가 피할 수 있는지 확인한다.
+ * 새 몬스터를 CONFIG.enemies에 넣으면 자동으로 여기서 검사된다.
+ */
+
+const W = 11;
+const H = 11;
+const field = (walls: Cell[] = []) => (c: number, r: number) =>
+  c < 0 || r < 0 || c >= W || r >= H || walls.some((w) => w.c === c && w.r === r);
+
+/** 몬스터가 쓰는 공격 모양 전부 */
+function patternsOf(kind: EnemyKind): AttackPattern[] {
+  const s = CONFIG.enemies[kind] as { pattern: AttackPattern; ai?: string };
+  const out: AttackPattern[] = [s.pattern];
+  if (s.pattern === 'slam') out.push('wide'); // 고블린 왕은 휘두르기와 번갈아
+  if (s.ai === 'pack') out.push('pounce');
+  return out;
+}
+
+/** 그 모양을 쓸 때 몬스터와 플레이어의 자리 (오른쪽을 노림) */
+function setups(pattern: AttackPattern, range: number): { me: Cell; player: Cell }[] {
+  const me = { c: 5, r: 5 };
+  if (pattern === 'pounce') return [{ me, player: { c: 7, r: 5 } }];
+  if (pattern === 'ranged') return Array.from({ length: range }, (_, i) => ({ me, player: { c: 5 + i + 1, r: 5 } }));
+  return [{ me, player: { c: 6, r: 5 } }];
+}
+
+const kinds = (Object.keys(CONFIG.enemies) as EnemyKind[]).filter((k) => CONFIG.enemies[k].damage > 0);
+
+describe('모든 공격에는 피할 칸이 있다', () => {
+  for (const kind of kinds) {
+    const st = CONFIG.enemies[kind];
+    for (const pattern of patternsOf(kind)) {
+      it(`${st.name} — ${pattern}`, () => {
+        const steps = escapeSteps(telegraphTime(pattern, st.telegraph), CONFIG.player.moveDuration);
+        expect(steps).toBeGreaterThanOrEqual(1);
+        for (const { me, player } of setups(pattern, st.range)) {
+          // 넓은 들판, 위쪽 벽에 붙음, 오른쪽 위 구석 근처
+          const wallSets: Cell[][] = [[], Array.from({ length: W }, (_, c) => ({ c, r: 4 })), [{ c: player.c, r: 4 }, { c: player.c + 1, r: 5 }]];
+          for (const walls of wallSets) {
+            const blocked = field(walls);
+            const cells = attackCells(pattern, me, player, blocked, st.range);
+            expect(cells.some((c) => c.c === player.c && c.r === player.r)).toBe(true); // 노린 칸은 빨갛다
+            const open = (c: number, r: number) => !blocked(c, r) && !(c === me.c && r === me.r);
+            expect(hasEscape(cells, player, open, steps)).toBe(true);
+          }
+        }
+      });
+    }
+  }
+});
+
+describe('피할 칸 확인 도구', () => {
+  it('갇혀서 모든 칸이 빨가면 false', () => {
+    const blocked = field([{ c: 0, r: 1 }, { c: 1, r: 0 }]);
+    const open = (c: number, r: number) => !blocked(c, r);
+    expect(hasEscape([{ c: 0, r: 0 }], { c: 0, r: 0 }, open, 3)).toBe(false);
+  });
+  it('한 걸음 옆이 안전하면 true', () => {
+    expect(hasEscape([{ c: 3, r: 3 }], { c: 3, r: 3 }, (c, r) => !field()(c, r), 1)).toBe(true);
+  });
+  it('두 칸 걸어야 하는데 한 걸음뿐이면 false', () => {
+    const cells = [{ c: 3, r: 3 }, { c: 2, r: 3 }, { c: 4, r: 3 }, { c: 3, r: 2 }, { c: 3, r: 4 }];
+    const open = (c: number, r: number) => !field()(c, r);
+    expect(hasEscape(cells, { c: 3, r: 3 }, open, 1)).toBe(false);
+    expect(hasEscape(cells, { c: 3, r: 3 }, open, 2)).toBe(true);
+  });
+  it('예고 시간 → 걸음 수 (반응 0.25초 빼고 한 칸 0.15초)', () => {
+    expect(escapeSteps(0.78, 0.15)).toBe(3);
+    expect(escapeSteps(0.4, 0.15)).toBe(1);
+  });
+});
+
+describe('늑대 뛰어들기', () => {
+  const free = (c: number, r: number) => !field()(c, r);
+  it('일직선 두 칸, 사이가 비면 뛰어든다', () => {
+    expect(canPounce({ c: 2, r: 2 }, { c: 4, r: 2 }, free)).toBe(true);
+    expect(canPounce({ c: 2, r: 2 }, { c: 2, r: 0 }, free)).toBe(true);
+  });
+  it('사이에 무언가 있거나, 대각선·한 칸·세 칸이면 안 뛴다', () => {
+    expect(canPounce({ c: 2, r: 2 }, { c: 4, r: 2 }, (c, r) => free(c, r) && !(c === 3 && r === 2))).toBe(false);
+    expect(canPounce({ c: 2, r: 2 }, { c: 3, r: 3 }, free)).toBe(false);
+    expect(canPounce({ c: 2, r: 2 }, { c: 3, r: 2 }, free)).toBe(false);
+    expect(canPounce({ c: 2, r: 2 }, { c: 5, r: 2 }, free)).toBe(false);
+  });
+  it('예고 칸 = 사이 칸 + 노린 칸', () => {
+    expect(attackCells('pounce', { c: 2, r: 2 }, { c: 4, r: 2 }, field())).toEqual([{ c: 3, r: 2 }, { c: 4, r: 2 }]);
+  });
+});

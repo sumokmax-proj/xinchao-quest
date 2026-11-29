@@ -18,7 +18,7 @@ const count = (list: readonly EnemyKind[], k: EnemyKind) => list.filter((x) => x
 
 describe('웨이브 구성 섞기', () => {
   it('스테이지에 나오는 섞을 수 있는 몬스터 목록 (대장·왕은 빠짐)', () => {
-    expect(stageMix(STAGES[1].waves, COST)).toEqual(['goblin', 'monkey']);
+    expect(stageMix(STAGES[1].waves, COST)).toEqual(['goblin', 'monkey']); // 늑대 무리는 섞지 않음
     expect(stageMix(STAGES[5].waves, COST)).not.toContain('king');
     expect(stageMix(STAGES[5].waves, COST)).not.toContain('boss');
   });
@@ -46,11 +46,12 @@ describe('웨이브 구성 섞기', () => {
         for (let i = 0; i < 300; i++) {
           const out = rollWave(w.enemies, mix, COST, rng, CONFIG.run.waveMaxExtra);
           // 대장·보스는 그대로
-          for (const boss of ['boss', 'king'] as EnemyKind[]) expect(count(out, boss)).toBe(count(w.enemies, boss));
+          const fixed = [...new Set(w.enemies)].filter((k) => COST[k] === undefined);
+          for (const boss of fixed) expect(count(out, boss)).toBe(count(w.enemies, boss));
           // 원래 있던 종류는 한 마리씩 꼭 남음
           for (const k of new Set(w.enemies)) expect(count(out, k)).toBeGreaterThanOrEqual(1);
           // 스테이지에 없는 몬스터는 나오지 않음
-          for (const k of out) expect([...mix, 'boss', 'king']).toContain(k);
+          for (const k of out) expect([...mix, ...fixed]).toContain(k);
           // 강함 점수: 원래보다 세지지 않고, 줄어도 1점 미만
           const after = waveCost(out, COST);
           expect(after).toBeLessThanOrEqual(before + 1e-9);

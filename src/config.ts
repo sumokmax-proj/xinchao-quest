@@ -176,6 +176,55 @@ export const CONFIG = {
       phases: [],
       flee: true,
     },
+    /** M6 RPG 몬스터: 대나무 숲의 늑대 무리. 플레이어의 옆·뒤 칸을 나눠 맡아 둘러싸고, 두 칸 거리에서 뛰어든다 */
+    wolf: {
+      hp: 22,
+      damage: 7,
+      telegraph: 0.62, // 물기 (뛰어들기는 이것의 pounceTelegraph배)
+      attackRecover: 1.0,
+      moveDuration: 0.16,
+      chaseStepDelay: 0.34,
+      quizCount: 1,
+      exp: 12,
+      gold: 3000,
+      scale: 0.95,
+      pattern: 'single',
+      range: 1,
+      name: '늑대',
+      phases: [],
+      ai: 'pack',
+      leapCooldown: 3.5, // 뛰어들기 사이 간격
+    },
+    /** 우두머리 늑대: 무리와 함께 둘러싸고, 가끔 울부짖어 무리를 잠깐 빠르게 한다 */
+    alphaWolf: {
+      hp: 44,
+      damage: 10,
+      telegraph: 0.66,
+      attackRecover: 1.0,
+      moveDuration: 0.18,
+      chaseStepDelay: 0.4,
+      quizCount: 1,
+      exp: 22,
+      gold: 6000,
+      scale: 1.25,
+      pattern: 'single',
+      range: 1,
+      name: '우두머리 늑대',
+      phases: [],
+      ai: 'pack',
+      leapCooldown: 4.5,
+      howlEvery: 7, // 울부짖기 간격
+    },
+  },
+
+  /** 늑대 무리 (entities/monsterBrain.ts) */
+  pack: {
+    holdDistance: 2, // 자리를 못 받은 늑대가 기다리는 거리
+    pounceTelegraph: 1.15, // 뛰어들기 예고 = 물기 예고 × 이 값 (두 칸을 보고 옆으로 피할 시간)
+    howlTime: 0.7, // 울부짖는 동작 (이 동안은 공격하지 않음)
+    howlRange: 6, // 플레이어가 이 거리 안에 있을 때만 울부짖음
+    hasteTime: 3, // 울부짖은 뒤 무리가 빨라지는 시간
+    hasteSpeed: 1.6, // 그동안 걸음·공격 간격이 이만큼 빨라짐 (빨간 예고 시간은 그대로)
   },
 
   goblinAi: {
@@ -236,6 +285,7 @@ export const CONFIG = {
   /** 로그라이트: 판마다 바뀌는 것 (core/WaveRoll.ts, core/RunBonus.ts) */
   run: {
     // 웨이브 구성 섞기: 몬스터별 강함 점수. 여기에 없는 몬스터(대장·보스)는 섞지 않고 그대로 나온다
+    // 늑대는 무리로 다녀야 해서 섞지 않는다 ("늑대 무리" 웨이브는 늘 그대로)
     enemyCost: { goblin: 1, monkey: 1, dog: 1.5, frog: 1.5, buffalo: 2 } as Partial<Record<string, number>>,
     waveMaxExtra: 1, // 섞은 뒤 몬스터 수는 원래보다 최대 이만큼만 많아짐
     // 판 보너스 (src/data/bonuses.json): 웨이브를 깨면 바닥에 2개, 하나를 주우면 그 판 동안만
@@ -323,4 +373,10 @@ export interface EnemyStats {
   scale: number;
   /** true면 공격하지 않고 도망친다 (황금 고블린) */
   flee?: boolean;
+  /** 특별한 행동 (M6). pack: 늑대 무리 */
+  ai?: 'pack';
+  /** 뛰어들기 사이 간격 (늑대) */
+  leapCooldown?: number;
+  /** 울부짖기 간격 (우두머리 늑대) */
+  howlEvery?: number;
 }

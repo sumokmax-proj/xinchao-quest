@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import shopJson from '../src/data/shop.json';
-import { suggestPurchase, buy, canBuy, emptyInventory, gearEffects, guardedDamage, pickFood, sanitizeInventory, useItem, type ShopItem } from '../src/core/Shop';
+import { bagSize, buy, canBuy, emptyInventory, equip, gearEffects, guardedDamage, sanitizeInventory, suggestPurchase, takeFromBag, type Inventory, type ShopItem } from '../src/core/Shop';
 
 const ITEMS = shopJson as ShopItem[];
 const item = (id: string) => ITEMS.find((x) => x.id === id)!;
@@ -15,80 +15,112 @@ describe('shop.json', () => {
   });
 });
 
+const inv = (o: Partial<Inventory> = {}): Inventory => ({ ...emptyInventory(), ...o });
+
 describe('사기', () => {
   it('골드가 모자라면 못 삼', () => {
-    expect(canBuy(item('banhmi'), emptyInventory(), 10000)).toBe('gold');
+    expect(canBuy(item('banhmi'), emptyInventory(), 10000, ITEMS)).toBe('gold');
   });
-  it('소모품을 사면 개수 +1, 골드 차감', () => {
-    const r = buy(item('banhmi'), emptyInventory(), 50000);
+  it('음식을 사면 가방 끝 칸에, 골드 차감', () => {
+    const r = buy(item('banhmi'), inv({ bag: ['pho'] }), 50000, ITEMS);
     expect(r.ok).toBe(true);
-    expect(r.inv.items.banhmi).toBe(1);
+    expect(r.inv.bag).toEqual(['pho', 'banhmi']);
     expect(r.gold).toBe(35000);
   });
-  it('소모품 최대 개수', () => {
-    const inv = { items: { banhmi: 5 }, gear: [] };
-    expect(canBuy(item('banhmi'), inv, 1e9)).toBe('max');
+  it('가방은 3칸: 가득이면 못 삼', () => {
+    expect(canBuy(item('banhmi'), inv({ bag: ['banhmi', 'pho', 'bunCha'] }), 1e9, ITEMS)).toBe('full');
+  });
+  it('도시락통을 차면 가방 +1칸, 다른 장신구로 바꾸면 다시 3칸', () => {
+    const full = inv({ bag: ['banhmi', 'pho', 'bunCha'], gear: ['lunchbox', 'hourglass'], trinket: 'lunchbox' });
+    expect(bagSize(ITEMS, full)).toBe(4);
+    expect(canBuy(item('banhmi'), full, 1e9, ITEMS)).toBe('ok');
+    expect(bagSize(ITEMS, equip(ITEMS, full, 'hourglass'))).toBe(3);
   });
   it('장비는 한 번만', () => {
-    const r = buy(item('sword1'), emptyInventory(), 1e9);
-    expect(canBuy(item('sword1'), r.inv, 1e9)).toBe('owned');
+    const r = buy(item('sword1'), emptyInventory(), 1e9, ITEMS);
+    expect(canBuy(item('sword1'), r.inv, 1e9, ITEMS)).toBe('owned');
   });
   it('황금 검은 강철 검이 있어야', () => {
-    expect(canBuy(item('sword2'), emptyInventory(), 1e9)).toBe('requires');
-    const r = buy(item('sword1'), emptyInventory(), 1e9);
-    expect(canBuy(item('sword2'), r.inv, 1e9)).toBe('ok');
+    expect(canBuy(item('sword2'), emptyInventory(), 1e9, ITEMS)).toBe('requires');
+    const r = buy(item('sword1'), emptyInventory(), 1e9, ITEMS);
+    expect(canBuy(item('sword2'), r.inv, 1e9, ITEMS)).toBe('ok');
   });
   it('못 사면 그대로', () => {
-    const inv = emptyInventory();
-    const r = buy(item('sword1'), inv, 0);
-    expect(r).toEqual({ inv, gold: 0, ok: false });
+    const before = emptyInventory();
+    const r = buy(item('sword1'), before, 0, ITEMS);
+    expect(r).toEqual({ inv: before, gold: 0, ok: false });
   });
 });
 
-describe('먹을 음식 고르기', () => {
-  const inv = { items: { banhmi: 1, pho: 1, caPheTrung: 2 }, gear: [] };
-  it('HP가 조금 빠졌으면 반미', () => expect(pickFood(ITEMS, inv, 0.7)?.id).toBe('banhmi'));
-  it('HP가 많이 빠졌으면 쌀국수', () => expect(pickFood(ITEMS, inv, 0.2)?.id).toBe('pho'));
-  it('회복 음식이 없으면 null (에그커피는 회복 음식 아님)', () => expect(pickFood(ITEMS, { items: { caPheTrung: 1 }, gear: [] }, 0.2)).toBeNull());
-  it('모든 음식은 반미 가게, 장비는 대장간', () => {
-    ITEMS.forEach((x) => expect(x.shop).toBe(x.kind === 'consumable' ? 'food' : 'gear'));
+describe('장신구는 하나만', () => {
+  it('처음 산 장신구는 바로 착용, 두 번째는 착용하지 않음', () => {
+    let r = buy(item('hourglass'), emptyInventory(), 1e9, ITEMS);
+    expect(r.inv.trinket).toBe('hourglass');
+    r = buy(item('charm'), r.inv, 1e9, ITEMS);
+    expect(r.inv.trinket).toBe('hourglass');
+  });
+  it('효과는 착용 중인 것만', () => {
+    const both = inv({ gear: ['hourglass', 'charm'], trinket: 'hourglass' });
+    expect(gearEffects(ITEMS, both)).toMatchObject({ quizTime: 2, charms: 0 });
+    expect(gearEffects(ITEMS, equip(ITEMS, both, 'charm'))).toMatchObject({ quizTime: 0, charms: 1 });
+  });
+  it('가지지 않은 장신구나 무기는 착용할 수 없음', () => {
+    const a = inv({ gear: ['hourglass', 'sword1'], trinket: 'hourglass' });
+    expect(equip(ITEMS, a, 'charm')).toBe(a);
+    expect(equip(ITEMS, a, 'sword1')).toBe(a);
+  });
+  it('장비는 모두 무기·갑옷·장신구 칸 중 하나', () => {
+    ITEMS.filter((x) => x.kind === 'gear').forEach((x) => expect(['weapon', 'armor', 'trinket']).toContain(x.slot));
   });
 });
 
-describe('쓰기와 효과', () => {
-  it('반미 쓰기', () => {
-    const r = useItem('banhmi', { items: { banhmi: 2 }, gear: [] });
-    expect(r.ok).toBe(true);
-    expect(r.inv.items.banhmi).toBe(1);
-    expect(useItem('banhmi', emptyInventory()).ok).toBe(false);
+describe('가방에서 꺼내기와 장비 효과', () => {
+  it('index번 칸을 꺼내면 뒤 칸이 당겨짐', () => {
+    const r = takeFromBag(inv({ bag: ['banhmi', 'pho', 'bunCha'] }), 1);
+    expect(r).toMatchObject({ ok: true, id: 'pho' });
+    expect(r.inv.bag).toEqual(['banhmi', 'bunCha']);
+    expect(takeFromBag(emptyInventory(), 0).ok).toBe(false);
   });
-  it('장비 효과: 같은 계열은 큰 값만', () => {
-    const fx = gearEffects(ITEMS, { items: {}, gear: ['sword1', 'sword2', 'armor1', 'hourglass', 'charm'] });
-    expect(fx).toEqual({ attack: 14, guard: 0.15, quizTime: 2, charms: 1 });
+  it('무기·갑옷은 가장 높은 단계만', () => {
+    const fx = gearEffects(ITEMS, inv({ gear: ['sword1', 'sword2', 'armor1'] }));
+    expect(fx).toEqual({ attack: 14, guard: 0.15, quizTime: 0, charms: 0, bagSlots: 0 });
   });
   it('갑옷 피해 감소, 최소 1', () => {
     expect(guardedDamage(20, 0.3)).toBe(14);
     expect(guardedDamage(1, 0.3)).toBe(1);
   });
-  it('깨진 저장 값 고치기', () => {
-    expect(sanitizeInventory({ items: { banhmi: 2.5, x: -1 }, gear: ['sword1', 3] })).toEqual({ items: { banhmi: 2 }, gear: ['sword1'] });
+  it('모든 음식은 반미 가게, 장비는 대장간', () => {
+    ITEMS.forEach((x) => expect(x.shop).toBe(x.kind === 'consumable' ? 'food' : 'gear'));
+  });
+});
+
+describe('저장 값 고치기', () => {
+  it('깨진 값은 버림', () => {
+    expect(sanitizeInventory({ bag: ['banhmi', 3], gear: ['sword1', 3], trinket: 'nope' })).toEqual({ bag: ['banhmi'], gear: ['sword1'], trinket: null });
     expect(sanitizeInventory(null)).toEqual(emptyInventory());
+  });
+  it('예전 저장(음식 개수): 쌀국수 → 분짜 → 반미 순으로 가방 3칸까지', () => {
+    expect(sanitizeInventory({ items: { banhmi: 4, pho: 1, caPheTrung: 2 }, gear: [] }).bag).toEqual(['pho', 'banhmi', 'banhmi']);
+  });
+  it('예전 저장(장신구 여럿): 부적 하나만 착용', () => {
+    expect(sanitizeInventory({ items: {}, gear: ['hourglass', 'charm'] }).trinket).toBe('charm');
+    expect(sanitizeInventory({ items: {}, gear: ['hourglass'] }).trinket).toBe('hourglass');
   });
 });
 
 describe('쓰러졌을 때 장비 권하기', () => {
-  const inv = (gear: string[] = []) => ({ ...emptyInventory(), gear });
+  const gearInv = (gear: string[] = []) => ({ ...emptyInventory(), gear });
   const items = shopJson as ShopItem[];
 
   it('살 수 있으면 갑옷부터', () => {
-    expect(suggestPurchase(items, inv(), 500000)?.id).toBe('armor1');
+    expect(suggestPurchase(items, gearInv(), 500000)?.id).toBe('armor1');
   });
   it('가진 것은 건너뛰고 다음 것', () => {
-    expect(suggestPurchase(items, inv(['armor1']), 500000)?.id).toBe('sword1');
-    expect(suggestPurchase(items, inv(['armor1', 'sword1']), 500000)?.id).toBe('armor2');
+    expect(suggestPurchase(items, gearInv(['armor1']), 500000)?.id).toBe('sword1');
+    expect(suggestPurchase(items, gearInv(['armor1', 'sword1']), 500000)?.id).toBe('armor2');
   });
   it('골드가 모자라거나 다 가졌으면 아무것도 권하지 않음', () => {
-    expect(suggestPurchase(items, inv(), 1000)).toBeNull();
-    expect(suggestPurchase(items, inv(['armor1', 'sword1', 'armor2', 'sword2']), 9_000_000)).toBeNull();
+    expect(suggestPurchase(items, gearInv(), 1000)).toBeNull();
+    expect(suggestPurchase(items, gearInv(['armor1', 'sword1', 'armor2', 'sword2']), 9_000_000)).toBeNull();
   });
 });

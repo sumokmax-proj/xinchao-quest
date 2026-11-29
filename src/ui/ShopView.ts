@@ -1,14 +1,19 @@
-import { canBuy, type Inventory, type ShopItem } from '../core/Shop';
+import { bagSize, canBuy, type Inventory, type ShopItem } from '../core/Shop';
 import { el, fmtDong } from './dom';
 
 /**
  * 상점 화면. 줄마다 베트남어 이름(크게)과 한국어·효과(작게), 오른쪽에 가격 버튼.
- * 살 수 없는 줄은 버튼이 흐려지고 이유가 짧게 (가짐 / 골드 부족 / 먼저 필요 / 가득).
+ * 살 수 없는 줄은 버튼이 흐려지고 이유가 짧게 (가짐 / 골드 부족 / 먼저 필요 / 가방 가득).
+ * 장신구는 하나만 착용: 가진 장신구는 "착용" 버튼, 차고 있는 것은 "착용 중" (결정 #30)
  */
 export class ShopView {
   private items: readonly ShopItem[] = [];
 
-  constructor(private onBuy: (id: string) => void) {
+  /** allItems: 가방 칸 수를 셀 때 쓰는 전체 상품 (도시락통) */
+  constructor(
+    private onBuy: (id: string) => void,
+    private allItems: readonly ShopItem[],
+  ) {
     el('btnShopClose').addEventListener('click', () => this.close());
   }
 
@@ -33,9 +38,11 @@ export class ShopView {
     const list = el('shopList');
     list.replaceChildren();
     for (const it of this.items) {
-      const check = canBuy(it, inv, gold);
+      const check = canBuy(it, inv, gold, this.allItems);
+      const trinket = it.slot === 'trinket' && check === 'owned';
+      const worn = trinket && inv.trinket === it.id;
       const row = document.createElement('div');
-      row.className = 'shoprow' + (check === 'owned' ? ' owned' : '');
+      row.className = 'shoprow' + (check === 'owned' && !trinket ? ' owned' : '') + (worn ? ' worn' : '');
       const icon = document.createElement('span');
       icon.className = 'sicon ' + it.id;
       const body = document.createElement('span');
@@ -44,16 +51,16 @@ export class ShopView {
       vi.lang = 'vi';
       vi.textContent = it.vi;
       const ko = document.createElement('small');
-      const have = it.kind === 'consumable' ? ` · ${inv.items[it.id] ?? 0}/${it.max}` : '';
+      const have = it.kind === 'consumable' ? ` · 가방 ${inv.bag.length}/${bagSize(this.allItems, inv)}` : '';
       ko.textContent = `${it.ko} · ${it.desc}${have}`;
       body.append(vi, ko);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'buy';
       btn.dataset.id = it.id;
-      btn.disabled = check !== 'ok';
-      const label: Record<string, string> = { owned: '가짐', max: '가득', requires: '잠김' };
-      btn.textContent = label[check] ?? fmtDong(it.price);
+      btn.disabled = check !== 'ok' && !(trinket && !worn);
+      const label: Record<string, string> = { owned: '가짐', full: '가방 가득', requires: '잠김' };
+      btn.textContent = worn ? '착용 중' : trinket ? '착용' : label[check] ?? fmtDong(it.price);
       if (check === 'gold') btn.classList.add('poor');
       btn.addEventListener('click', () => this.onBuy(it.id));
       row.append(icon, body, btn);

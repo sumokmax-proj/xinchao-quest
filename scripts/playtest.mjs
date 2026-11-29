@@ -19,6 +19,7 @@
  *   --max-plays 20     --campaign에서 최대 몇 번 플레이할지 (기본 20)
  *   --no-shop          마을에서 상점에 들르지 않고 성문으로만 간다 (장비·음식 없이 막히는 곳이 있는지 확인)
  *   --golden           판을 시작하자마자 황금 고블린을 내보낸다 (도망·잡기 확인용)
+ *   --continue-hp 0.6  캠페인에서 이겼을 때 HP가 이 비율 이상이면 마을에 안 들르고 다음 스테이지로 (2면 늘 마을에 들름)
  *   --gallery          플레이하지 않고 모든 몬스터를 한 화면에 세워 스크린샷만 (모델 확인용)
  *
  * 처음 한 번은 브라우저 설치가 필요할 수 있다: npx playwright install chromium
@@ -100,9 +101,17 @@ function decide(s, rng) {
     return side === 0 ? 'ArrowLeft' : 'ArrowRight';
   }
   if (!s.player.ready) return null;
-  // HP가 35% 아래면 음식 먹기 (E). 회복 음식이 있을 때만
-  const foodLeft = ['banhmi', 'pho', 'bunCha'].some((id) => (s.items?.[id] ?? 0) > 0);
-  if (foodLeft && s.player.hp / s.player.maxHp < 0.35) return 'e';
+  // 음식 가방 (칸마다 숫자 키 1~4): 위급하면 반미 → 쌀국수 → 분짜, 대장이 나오면 분짜, 몬스터가 없을 때 HP가 줄었으면 쌀국수
+  const bag = s.bag ?? [];
+  const slotKey = (id) => (bag.indexOf(id) >= 0 ? String(bag.indexOf(id) + 1) : null);
+  const hpRatio = s.player.hp / s.player.maxHp;
+  if (hpRatio < 0.35) {
+    const k = slotKey('banhmi') ?? slotKey('pho') ?? slotKey('bunCha');
+    if (k) return k;
+  }
+  const idleNow = s.goblins.filter((g) => g.state === 'idle');
+  if (!idleNow.length && hpRatio < 0.7 && slotKey('pho')) return slotKey('pho');
+  if (idleNow.some((g) => g.boss) && slotKey('bunCha')) return slotKey('bunCha');
   const danger = new Set(s.goblins.flatMap((g) => g.telegraph.map((t) => k(t.c, t.r))));
   // 예고가 끝나면 기록을 지워서, 같은 칸의 다음 예고는 새로 정함
   for (const key of [...dodgeChoice.keys()]) if (!danger.has(key.split('#')[0])) dodgeChoice.delete(key);
@@ -150,8 +159,11 @@ const snap = (page) => page.evaluate(() => window.__game.debugSnapshot());
 
 /* ---------- 마을 ---------- */
 /** 대장간에서 살 순서 (살 수 있는 것만) */
-const GEAR_ORDER = ['sword1', 'armor1', 'hourglass', 'charm', 'sword2', 'armor2'];
-const FOOD_WANT = { banhmi: 3, pho: 1, bunCha: 1, caPheTrung: 1 };
+const GEAR_ORDER = ['sword1', 'armor1', 'hourglass', 'sword2', 'armor2'];
+/** 가방(3칸)에 챙길 음식: 쌀국수 1, 분짜 1, 남는 칸은 반미 */
+const FOOD_WANT = { pho: 1, bunCha: 1, banhmi: 2 };
+/** 캠페인에서 이겼을 때 HP가 이 비율 이상이면 마을에 들르지 않고 다음 스테이지로 (HP가 이어지는지 확인) */
+const CONTINUE_HP = Number(opt('continue-hp', 0.6));
 
 /** 카툰 컷이 떠 있으면 넘긴다. 넘겼으면 true */
 async function skipCut(page, s, shot, flags) {
@@ -334,6 +346,7 @@ async function playStage(page, rng, shot, flags) {
   const stage = s.stage;
   let lastWave = 0;
   let minHp = Infinity;
+  const startHpRatio = Math.round((s.player.hp / s.player.maxHp) * 100) + '%';
   if (!flags.stageShots.has(stage.index)) await shot(`s${stage.index + 1}-wave1`);
   if (GOLDEN) await page.evaluate(() => window.__game.debugGolden());
   const perf = { calls: 0, triangles: 0, geometries: 0 };
@@ -438,6 +451,8 @@ async function playStage(page, rng, shot, flags) {
     learned: final.stats.learned,
     hurt: final.stats.hurt,
     minHpRatio: Math.round((Math.max(0, minHp) / final.player.maxHp) * 100) + '%',
+    startHp: startHpRatio,
+    endHp: Math.round((Math.max(0, final.player.hp) / final.player.maxHp) * 100) + '%',
     bonuses: (final.run?.bonuses?.join(' ') || '-') + (final.run && final.run.golden !== 'none' ? ` · 황금 고블린 ${goldenLabel[final.run.golden] ?? final.run.golden}` : ''),
     waves: (final.run?.waves ?? []).map((w) => w.join('+')).join(' / '),
     perf,
@@ -575,8 +590,16 @@ async function playOnce(context, url, run) {
     console.log(`  스테이지 ${row.stage}: ${label[row.result] ?? row.result}, ${row.seconds}초, 웨이브 ${row.waveReached}, Lv ${row.level}, 맞음 ${row.hurt}회`);
     if (!CAMPAIGN || row.result === 'timeout') break;
     if (row.result === 'win' && row.stage === STAGES.length) break;
-    // 이기든 지든 마을에 들러 장을 보고 성문으로 나간다 (처음 1스테이지를 깨면 큰 버튼이 "마을로")
-    if ((await page.textContent('#btnRetry')).includes('마을')) await page.click('#btnRetry');
+    // 이겼고 HP가 넉넉하면 마을에 들르지 않고 다음 스테이지로 (HP가 이어짐)
+    const fin = await snap(page);
+    const bigText = await page.textContent('#btnRetry');
+    if (row.result === 'win' && !bigText.includes('마을') && fin.player.hp / fin.player.maxHp >= CONTINUE_HP) {
+      await page.click('#btnRetry');
+      await page.waitForTimeout(1200);
+      continue;
+    }
+    // 아니면 마을에 들러 쉬고(HP 가득) 장을 보고 성문으로 (졌으면 큰 버튼이 "마을에서 쉬고 다시")
+    if (bigText.includes('마을')) await page.click('#btnRetry');
     else await page.click('#btnMenu');
     await page.waitForTimeout(600);
     if (!(await villageRoutine(page, rng, shot, flags))) {
@@ -638,9 +661,9 @@ const md = [
   `봇 설정: 퀴즈 오답률 ${WRONG_RATE * 100}%, 예고 피하는 확률 ${DODGE * 100}%, 한 판 최대 ${TIMEOUT / 1000}초, ${RUNS}번` +
     `${START_STAGE > 1 ? `, ${START_STAGE}스테이지부터` : ''}${CAMPAIGN ? ', 캠페인(이기면 다음 스테이지)' : ''}${NO_SHOP ? ', 상점 안 감' : ''}${KEEP_SAVE ? ', 저장 이어서' : ''}`,
   '',
-  '| 회차 | 스테이지 | 결과 | 시간(초) | 웨이브 | 레벨 | 처치 | 퀴즈 정답 | 새 단어 | 맞은 횟수 | 최저 HP | 판 보너스 | 최대 드로우콜 | 최대 삼각형 | 최대 도형 수 |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-  ...allRows.map((r) => `| ${r.run} | ${r.stage ?? '-'} | ${label[r.result] ?? r.result} | ${r.seconds ?? '-'} | ${r.waveReached ?? '-'} | ${r.level ?? '-'} | ${r.kills ?? '-'} | ${r.quiz ?? '-'} | ${r.learned ?? '-'} | ${r.hurt ?? '-'} | ${r.minHpRatio ?? '-'} | ${r.bonuses ?? '-'} | ${r.perf?.calls ?? '-'} | ${r.perf?.triangles ?? '-'} | ${r.perf?.geometries ?? '-'} |`),
+  '| 회차 | 스테이지 | 결과 | 시간(초) | 웨이브 | 레벨 | 처치 | 퀴즈 정답 | 새 단어 | 맞은 횟수 | 시작 HP | 최저 HP | 끝 HP | 판 보너스 | 최대 드로우콜 | 최대 삼각형 | 최대 도형 수 |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  ...allRows.map((r) => `| ${r.run} | ${r.stage ?? '-'} | ${label[r.result] ?? r.result} | ${r.seconds ?? '-'} | ${r.waveReached ?? '-'} | ${r.level ?? '-'} | ${r.kills ?? '-'} | ${r.quiz ?? '-'} | ${r.learned ?? '-'} | ${r.hurt ?? '-'} | ${r.startHp ?? '-'} | ${r.minHpRatio ?? '-'} | ${r.endHp ?? '-'} | ${r.bonuses ?? '-'} | ${r.perf?.calls ?? '-'} | ${r.perf?.triangles ?? '-'} | ${r.perf?.geometries ?? '-'} |`),
   '',
   '## 이번 판의 웨이브 구성 (판마다 섞임)',
   ...allRows.filter((r) => r.waves).map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.waves}`),

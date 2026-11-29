@@ -1,8 +1,13 @@
 /**
  * 상점 (순수 로직). 골드는 퀴즈를 맞혀 적을 처치해야만 얻으므로, 사는 것도 학습 보상이다 (결정 #15: 과금 없음).
- * - consumable(소모품): 개수를 가지고 다니다가 판 중에 쓴다 (반미)
- * - gear(장비): 한 번 사면 계속 효과. 같은 계열은 높은 단계가 낮은 단계를 대신한다 (검 2단계, 갑옷 2단계)
+ * - 음식(consumable): 사는 순간 **가방**에 들어간다. 가방은 3칸(도시락통을 차면 +1). 판 중에 칸을 눌러 먹는다 (결정 #30)
+ * - 장비(gear): 한 번 사면 계속. 무기·갑옷은 단계형(높은 단계가 낮은 단계를 대신함),
+ *   장신구(모래시계·행운 부적·도시락통)는 **하나만 착용**하고 대장간에서 바꿔 낀다
  */
+import { CONFIG } from '../config';
+
+export type GearSlot = 'weapon' | 'armor' | 'trinket';
+
 export interface ShopItem {
   id: string;
   shop: 'food' | 'gear'; // 반미 가게 / 대장간
@@ -11,96 +16,128 @@ export interface ShopItem {
   desc: string;
   kind: 'consumable' | 'gear';
   price: number;
-  max?: number; // 소모품 최대 보유 수
-  heal?: number; // 최대 HP 대비 회복 비율
-  atkBuff?: number; // 먹으면 이번 판 공격력 +비율
-  stageQuizTime?: number; // 판을 시작할 때 마시면 이번 판 퀴즈 +초
+  slot?: GearSlot; // 장비 칸
+  // 음식 효과 (core/Food.ts)
+  heal?: number; // 즉시 회복 (최대 HP 대비 비율)
+  regen?: number; // 천천히 회복하는 총량 (최대 HP 대비 비율)
+  regenTime?: number; // 천천히 회복하는 시간(초)
+  waveAtk?: number; // 이번 웨이브 끝까지 공격력 +비율
+  quizBoost?: number; // 다음 퀴즈 몇 개의 제한시간 +초
+  quizBoostCount?: number; // 그 퀴즈 수
+  // 장비 효과
   quizTime?: number; // 퀴즈 제한시간 +초
   charms?: number; // 판마다 오답 보호 횟수
   attack?: number; // 공격력 +
   guard?: number; // 받는 피해 감소 비율
+  bagSlots?: number; // 가방 +칸
   requires?: string; // 먼저 가지고 있어야 하는 장비
 }
 
 export interface Inventory {
-  items: Record<string, number>; // 소모품 id → 개수
+  bag: string[]; // 가방에 든 음식 id (칸 순서대로)
   gear: string[]; // 산 장비 id
+  trinket: string | null; // 착용 중인 장신구 id
 }
 
-export const emptyInventory = (): Inventory => ({ items: {}, gear: [] });
+export const emptyInventory = (): Inventory => ({ bag: [], gear: [], trinket: null });
 
-export type BuyCheck = 'ok' | 'gold' | 'max' | 'owned' | 'requires';
+const copyInv = (inv: Inventory): Inventory => ({ bag: inv.bag.slice(), gear: inv.gear.slice(), trinket: inv.trinket });
 
-/** 살 수 있나. 안 되면 이유 */
-export function canBuy(item: ShopItem, inv: Inventory, gold: number): BuyCheck {
-  if (item.kind === 'gear' && inv.gear.includes(item.id)) return 'owned';
-  if (item.requires && !inv.gear.includes(item.requires)) return 'requires';
-  if (item.kind === 'consumable' && (inv.items[item.id] ?? 0) >= (item.max ?? Infinity)) return 'max';
-  if (gold < item.price) return 'gold';
-  return 'ok';
-}
-
-/** 사기. 살 수 없으면 그대로 돌려준다 (원본은 건드리지 않음) */
-export function buy(item: ShopItem, inv: Inventory, gold: number): { inv: Inventory; gold: number; ok: boolean } {
-  if (canBuy(item, inv, gold) !== 'ok') return { inv, gold, ok: false };
-  const next: Inventory = { items: { ...inv.items }, gear: inv.gear.slice() };
-  if (item.kind === 'consumable') next.items[item.id] = (next.items[item.id] ?? 0) + 1;
-  else next.gear.push(item.id);
-  return { inv: next, gold: gold - item.price, ok: true };
-}
-
-/** 소모품 하나 쓰기. 없으면 ok: false */
-export function useItem(id: string, inv: Inventory): { inv: Inventory; ok: boolean } {
-  const n = inv.items[id] ?? 0;
-  if (n <= 0) return { inv, ok: false };
-  return { inv: { items: { ...inv.items, [id]: n - 1 }, gear: inv.gear.slice() }, ok: true };
-}
+export type BuyCheck = 'ok' | 'gold' | 'full' | 'owned' | 'requires';
 
 export interface GearEffects {
   attack: number;
   guard: number;
   quizTime: number;
   charms: number;
+  bagSlots: number;
 }
 
-/** 가진 장비의 효과 합계. 같은 효과는 가장 큰 값만 (황금 검을 사면 강철 검 효과는 겹치지 않음) */
+/**
+ * 장비 효과 합계. 무기·갑옷은 가장 높은 단계만 (황금 검을 사면 강철 검 효과는 겹치지 않음),
+ * 장신구는 착용 중인 하나만
+ */
 export function gearEffects(items: readonly ShopItem[], inv: Inventory): GearEffects {
-  const fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0 };
+  const fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0, bagSlots: 0 };
   for (const id of inv.gear) {
     const it = items.find((x) => x.id === id);
     if (!it) continue;
+    if (it.slot === 'trinket' && inv.trinket !== id) continue;
     fx.attack = Math.max(fx.attack, it.attack ?? 0);
     fx.guard = Math.max(fx.guard, it.guard ?? 0);
     fx.quizTime = Math.max(fx.quizTime, it.quizTime ?? 0);
     fx.charms = Math.max(fx.charms, it.charms ?? 0);
+    fx.bagSlots = Math.max(fx.bagSlots, it.bagSlots ?? 0);
   }
   return fx;
 }
 
-/**
- * 먹기 버튼이 고를 음식: HP가 많이 빠졌으면(40% 미만) 큰 회복(쌀국수)부터, 아니면 싼 것(반미)부터.
- * 회복 음식이 없으면 null
- */
-export function pickFood(items: readonly ShopItem[], inv: Inventory, hpRatio: number): ShopItem | null {
-  const foods = items.filter((x) => x.kind === 'consumable' && (x.heal ?? 0) > 0 && (inv.items[x.id] ?? 0) > 0);
-  if (!foods.length) return null;
-  const sorted = foods.slice().sort((a, b) => (a.heal ?? 0) - (b.heal ?? 0));
-  return hpRatio < 0.4 ? sorted[sorted.length - 1] : sorted[0];
+/** 가방 칸 수 (기본 3 + 도시락통) */
+export const bagSize = (items: readonly ShopItem[], inv: Inventory): number => CONFIG.food.bagSlots + gearEffects(items, inv).bagSlots;
+
+/** 살 수 있나. 안 되면 이유. items는 가방 칸을 셀 때 쓰는 전체 상품 목록 (도시락통) */
+export function canBuy(item: ShopItem, inv: Inventory, gold: number, items: readonly ShopItem[] = [item]): BuyCheck {
+  if (item.kind === 'gear' && inv.gear.includes(item.id)) return 'owned';
+  if (item.requires && !inv.gear.includes(item.requires)) return 'requires';
+  if (item.kind === 'consumable' && inv.bag.length >= bagSize(items, inv)) return 'full';
+  if (gold < item.price) return 'gold';
+  return 'ok';
+}
+
+/** 사기. 음식은 가방 끝 칸에, 장신구는 착용 중인 게 없으면 바로 착용. 살 수 없으면 그대로 (원본은 건드리지 않음) */
+export function buy(item: ShopItem, inv: Inventory, gold: number, items: readonly ShopItem[] = [item]): { inv: Inventory; gold: number; ok: boolean } {
+  if (canBuy(item, inv, gold, items) !== 'ok') return { inv, gold, ok: false };
+  const next = copyInv(inv);
+  if (item.kind === 'consumable') next.bag.push(item.id);
+  else {
+    next.gear.push(item.id);
+    if (item.slot === 'trinket' && !next.trinket) next.trinket = item.id;
+  }
+  return { inv: next, gold: gold - item.price, ok: true };
+}
+
+/** 가진 장신구로 바꿔 끼기. 없는 장신구면 그대로 */
+export function equip(items: readonly ShopItem[], inv: Inventory, id: string): Inventory {
+  const it = items.find((x) => x.id === id);
+  if (!it || it.slot !== 'trinket' || !inv.gear.includes(id)) return inv;
+  return { ...copyInv(inv), trinket: id };
+}
+
+/** 가방 index번 칸의 음식을 꺼낸다. 비어 있으면 ok: false */
+export function takeFromBag(inv: Inventory, index: number): { inv: Inventory; id: string | null; ok: boolean } {
+  const id = inv.bag[index];
+  if (!id) return { inv, id: null, ok: false };
+  const next = copyInv(inv);
+  next.bag.splice(index, 1);
+  return { inv: next, id, ok: true };
 }
 
 /** 갑옷을 입었을 때 받는 피해 (최소 1) */
 export const guardedDamage = (damage: number, guard: number): number => Math.max(1, Math.round(damage * (1 - guard)));
 
+/** 가방이 가장 커질 때 (기본 + 도시락통 여유) — 저장값 검사용 */
+const MAX_BAG = 6;
+const LEGACY_FOOD_ORDER = ['pho', 'bunCha', 'banhmi', 'caPheTrung'];
+const LEGACY_TRINKETS = ['charm', 'hourglass'];
+
 export function sanitizeInventory(raw: unknown): Inventory {
   const inv = emptyInventory();
   if (!raw || typeof raw !== 'object') return inv;
   const r = raw as Record<string, unknown>;
-  if (r.items && typeof r.items === 'object') {
-    for (const [k, v] of Object.entries(r.items as Record<string, unknown>)) {
-      if (typeof v === 'number' && Number.isFinite(v) && v > 0) inv.items[k] = Math.floor(v);
+  if (Array.isArray(r.gear)) inv.gear = r.gear.filter((x): x is string => typeof x === 'string');
+  if (Array.isArray(r.bag)) inv.bag = r.bag.filter((x): x is string => typeof x === 'string').slice(0, MAX_BAG);
+  else if (r.items && typeof r.items === 'object') {
+    // 예전 저장(v0.16까지): 음식 개수 → 쓸모가 큰 순서로 가방 기본 칸만큼
+    const counts = r.items as Record<string, unknown>;
+    for (const id of LEGACY_FOOD_ORDER) {
+      const v = counts[id];
+      const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : 0;
+      for (let i = 0; i < n && inv.bag.length < CONFIG.food.bagSlots; i++) inv.bag.push(id);
     }
   }
-  if (Array.isArray(r.gear)) inv.gear = r.gear.filter((x): x is string => typeof x === 'string');
+  // 예전 저장: 장신구를 여러 개 가졌으면 하나만 착용 (부적 → 모래시계 순)
+  if (typeof r.trinket === 'string' && inv.gear.includes(r.trinket)) inv.trinket = r.trinket;
+  else inv.trinket = LEGACY_TRINKETS.find((id) => inv.gear.includes(id)) ?? null;
   return inv;
 }
 

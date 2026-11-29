@@ -22,6 +22,8 @@ export interface GoblinContext {
   onHitPlayer: (damage: number) => void;
   /** 예고가 끝나 공격이 떨어진 순간 (빗나가도). 쇼크웨이브 같은 연출용 */
   onStrike: (self: Goblin, pattern: AttackPattern) => void;
+  /** 예고가 시작될 때 빨간 칸에 있던 플레이어가 피했을 때 (판 보너스 "날쌘 발") */
+  onDodge?: () => void;
   nowMs: number;
 }
 
@@ -44,7 +46,7 @@ export class Goblin {
   state: GoblinState = 'idle';
   moveCooldown: number;
   attackCooldown: number;
-  private tele: { pattern: AttackPattern; state: TelegraphState; meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] } | null = null;
+  private tele: { pattern: AttackPattern; state: TelegraphState; meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[]; aimed: boolean } | null = null;
   private slamNext = false; // 고블린 왕: 휘두르기와 내려찍기를 번갈아
   private flashT = 0;
   private knockX = 0;
@@ -221,6 +223,7 @@ export class Goblin {
         this.lungeT = 0;
         const pattern = this.tele.pattern;
         if (telegraphHits(t, ctx.player, ctx.playerHp)) ctx.onHitPlayer(this.stats.damage);
+        else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
         ctx.onStrike(this, pattern);
         this.clearTelegraph();
         this.attackCooldown = this.stats.attackRecover;
@@ -279,7 +282,9 @@ export class Goblin {
     });
     // 내려찍기는 시간이 조금 더 걸린다 (8칸을 보고 두 칸 물러날 시간)
     const duration = pattern === 'slam' ? this.stats.telegraph * 1.25 : this.stats.telegraph;
-    this.tele = { pattern, state: { cells, elapsed: 0, duration }, meshes };
+    // 시작할 때 플레이어가 빨간 칸 안에 있었나 (끝날 때 밖이면 "피함")
+    const aimed = cells.some((c) => c.c === target.c && c.r === target.r);
+    this.tele = { pattern, state: { cells, elapsed: 0, duration }, meshes, aimed };
     // 작은 경고음: 큰 몬스터일수록 낮은 소리
     sfx.warn(1 / Math.max(0.8, this.stats.scale));
     this.face = faceAngle(Math.sign(target.c - this.c), Math.sign(target.r - this.r));

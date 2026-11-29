@@ -20,6 +20,8 @@ export interface EndSummary {
   learnedWords: Map<string, string>; // 이번 판에 처음 맞혀서 도감에 들어간 단어
   /** 새로 배운 단어 옆에 붙는 마을 재건 소식 (예: "분수 광장까지 2개"). 마을을 보기 전이면 '' */
   rebuildNote: string;
+  /** 이겼을 때 남은 HP (다음 스테이지로 이어짐, 마을에서 회복). 보여 줄 필요 없으면 null */
+  hp: { now: number; max: number } | null;
 }
 
 /** 단어 목록(베트남어 → 뜻)을 <ul>에 채운다. 비어 있으면 empty 문구 한 줄 */
@@ -113,6 +115,7 @@ export function showEnd(s: EndSummary): void {
         ['처치한 몬스터', s.kills + '마리'],
         ['레벨', 'Lv ' + s.level],
         ['걸린 시간', time(s.seconds)],
+        ...(s.hp ? ([['남은 HP', `${s.hp.now} / ${s.hp.max} · 마을에서 회복`]] as [string, string][]) : []),
       ];
   const dl = el('endStats');
   dl.replaceChildren();

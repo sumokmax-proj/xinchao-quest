@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import bonusesJson from '../src/data/bonuses.json';
-import { combineGuard, isStruggling, offerBonuses, pickupCells, runEffects, type BonusDef, type OfferContext } from '../src/core/RunBonus';
+import { isStruggling, nextMomentum, offerBonuses, pickupCells, runEffects, type BonusDef, type OfferContext } from '../src/core/RunBonus';
+import shopJson from '../src/data/shop.json';
 import { Grid, isCellFree } from '../src/world/Grid';
 import { seq } from './helpers';
 
@@ -11,12 +12,16 @@ function seeded(seed: number) {
   return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-const ctx = (o: Partial<OfferContext> = {}): OfferContext => ({ taken: [], struggling: false, hasReview: true, hurt: true, ...o });
+const ctx = (o: Partial<OfferContext> = {}): OfferContext => ({ taken: [], struggling: false, hasReview: true, ...o });
 
 describe('판 보너스 데이터', () => {
-  it('id가 겹치지 않고, 학습 보조 물건이 3개 이상', () => {
+  it('id가 겹치지 않고, 학습 보조 물건이 2개 이상', () => {
     expect(new Set(DEFS.map((d) => d.id)).size).toBe(DEFS.length);
-    expect(DEFS.filter((d) => d.learn).length).toBeGreaterThanOrEqual(3);
+    expect(DEFS.filter((d) => d.learn).length).toBeGreaterThanOrEqual(2);
+  });
+  it('상점 물건과 효과가 겹치지 않음 (공격력·피해 감소·회복·퀴즈 시간·오답 보호는 상점 몫)', () => {
+    for (const d of DEFS) expect(['dodgeHeal', 'momentum', 'crit', 'gold', 'freeze', 'review']).toContain(d.effect);
+    expect(shopJson.length).toBeGreaterThan(0);
   });
   it('이름과 효과 한 줄이 짧다 (물건 위 이름표가 화면을 가리지 않게)', () => {
     for (const d of DEFS) {
@@ -28,27 +33,28 @@ describe('판 보너스 데이터', () => {
 
 describe('주운 보너스 효과 합계', () => {
   it('아무것도 없으면 0', () => {
-    expect(runEffects(DEFS, [])).toEqual({ attack: 0, crit: 0, guard: 0, gold: 0, quizTime: 0, charms: 0, review: 0 });
+    expect(runEffects(DEFS, [])).toEqual({ dodgeHeal: 0, momentum: 0, crit: 0, gold: 0, freeze: false, review: 0 });
   });
-  it('공격·크리·퀴즈 시간·부적·골드·복습이 각각 들어간다', () => {
-    const fx = runEffects(DEFS, ['blade', 'feather', 'sand', 'clover', 'purse', 'scroll']);
-    expect(fx.attack).toBeCloseTo(0.15);
+  it('여섯 가지가 각각 들어간다', () => {
+    const fx = runEffects(DEFS, ['swift', 'momentum', 'feather', 'purse', 'bell', 'scroll']);
+    expect(fx.dodgeHeal).toBeCloseTo(0.02);
+    expect(fx.momentum).toBeCloseTo(0.05);
     expect(fx.crit).toBeCloseTo(0.1);
-    expect(fx.quizTime).toBeCloseTo(1.5);
-    expect(fx.charms).toBe(1);
     expect(fx.gold).toBeCloseTo(0.2);
+    expect(fx.freeze).toBe(true);
     expect(fx.review).toBe(1000);
   });
-  it('회복은 주울 때 바로 쓰므로 합계에 없음', () => {
-    expect(runEffects(DEFS, ['snack', 'snack'])).toEqual(runEffects(DEFS, []));
+  it('모르는 id는 무시 (예전 판 보너스 id가 남아 있어도 안전)', () => {
+    expect(runEffects(DEFS, ['blade', 'nope'])).toEqual(runEffects(DEFS, []));
   });
-  it('모르는 id는 무시 (데이터를 지워도 안전)', () => {
-    expect(runEffects(DEFS, ['nope']).attack).toBe(0);
-  });
-  it('피해 감소는 곱해서 겹친다: 20% + 20% = 36%, 100%가 되지 않음', () => {
-    expect(combineGuard(0.2, 0.2)).toBeCloseTo(0.36);
-    expect(combineGuard(0.3, 0.2)).toBeCloseTo(0.44);
-    expect(combineGuard(0, 0)).toBe(0);
+});
+
+describe('기세: 정답마다 쌓이고 틀리면 0', () => {
+  it('최대까지만 쌓임', () => {
+    let m = 0;
+    for (let i = 0; i < 10; i++) m = nextMomentum(m, 0.05, 0.25, true);
+    expect(m).toBeCloseTo(0.25);
+    expect(nextMomentum(m, 0.05, 0.25, false)).toBe(0);
   });
 });
 
@@ -70,22 +76,17 @@ describe('바닥에 떨어뜨릴 물건 고르기', () => {
       expect(o[0].id).not.toBe(o[1].id);
     }
   });
-  it('이미 주운 것은 다시 나오지 않음 (회복은 예외)', () => {
-    const taken = DEFS.filter((d) => !d.repeat).map((d) => d.id).slice(0, 5);
+  it('이미 주운 것은 다시 나오지 않음', () => {
+    const taken = DEFS.map((d) => d.id).slice(0, 3);
     for (let i = 0; i < 100; i++) for (const d of offerBonuses(DEFS, ctx({ taken }), seeded(i))) expect(taken).not.toContain(d.id);
-    // 회복은 주웠어도 또 나올 수 있다
-    const seen = new Set<string>();
-    for (let i = 0; i < 200; i++) offerBonuses(DEFS, ctx({ taken: ['snack'] }), seeded(i)).forEach((d) => seen.add(d.id));
-    expect(seen.has('snack')).toBe(true);
   });
   it('퀴즈가 어려우면 학습 보조 물건이 꼭 하나 이상', () => {
     for (let i = 0; i < 200; i++) expect(offerBonuses(DEFS, ctx({ struggling: true }), seeded(i)).some((d) => d.learn)).toBe(true);
   });
-  it('오답노트가 비어 있으면 복습 두루마리는 안 나옴, HP가 가득이면 회복은 안 나옴', () => {
+  it('오답노트가 비어 있으면 복습 두루마리는 안 나옴', () => {
     for (let i = 0; i < 200; i++) {
-      const o = offerBonuses(DEFS, ctx({ hasReview: false, hurt: false, struggling: true }), seeded(i));
+      const o = offerBonuses(DEFS, ctx({ hasReview: false, struggling: true }), seeded(i));
       expect(o.map((d) => d.effect)).not.toContain('review');
-      expect(o.map((d) => d.effect)).not.toContain('heal');
     }
   });
   it('여러 판을 하면 모든 물건이 한 번씩은 나온다 (판마다 다른 조합)', () => {
@@ -94,10 +95,10 @@ describe('바닥에 떨어뜨릴 물건 고르기', () => {
     expect(seen.size).toBe(DEFS.length);
   });
   it('고를 게 하나뿐이면 1개, 없으면 0개', () => {
-    const allButOne = DEFS.filter((d) => d.id !== 'blade').map((d) => d.id);
-    const o = offerBonuses(DEFS, ctx({ taken: allButOne, hurt: false }), seq(0.3, 0.6));
-    expect(o.map((d) => d.id)).toEqual(['blade']);
-    expect(offerBonuses(DEFS, ctx({ taken: [...allButOne, 'blade'], hurt: false }), seq(0.5))).toEqual([]);
+    const allButOne = DEFS.filter((d) => d.id !== 'feather').map((d) => d.id);
+    const o = offerBonuses(DEFS, ctx({ taken: allButOne }), seq(0.3, 0.6));
+    expect(o.map((d) => d.id)).toEqual(['feather']);
+    expect(offerBonuses(DEFS, ctx({ taken: [...allButOne, 'feather'] }), seq(0.5))).toEqual([]);
   });
 });
 

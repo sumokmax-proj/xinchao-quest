@@ -32,6 +32,27 @@ export function chooseDragonAttack(phase: number, facing: Step, me: Cell, player
   return front[turn % front.length];
 }
 
+/**
+ * 이번에 시도할 공격 순서. first = chooseDragonAttack의 결과, shown = 새 공격을 이미 보여 준 단계.
+ * - 단계가 막 올랐으면(phase > shown) 그 단계의 새 공격부터 (단계 퀴즈 뒤 바로 "공격이 늘었다"가 보임)
+ * - 꼬리 차례면 꼬리만
+ * - 아니면 이번 차례 공격부터 돌아가며 (닿지 않는 공격은 건너뛰고 다음 것)
+ */
+export function dragonOrder(phase: number, shown: number, first: DragonAttack): DragonAttack[] {
+  const front: DragonAttack[] = dragonMoves(phase).filter((m) => m !== 'tail');
+  const fresh = phase > shown;
+  if (first === 'tail' && !fresh) return ['tail'];
+  const lead = fresh ? front[front.length - 1] : first;
+  const i0 = Math.max(0, front.indexOf(lead));
+  return front.map((_, i) => front[(i0 + i) % front.length]);
+}
+
+/** 그 단계의 새 공격 (단계 0은 불 숨결) */
+export const newestMove = (phase: number): DragonAttack => {
+  const front = dragonMoves(phase).filter((m) => m !== 'tail');
+  return front[front.length - 1];
+};
+
 const rot = (f: Step, fwd: number, side: number, me: Cell): Cell => ({
   // 앞(fwd)·옆(side) 좌표를 맵 좌표로: 옆 방향은 앞 방향을 90도 돌린 것
   c: me.c + f.dc * fwd - f.dr * side,

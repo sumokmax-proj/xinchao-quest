@@ -14,7 +14,7 @@ import { chooseFleeStep, chooseGoblinStep, isAdjacent } from './goblinBrain';
 import { firstStepTo, holdDistanceStep } from './monsterBrain';
 import { lineUpStep, retreatStep, shieldBlocks, stepToward, warriorDecision } from './skeletonBrain';
 import { chargeEnd, ogreChoice, regenHit, regenTick, type RegenState } from './bruteBrain';
-import { breathCells, chooseDragonAttack, dragonMoves, gustCells, meteorCells, tailCells } from './dragonBrain';
+import { breathCells, chooseDragonAttack, dragonOrder, gustCells, meteorCells, newestMove, tailCells } from './dragonBrain';
 import { loadRigged, type RiggedModel } from '../render/Rigged';
 import { manhattan } from '../world/Grid';
 
@@ -81,6 +81,7 @@ export class Goblin {
   private chargeCd = 2; // 오우거: 다음 돌진까지
   private dashMove = 0; // 돌진 중에는 한 칸 이동 시간이 짧다
   private dragonTurn = 0; // 용: 몇 번째 공격인지 (공격을 돌아가며 고름)
+  private dragonShown = 0; // 용: 새 공격을 이미 보여 준 단계
   private flashT = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -574,9 +575,8 @@ export class Goblin {
     const dist = manhattan(me, ctx.player);
     if (this.attackCooldown <= 0 && ctx.playerHp > 0 && dist <= d.reach) {
       const first = chooseDragonAttack(this.phasesDone, this.facing, me, ctx.player, this.dragonTurn);
-      // 꼬리가 아니면: 이번 차례 공격부터 돌아가며, 플레이어에게 닿는 첫 공격을 쓴다
-      const front = dragonMoves(this.phasesDone).filter((m) => m !== 'tail');
-      const order = first === 'tail' ? ['tail' as const] : front.map((_, i) => front[(front.indexOf(first) + i) % front.length]);
+      // 순서: 단계가 막 올랐으면 새 공격부터, 아니면 이번 차례부터 돌아가며. 플레이어에게 닿는 첫 공격을 쓴다
+      const order = dragonOrder(this.phasesDone, this.dragonShown, first);
       const blocked = (c: number, r: number) => this.grid.isBlocked(c, r);
       for (const atk of order) {
         let cells: Cell[];
@@ -599,6 +599,7 @@ export class Goblin {
         }
         if (!cells.some((c) => c.c === ctx.player.c && c.r === ctx.player.r)) continue;
         this.dragonTurn++;
+        if (atk === newestMove(this.phasesDone)) this.dragonShown = this.phasesDone;
         this.facing = dir;
         this.face = faceAngle(dir.dc, dir.dr);
         this.startTelegraph(ctx.player, atk, { cells, duration: time });

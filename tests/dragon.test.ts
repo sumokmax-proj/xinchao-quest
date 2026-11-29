@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breathCells, chooseDragonAttack, dragonMoves, gustCells, meteorCells, pushedTo, tailCells } from '../src/entities/dragonBrain';
+import { breathCells, chooseDragonAttack, dragonMoves, dragonOrder, gustCells, meteorCells, newestMove, pushedTo, tailCells } from '../src/entities/dragonBrain';
 import { escapeSteps, hasEscape } from '../src/combat/Telegraph';
 import { CONFIG } from '../src/config';
 
@@ -27,6 +27,22 @@ describe('용: 단계별 공격', () => {
   it('앞에 있으면 단계의 공격을 돌아가며', () => {
     const seen = new Set([0, 1, 2, 3, 4, 5].map((t) => chooseDragonAttack(2, down, me, { c: 6, r: 8 }, t)));
     expect([...seen].sort()).toEqual(['breath', 'gust', 'meteor']);
+  });
+});
+
+describe('용: 공격 순서', () => {
+  it('단계가 막 오르면 새 공격부터 (단계 1 = 날개 바람, 단계 2 = 불덩이 비)', () => {
+    expect(dragonOrder(1, 0, 'breath')[0]).toBe('gust');
+    expect(dragonOrder(2, 1, 'breath')[0]).toBe('meteor');
+    expect(dragonOrder(2, 1, 'tail')[0]).toBe('meteor'); // 새 공격이 꼬리보다 먼저
+  });
+  it('이미 보여 준 단계면 이번 차례부터 돌아가며, 꼬리 차례면 꼬리만', () => {
+    expect(dragonOrder(2, 2, 'gust')).toEqual(['gust', 'meteor', 'breath']);
+    expect(dragonOrder(1, 1, 'tail')).toEqual(['tail']);
+    expect(dragonOrder(0, 0, 'breath')).toEqual(['breath']);
+  });
+  it('단계마다 새 공격', () => {
+    expect([0, 1, 2].map(newestMove)).toEqual(['breath', 'gust', 'meteor']);
   });
 });
 

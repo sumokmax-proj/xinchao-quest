@@ -295,8 +295,8 @@
     "name": "탕롱 성채 · 용의 둥지",
     "map": "nest-07",
     "topics": [],
-    "power": 5.8,
-    "damage": 3.5,
+    "power": 5.4,
+    "damage": 3.3,
     "boss": true,
     "review": 0.6,
     "waves": [

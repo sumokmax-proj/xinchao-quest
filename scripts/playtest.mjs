@@ -21,6 +21,7 @@
  *   --golden           판을 시작하자마자 황금 고블린을 내보낸다 (도망·잡기 확인용)
  *   --continue-hp 0.6  캠페인에서 이겼을 때 HP가 이 비율 이상이면 마을에 안 들르고 다음 스테이지로 (2면 늘 마을에 들름)
  *   --gallery          플레이하지 않고 모든 몬스터를 한 화면에 세워 스크린샷만 (모델 확인용)
+ *   --human            사람 속도: 컷 글을 읽고(글자 수만큼), 퀴즈는 1.2~2.8초 생각한 뒤 답, 결과 화면을 3초 봄 (사람 플레이 시간 추정용)
  *
  * 처음 한 번은 브라우저 설치가 필요할 수 있다: npx playwright install chromium
  */
@@ -37,6 +38,7 @@ const opt = (name, def) => {
 const RUNS = Number(opt('runs', 1));
 const WRONG_RATE = Number(opt('wrong-rate', 0.2));
 const DODGE = Number(opt('dodge', 0.7));
+const HUMAN = args.includes('--human');
 const TIMEOUT = Number(opt('timeout', 360)) * 1000;
 const HEADED = args.includes('--headed');
 const KEEP_SAVE = args.includes('--keep-save');
@@ -94,6 +96,7 @@ function willDodge(key, rng) {
   return dodgeChoice.get(key);
 }
 
+const thinkTime = new Map();
 const shieldChoice = new Map();
 function flankChoice(key, rng) {
   if (!shieldChoice.has(key)) shieldChoice.set(key, rng() < DODGE);
@@ -103,6 +106,12 @@ function flankChoice(key, rng) {
 function decide(s, rng) {
   if (s.quiz) {
     if (!s.quiz.acceptsInput) return null;
+    // 사람 속도: 문제마다 1.2~2.8초 읽고 생각한 뒤 답한다
+    if (HUMAN) {
+      const key = s.quiz.prompt + '#' + s.stats.quiz;
+      if (!thinkTime.has(key)) thinkTime.set(key, 1.2 + rng() * 1.6);
+      if (s.quiz.limit - s.quiz.timeLeft < thinkTime.get(key)) return null;
+    }
     const side = rng() < WRONG_RATE ? 1 - s.quiz.answerSide : s.quiz.answerSide;
     return side === 0 ? 'ArrowLeft' : 'ArrowRight';
   }
@@ -189,7 +198,8 @@ async function skipCut(page, s, shot, flags) {
     await page.waitForTimeout(400);
     await shot('story');
   }
-  await page.waitForTimeout(400);
+  // 사람 속도: 한 컷을 1.2초 + 글자당 0.06초 읽는다
+  await page.waitForTimeout(HUMAN ? 1200 + (await page.textContent('#cutText')).length * 60 : 400);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(150);
   return true;
@@ -640,6 +650,7 @@ async function playOnce(context, url, run) {
     if (row.result === 'win' && row.stage === STAGES.length) break;
     // 이겼고 HP가 넉넉하면 마을에 들르지 않고 다음 스테이지로 (HP가 이어짐)
     const fin = await snap(page);
+    if (HUMAN) await page.waitForTimeout(3000); // 결과 화면을 본다
     const bigText = await page.textContent('#btnRetry');
     if (row.result === 'win' && !bigText.includes('마을') && fin.player.hp / fin.player.maxHp >= CONTINUE_HP) {
       await page.click('#btnRetry');

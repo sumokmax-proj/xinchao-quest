@@ -19,17 +19,28 @@ export const Hud = {
     el('expFill').style.width = (s.exp / expToNext(s.level)) * 100 + '%';
     el('goldChip').textContent = fmtDong(s.gold);
   },
-  /** 반미 버튼: 가진 게 없으면 숨김, HP가 낮으면 반짝여서 "먹을 때"를 알려줌 */
-  setItem(count: number, hpRatio: number): void {
-    const b = el('btnItem');
-    b.hidden = count <= 0;
-    el('itemCount').textContent = String(count);
-    b.classList.toggle('urge', hpRatio < 0.35);
+  /**
+   * 음식 가방 칸 버튼 (결정 #30). 칸마다 음식 그림, 빈 칸은 흐린 테두리만.
+   * HP가 낮으면 회복 음식 칸이 반짝여서 "먹을 때"를 알려준다. 가방이 비었으면 통째로 숨김
+   */
+  setBag(bag: readonly string[], size: number, hpRatio: number): void {
+    const box = el('bag');
+    box.hidden = bag.length === 0;
+    const key = bag.join(',') + '|' + size;
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.innerHTML = Array.from({ length: size }, (_, i) =>
+        bag[i]
+          ? `<button type="button" class="bagslot" data-slot="${i}" aria-label="${i + 1}번 칸 먹기"><span class="sicon ${bag[i]}"></span></button>`
+          : `<span class="bagslot empty"></span>`,
+      ).join('');
+    }
+    box.querySelectorAll<HTMLElement>('.bagslot[data-slot]').forEach((b, i) => b.classList.toggle('urge', hpRatio < 0.35 && (bag[i] === 'banhmi' || bag[i] === 'pho')));
   },
   /** 마을에서는 웨이브 대신 장소 이름 (null이면 웨이브 표시로 돌아감) */
   setPlace(name: string | null): void {
     if (name) el('waveChip').textContent = name;
-    el('btnItem').classList.toggle('away', !!name);
+    el('bag').classList.toggle('away', !!name);
   },
   setWave(index: number, total: number): void {
     el('waveChip').textContent = `웨이브 ${index + 1} / ${total}`;

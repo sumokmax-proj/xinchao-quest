@@ -13,8 +13,8 @@ export interface InputHandlers {
   press(dir: Dir): void;
   release(dir: Dir): void;
   releaseAll(): void;
-  /** 소모품(반미) 쓰기 */
-  item(): void;
+  /** 가방 slot번 칸의 음식 먹기 (0부터) */
+  item(slot: number): void;
   /** 시작·결과 화면이 떠 있으면 키보드 입력 무시 */
   blocked(): boolean;
   /** 지금 방향 입력이 "답"으로 쓰이는 중인가 (퀴즈, 마을 사람 질문) */
@@ -24,9 +24,11 @@ export interface InputHandlers {
 /** 키보드(방향키·WASD), 화면 D-pad, 스와이프를 같은 press/release로 바꾼다 */
 export function bindInput(canvas: HTMLCanvasElement, dpad: HTMLElement, h: InputHandlers): void {
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'e' || e.key === 'E' || e.key === ' ') && !h.blocked()) {
+    // 숫자 1~4: 가방 칸, E·스페이스: 첫 칸
+    const slot = e.key === 'e' || e.key === 'E' || e.key === ' ' ? 0 : '1234'.indexOf(e.key);
+    if (slot >= 0 && e.key !== '' && !h.blocked()) {
       e.preventDefault();
-      if (!e.repeat) h.item();
+      if (!e.repeat) h.item(slot);
       return;
     }
     const dir = KEYMAP[e.key];

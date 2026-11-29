@@ -47,15 +47,16 @@ import { DIRS, Grid, findSpawnCell, isCellFree, type Cell, type Dir, type MapDat
 import { getMap } from '../world/maps';
 import type * as THREE from 'three';
 import { defaultRng, pick } from './random';
-import { dexProgress, heroStatsFor, recordAnswer } from './Progress';
+import { dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
+import { answerHeal, canEat, foodUse, hurtRegen, tickRegen, type Regen } from './Food';
 import { clearProgress, loadSave, persist, type SaveData } from './Save';
 import { Timers } from './Timers';
 import { WaveProgress, type WaveData } from './Waves';
 import { rollWave, stageMix } from './WaveRoll';
-import { combineGuard, isStruggling, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
+import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
-import { buy, gearEffects, guardedDamage, pickFood, suggestPurchase, useItem, type GearEffects, type ShopItem } from './Shop';
+import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
 
 const STAGES = stagesJson as StageData[];
@@ -81,7 +82,8 @@ export interface DebugSnapshot {
   daily: { count: number; goal: number; done: boolean; streak: number };
   wave: { index: number; total: number };
   stage: { index: number; id: string; total: number; unlocked: number };
-  items: Record<string, number>;
+  bag: string[];
+  trinket: string | null;
   gear: string[];
   ending: boolean;
   mode: 'field' | 'village';
@@ -134,12 +136,16 @@ export class Game {
   private golden: GoldenState = 'none';
   private readonly bubble: QuizBubble;
   private readonly book = new WordBook();
-  private readonly shop = new ShopView((id) => this.buyItem(id));
-  private fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0 };
+  private readonly shop = new ShopView((id) => this.buyItem(id), SHOP);
+  private fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0, bagSlots: 0 };
   private charmsLeft = 0;
   private ending = false;
-  private atkBuffed = false; // 분짜 공격력 버프는 판마다 한 번
-  private stageQuizTime = 0; // 에그커피: 이번 판 퀴즈 +초
+  // 음식 효과 (core/Food.ts)
+  private regen: Regen | null = null; // 쌀국수: 천천히 회복
+  private regenAcc = 0; // 천천히 회복의 소수점 모음 (HP는 정수)
+  private waveAtk = 0; // 분짜: 이번 웨이브 공격력 +비율
+  private quizBoost = { seconds: 0, count: 0 }; // 에그커피: 다음 퀴즈 몇 개 +초
+  private momentum = 0; // 판 보너스 "기세": 정답마다 쌓인 공격력 +비율
   private mode: 'field' | 'village' = 'field';
   private readonly cartoon = new Cartoon();
   private readonly dialog = new Dialog();
@@ -262,10 +268,14 @@ export class Game {
     this.fx = gearEffects(SHOP, this.save.inventory);
     this.charmsLeft = this.fx.charms;
     const base = heroStatsFor(pr.level, pr.exp);
-    this.player.reset(this.map.start, { ...base, attack: base.attack + this.fx.attack, gold: pr.gold });
+    // HP는 스테이지가 끝나도 이어진다 (마을에서만 가득, 결정 #30)
+    this.player.reset(this.map.start, { ...base, hp: startHp(base.maxHp, pr.hpLost), attack: base.attack + this.fx.attack, gold: pr.gold });
     this.ending = false;
-    this.atkBuffed = false;
-    this.stageQuizTime = 0;
+    this.regen = null;
+    this.regenAcc = 0;
+    this.waveAtk = 0;
+    this.quizBoost = { seconds: 0, count: 0 };
+    this.momentum = 0;
     this.cam.snapTo(this.player.x, this.player.z);
     this.run = { quiz: 0, correct: 0, wrong: new Map(), learned: new Map(), kills: 0, seconds: 0 };
     this.result = null;
@@ -296,6 +306,11 @@ export class Game {
 
   /** 결과 화면의 큰 버튼: 처음 1스테이지를 깼으면 마을로, 이겼고 다음 스테이지가 있으면 다음, 아니면 같은 스테이지 다시 */
   retry(): void {
+    // 졌으면 마을에서 쉬고 다시 (HP 가득). 마을을 알기 전(1스테이지 첫 도전)이면 그 자리에서 다시
+    if (this.result === 'lose' && this.veteran) {
+      this.enterVillage();
+      return;
+    }
     if (this.result === 'win' && (!this.seen('village') || this.ending)) {
       this.enterVillage();
       return;
@@ -364,6 +379,11 @@ export class Game {
   }
 
   private placeInVillage(): void {
+    // 마을에 오면 HP 가득 (결정 #30)
+    if (this.save.profile.hpLost) {
+      this.save.profile = { ...this.save.profile, hpLost: 0 };
+      persist(this.save);
+    }
     const pr = this.save.profile;
     const base = heroStatsFor(pr.level, pr.exp);
     this.fx = gearEffects(SHOP, this.save.inventory);
@@ -393,8 +413,10 @@ export class Game {
     hideStart();
     hideEnd();
     this.select.close();
+    const rested = this.save.profile.hpLost > 0;
     this.loadVillage();
     this.placeInVillage();
+    if (rested) this.timers.after(1.4, () => toast('푹 쉬었어요 · <b>HP 가득</b>', 'good'));
     this.askedThisVisit.clear();
     this.running = true;
     playMusic('village');
@@ -542,14 +564,6 @@ export class Game {
     Hud.setPlace(null);
     playMusic(index === STAGES.length - 1 ? 'boss' : 'field');
     banner(this.stage.name, '웨이브 1 · ' + this.stage.waves[0].label);
-    // 에그커피가 있으면 판을 시작하면서 한 잔
-    const coffee = SHOP.find((x) => x.stageQuizTime);
-    if (coffee && (this.save.inventory.items[coffee.id] ?? 0) > 0) {
-      this.save.inventory = useItem(coffee.id, this.save.inventory).inv;
-      this.stageQuizTime = coffee.stageQuizTime ?? 0;
-      persist(this.save);
-      this.timers.after(1.6, () => toast(`<b>${esc(coffee.vi)}</b> 한 잔! 이번 판 퀴즈 +${this.stageQuizTime}초`, 'level'));
-    }
   }
 
   private beginRun(): void {
@@ -566,10 +580,13 @@ export class Game {
     const seconds = Math.round(this.run.seconds);
     const isLast = this.stageIndex === STAGES.length - 1;
     this.ending = win && isLast;
+    const p = this.player.stats;
     this.save.profile = {
       ...this.save.profile,
       clears: this.save.profile.clears + (win ? 1 : 0),
       ended: this.save.profile.ended + (this.ending ? 1 : 0),
+      // 이기면 남은 HP가 다음 스테이지로 이어진다. 지면 마을에서 깨어나므로 가득
+      hpLost: win ? Math.max(0, p.maxHp - p.hp) : 0,
     };
     const stars = starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
     if (win) this.save.stages = recordClear(this.save.stages, this.stage.id, seconds, stars);
@@ -602,15 +619,18 @@ export class Game {
       wrongWords: this.run.wrong,
       learnedWords: this.run.learned,
       rebuildNote: this.rebuildNote(),
+      hp: win && !this.ending && this.seen('village') ? { now: p.hp, max: p.maxHp } : null,
     };
     const show = () => {
       this.drawDailyBars();
       showEnd(summary);
       if (win && !this.seen('village')) el('btnRetry').textContent = '마을로 ▶';
       if (this.ending) el('btnRetry').textContent = '마을로 돌아가기';
+      const loseToVillage = !win && this.veteran;
+      if (loseToVillage) el('btnRetry').textContent = '마을에서 쉬고 다시';
       el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? '마을' : '처음';
       // 큰 버튼이 이미 마을로 가면 "마을" 버튼을 또 보여주지 않는다
-      const bigGoesToVillage = this.ending || (win && !this.seen('village'));
+      const bigGoesToVillage = this.ending || (win && !this.seen('village')) || loseToVillage;
       el('btnMenu').hidden = bigGoesToVillage;
       el('btnMenu').parentElement!.classList.toggle('two', bigGoesToVillage);
     };
@@ -773,7 +793,17 @@ export class Game {
   private buyItem(id: string): void {
     const item = SHOP.find((x) => x.id === id);
     if (!item) return;
-    const r = buy(item, this.save.inventory, this.save.profile.gold);
+    // 이미 가진 장신구를 누르면 바꿔 끼기 (장신구는 하나만, 결정 #30)
+    if (item.slot === 'trinket' && this.save.inventory.gear.includes(id)) {
+      this.save.inventory = equip(SHOP, this.save.inventory, id);
+      persist(this.save);
+      sfx.bump();
+      toast(`<b>${esc(item.ko)}</b> 착용`, 'good');
+      this.shop.render(this.save.inventory, this.save.profile.gold);
+      this.updateHud();
+      return;
+    }
+    const r = buy(item, this.save.inventory, this.save.profile.gold, SHOP);
     if (!r.ok) return;
     this.save.inventory = r.inv;
     this.save.profile = { ...this.save.profile, gold: r.gold };
@@ -792,25 +822,39 @@ export class Game {
     this.updateHud();
   }
 
-  /** 음식 먹기 (먹기 버튼, E, 스페이스): HP가 많이 빠졌으면 큰 회복 음식부터. 판 중에만, HP가 가득이면 아낀다 */
-  eat(): void {
+  /** 가방 slot번 칸의 음식 먹기 (칸 버튼, 숫자 키 1~4, E·스페이스는 첫 칸). 판 중에만 (결정 #30) */
+  eat(slot = 0): void {
     const p = this.player;
-    if (!this.running || this.mode !== 'field' || p.stats.hp <= 0 || p.stats.hp >= p.stats.maxHp) return;
-    const item = pickFood(SHOP, this.save.inventory, p.stats.hp / p.stats.maxHp);
+    if (!this.running || this.mode !== 'field' || p.stats.hp <= 0) return;
+    const id = this.save.inventory.bag[slot];
+    const item = id ? SHOP.find((x) => x.id === id) : undefined;
     if (!item) return;
-    const r = useItem(item.id, this.save.inventory);
-    if (!r.ok) return;
-    this.save.inventory = r.inv;
+    if (!canEat(item, p.stats.hp, p.stats.maxHp)) {
+      toast('배불러요 · HP가 가득해요', '');
+      return;
+    }
+    this.save.inventory = takeFromBag(this.save.inventory, slot).inv;
     persist(this.save);
-    const heal = Math.round(p.stats.maxHp * (item.heal ?? 0));
+    const use = foodUse(item, p.stats.maxHp);
+    if (use.heal) {
+      p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + use.heal);
+      floatText(this.cam.camera, p.x, 1.4, p.z, '+' + use.heal, 'heal');
+    }
+    if (use.regen) this.regen = this.regen ? { left: this.regen.left + use.regen.left, rate: Math.max(this.regen.rate, use.regen.rate) } : use.regen;
+    if (use.waveAtk) this.waveAtk = Math.max(this.waveAtk, use.waveAtk);
+    if (use.quizBoost) this.quizBoost = { ...use.quizBoost };
+    toast(`<b>${esc(item.vi)}</b> ${esc(item.desc)}`, 'good');
+    sfx.good();
+    this.updateHud();
+  }
+
+  /** 판 보너스 "날쌘 발": 빨간 칸에 있다가 피하면 회복 */
+  private dodged(): void {
+    const p = this.player;
+    if (this.bonus.dodgeHeal <= 0 || p.stats.hp <= 0 || p.stats.hp >= p.stats.maxHp) return;
+    const heal = Math.max(1, Math.round(p.stats.maxHp * this.bonus.dodgeHeal));
     p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + heal);
     floatText(this.cam.camera, p.x, 1.4, p.z, '+' + heal, 'heal');
-    if (item.atkBuff && !this.atkBuffed) {
-      this.atkBuffed = true;
-      p.stats.attack = Math.round(p.stats.attack * (1 + item.atkBuff));
-      toast(`<b>${esc(item.vi)}</b> 힘이 난다! 공격력 ${p.stats.attack}`, 'level');
-    } else toast(`<b>${esc(item.vi)}</b> 냠냠`, 'good');
-    sfx.good();
     this.updateHud();
   }
 
@@ -949,7 +993,6 @@ export class Game {
         taken: this.bonusTaken,
         struggling: isStruggling(this.run.correct, this.run.quiz, CONFIG.run.struggleWrongRate),
         hasReview: Object.keys(this.save.wrong).length > 0,
-        hurt: p.stats.hp < p.stats.maxHp,
       },
       this.rng,
     );
@@ -986,22 +1029,14 @@ export class Game {
     const pk = this.pickups.find((x) => x.c === cell.c && x.r === cell.r);
     if (!pk) return;
     const def = pk.def;
-    const p = this.player;
     this.bonusTaken.push(def.id);
     this.bonus = runEffects(BONUSES, this.bonusTaken);
-    if (def.effect === 'heal') {
-      const heal = Math.round(p.stats.maxHp * def.value);
-      p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + heal);
-      floatText(this.cam.camera, p.x, 1.4, p.z, '+' + heal, 'heal');
-    }
-    if (def.effect === 'charm') this.charmsLeft += def.value;
     for (const other of this.pickups) if (other !== pk) this.particles.burst(other.model.group.position.x, other.model.group.position.z, 6, '#cccccc');
     this.particles.spark(pk.model.group.position.x, pk.model.group.position.z, 14, def.color);
     this.clearPickups();
     sfx.level();
     toast(`<b>${esc(def.name)}</b> ${esc(def.short)} · 이번 판`, 'level');
-    // HUD 칩은 판 동안 계속되는 효과만 (회복은 주울 때 끝남)
-    Hud.setBonuses(this.bonusTaken.map((id) => BONUSES.find((b) => b.id === id)).filter((b): b is BonusDef => !!b && b.effect !== 'heal'));
+    Hud.setBonuses(this.bonusTaken.map((id) => BONUSES.find((b) => b.id === id)).filter((b): b is BonusDef => !!b));
     this.updateHud();
     this.markSeen('bonus');
     const then = this.afterPick;
@@ -1067,7 +1102,7 @@ export class Game {
     p.attackCooldown = CONFIG.player.attackCooldown;
     p.swing();
     sfx.swing();
-    const { damage, crit } = rollDamage(Math.round(p.stats.attack * (1 + this.bonus.attack)), this.rng, CONFIG.player, this.bonus.crit);
+    const { damage, crit } = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum)), this.rng, CONFIG.player, this.bonus.crit);
     const hpBefore = g.hp;
     g.hp = applyDamage(g.hp, damage);
     g.takeHit(DIRS[dir], { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
@@ -1089,7 +1124,8 @@ export class Game {
 
   private hurtPlayer(raw: number): void {
     const p = this.player;
-    const damage = guardedDamage(raw, combineGuard(this.fx.guard, this.bonus.guard));
+    const damage = guardedDamage(raw, this.fx.guard);
+    this.regen = hurtRegen(this.regen, CONFIG.food.regenHurtKeep); // 쌀국수는 맞으면 남은 회복이 줄어듦
     p.stats.hp = applyDamage(p.stats.hp, damage);
     if (p.stats.hp > 0) p.hurt();
     else p.die();
@@ -1116,7 +1152,10 @@ export class Game {
     this.timeFx.cancelSlowMo(); // 퀴즈 중 다른 몬스터 속도는 퀴즈 규칙(0.25배)만 적용
     this.held = [];
     this.queued = null;
-    const limit = CONFIG.quiz.timeLimit + this.fx.quizTime + this.stageQuizTime + this.bonus.quizTime;
+    // 에그커피: 다음 퀴즈 몇 개만 +초
+    const boost = this.quizBoost.count > 0 ? this.quizBoost.seconds : 0;
+    if (boost) this.quizBoost.count--;
+    const limit = CONFIG.quiz.timeLimit + this.fx.quizTime + boost;
     this.quiz = {
       goblin: g,
       phase,
@@ -1174,6 +1213,7 @@ export class Game {
     quiz.locked = true;
     this.run.quiz++;
     this.bubble.markResult(q, side);
+    if (this.bonus.momentum > 0) this.momentum = nextMomentum(this.momentum, this.bonus.momentum, CONFIG.run.momentumMax, ok);
     const wasWrong = q.word.vi in this.save.wrong;
     this.save.wrong = updateWrongNote(this.save.wrong, q.word.vi, ok);
     if (ok && wasWrong && this.bonus.review > 0) this.reviewBonus(q.word.vi);
@@ -1270,11 +1310,17 @@ export class Game {
     if (g.boss) this.wave(g.x, g.z, g.kind === 'king' ? CONFIG.feel.shockwaveKingKill : CONFIG.feel.shockwaveBossKill, '#ffd45e');
     this.buzz(g.boss ? CONFIG.feel.vibrateBossKill : CONFIG.feel.vibrateKill);
     const { exp } = g.stats;
-    const gold = this.bonus.gold > 0 ? Math.round((g.stats.gold * (1 + this.bonus.gold)) / 500) * 500 : g.stats.gold;
+    const gold = Math.round((g.stats.gold * CONFIG.economy.killGold * (1 + this.bonus.gold)) / 500) * 500;
     const p = this.player;
     p.stats.gold += gold;
     const { stats, levelUps } = gainExp(p.stats, exp);
     p.stats = { ...stats, gold: p.stats.gold };
+    // 퀴즈를 맞혀 처치하면 조금 회복 (학습 = 체력 관리, 결정 #30)
+    if (p.stats.hp > 0 && p.stats.hp < p.stats.maxHp) {
+      const heal = Math.min(p.stats.maxHp - p.stats.hp, answerHeal(p.stats.maxHp, CONFIG.player.answerHeal));
+      p.stats.hp += heal;
+      floatText(this.cam.camera, p.x, 1.4, p.z, '+' + heal, 'heal');
+    }
     for (const u of levelUps) {
       toast(`<b>레벨 업!</b> Lv ${u.level} · 공격력 ${u.attack}`, 'level');
       sfx.level();
@@ -1318,6 +1364,18 @@ export class Game {
     const p = this.player;
 
     p.tick(dt);
+    // 쌀국수: 천천히 회복 (실제 시간)
+    if (this.regen && this.running && this.mode === 'field' && p.stats.hp > 0) {
+      const t = tickRegen(this.regen, dt);
+      this.regen = t.regen;
+      this.regenAcc += t.healed;
+      const whole = Math.floor(this.regenAcc);
+      if (whole > 0) {
+        this.regenAcc -= whole;
+        p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + whole);
+        this.updateHud();
+      }
+    }
     if (this.running && !this.quiz && !this.dialog.isOpen && p.ready && p.stats.hp > 0) {
       const dir = this.queued ?? this.held[this.held.length - 1];
       if (dir && this.tryAct(dir)) this.queued = null;
@@ -1332,11 +1390,12 @@ export class Game {
       isFree: (c: number, r: number, self: Goblin) => this.freeFor(c, r, self),
       onHitPlayer: (damage: number) => this.hurtPlayer(damage),
       onStrike: (g: Goblin, pattern: AttackPattern) => this.onStrike(g, pattern),
+      onDodge: () => this.dodged(),
       nowMs,
     };
     for (const g of this.goblins) {
       // 퀴즈 중에는 퀴즈 대상이 아닌 고블린만 0.25배속
-      const slow = this.quiz && this.quiz.goblin !== g ? CONFIG.quiz.othersSpeed : 1;
+      const slow = this.quiz && this.quiz.goblin !== g ? (this.bonus.freeze ? 0 : CONFIG.quiz.othersSpeed) : 1;
       ctx.playerHp = p.stats.hp;
       ctx.running = this.running;
       g.update(world * slow, anim * slow, ctx);
@@ -1353,6 +1412,7 @@ export class Game {
     if (this.running && this.mode === 'field') {
       // 도망 다니는 황금 고블린은 웨이브 진행에 세지 않는다 (못 잡아도 다음 웨이브로)
       const ev = this.waves.check(this.goblins.filter((g) => !g.stats.flee).length);
+      if (ev) this.waveAtk = 0; // 분짜 효과는 그 웨이브까지
       if (ev?.kind === 'next') {
         const next = () =>
           this.timers.after(CONFIG.wave.nextDelay, () => {
@@ -1487,7 +1547,8 @@ export class Game {
       daily: this.dailyNow(),
       fx: { off: [...this.save.fxOff], slowMo: this.timeFx.slowing, shockwaves: this.shockwaves.count },
       overlay: ['shopOv', 'bookOv', 'stageOv', 'endOv', 'startOv'].find((id) => !el(id).hidden) ?? null,
-      items: { ...this.save.inventory.items },
+      bag: this.save.inventory.bag.slice(),
+      trinket: this.save.inventory.trinket,
       gear: this.save.inventory.gear.slice(),
       ending: this.ending,
       stats: { quiz: this.run.quiz, correct: this.run.correct, kills: this.run.kills, hurt: this.hurtCount, learned: this.run.learned.size },
@@ -1503,6 +1564,6 @@ export class Game {
 
   private updateHud(): void {
     Hud.update({ ...this.player.stats });
-    Hud.setItem(this.save.inventory.items.banhmi ?? 0, this.player.stats.hp / this.player.stats.maxHp);
+    Hud.setBag(this.save.inventory.bag, bagSize(SHOP, this.save.inventory), this.player.stats.hp / this.player.stats.maxHp);
   }
 }

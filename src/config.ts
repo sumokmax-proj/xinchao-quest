@@ -18,6 +18,18 @@ export const CONFIG = {
     damageSpreadMin: 0.9, // 데미지 흔들림 (공격력 × 0.9 ~ 1.1)
     damageSpreadMax: 1.1,
     swingDuration: 0.26, // 검 휘두르는 모션 길이
+    answerHeal: 0.02, // 퀴즈를 맞혀 처치하면 최대 HP의 2% 회복 (학습 = 체력 관리, 결정 #30)
+  },
+
+  /** 돈의 흐름 (결정 #30): 다 사고도 남지 않게, 무엇을 살지 고르게 */
+  economy: {
+    killGold: 0.45, // 처치 골드 배율 (몬스터별 gold × 스테이지 배율 × 이 값, 500₫ 단위)
+  },
+
+  /** 음식 가방 (core/Food.ts, 결정 #30). HP는 스테이지가 끝나도 이어지고 마을에서만 가득 찬다 */
+  food: {
+    bagSlots: 3, // 가방 기본 칸 (도시락통 +1)
+    regenHurtKeep: 0.5, // 쌀국수로 천천히 회복하는 중에 맞으면 남은 회복이 이 비율로 줄어듦
   },
 
   level: {
@@ -228,7 +240,8 @@ export const CONFIG = {
     waveMaxExtra: 1, // 섞은 뒤 몬스터 수는 원래보다 최대 이만큼만 많아짐
     // 판 보너스 (src/data/bonuses.json): 웨이브를 깨면 바닥에 2개, 하나를 주우면 그 판 동안만
     pickupDelay: 0.6, // 마지막 몬스터를 잡고 물건이 떨어지기까지
-    struggleWrongRate: 0.25, // 이번 판 오답 비율이 이 이상이면 학습 보조 물건(모래시계·부적·두루마리)을 꼭 하나
+    struggleWrongRate: 0.25, // 이번 판 오답 비율이 이 이상이면 학습 보조 물건(고요의 종·복습 두루마리)을 꼭 하나
+    momentumMax: 0.25, // 기세: 정답마다 쌓이는 공격력의 최대
     reviewChanceBoost: 0.8, // 복습 두루마리: 오답노트 단어가 나올 확률 (평소 quiz.reviewChance)
     // 황금 고블린 (CONFIG.enemies.golden)
     goldenChance: 0.3, // 판마다 나올 확률 (1스테이지를 처음 깬 뒤부터)

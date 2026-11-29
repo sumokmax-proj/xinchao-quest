@@ -62,7 +62,7 @@ async function boot(): Promise<void> {
     press: (d) => game.press(d),
     release: (d) => game.release(d),
     releaseAll: () => game.releaseAll(),
-    item: () => game.eat(),
+    item: (slot) => game.eat(slot),
     blocked: isOverlayOpen,
     answering: () => game.answering,
   });
@@ -71,7 +71,11 @@ async function boot(): Promise<void> {
   el('btnBook').addEventListener('click', () => game.openBook());
   el('btnBook2').addEventListener('click', () => game.openBook());
   el('btnMenu').addEventListener('click', () => game.toMenu());
-  el('btnItem').addEventListener('click', () => game.eat());
+  // 가방 칸 버튼 (칸은 HUD가 다시 그리므로 상자에서 한 번에 받는다)
+  el('bag').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.bagslot[data-slot]');
+    if (b) game.eat(Number(b.dataset.slot));
+  });
   // 설정: 톱니바퀴 → 소리·도트·진행 초기화. 열려 있는 동안 게임은 멈춘다
   el('setVersion').textContent = 'v' + __APP_VERSION__;
   let resetArmed = 0;

@@ -30,7 +30,7 @@
     { "id": "school", "tile": "H", "name": "현자의 서고", "need": 18 },
     { "id": "cafe", "tile": "K", "name": "카페", "need": 30 },
     { "id": "fountain", "tile": "O", "name": "분수 광장", "need": 45 },
-    { "id": "festival", "tile": "", "name": "등불 축제", "need": 65 }
+    { "id": "festival", "tile": "", "name": "등불 축제", "need": 65, "rebuilt": "다시 열렸어요" }
   ],
   "npcs": [
     { "id": "lord", "name": "Lord Banh-mi-sh", "at": { "c": 5, "r": 3 }, "building": "castle", "role": "lord", "look": "lord" },

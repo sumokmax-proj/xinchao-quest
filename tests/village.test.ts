@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import villageJson from '../src/data/village.json';
-import { activeNpcs, answerLines, builtSet, newlyBuilt, nextBuilding, rebuildGoal, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
+import { activeNpcs, answerLines, builtSet, rebuiltSentence, newlyBuilt, nextBuilding, rebuildGoal, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
 import { Grid } from '../src/world/Grid';
 import { seq } from './helpers';
 import { hasFinal, josa } from '../src/core/korean';
@@ -153,5 +153,18 @@ describe('이름과 해설', () => {
       { vi: q.q, ko: q.ko },
       { vi: q.right, ko: q.rightKo, strong: true },
     ]);
+  });
+});
+
+describe('마을 도착 배너 문장', () => {
+  const B = V.buildings;
+  const by = (id: string) => B.find((b) => b.id === id)!;
+  it('무엇이 다시 지어졌는지 문장으로', () => {
+    expect(rebuiltSentence([by('school')])).toBe('현자의 서고가 다시 지어졌어요!');
+    expect(rebuiltSentence([by('smith'), by('school')])).toBe('대장간 · 현자의 서고가 다시 지어졌어요!');
+  });
+  it('축제는 건물이 아니라 "다시 열렸어요"', () => {
+    expect(rebuiltSentence([by('festival')])).toBe('등불 축제가 다시 열렸어요!');
+    expect(rebuiltSentence([by('fountain'), by('festival')])).toBe('분수 광장이 다시 지어졌어요! 등불 축제가 다시 열렸어요!');
   });
 });

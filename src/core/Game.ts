@@ -54,7 +54,7 @@ import { WaveProgress, type WaveData } from './Waves';
 import { rollWave, stageMix } from './WaveRoll';
 import { combineGuard, isStruggling, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
-import { activeNpcs, answerLines, builtSet, newlyBuilt, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { buy, gearEffects, guardedDamage, pickFood, suggestPurchase, useItem, type GearEffects, type ShopItem } from './Shop';
 import { isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
 
@@ -242,6 +242,7 @@ export class Game {
     this.map = getMap(st.map);
     this.mapName = st.map;
     this.grid = new Grid(this.map.rows);
+    this.cam.setBounds(-this.grid.width / 2, this.grid.width / 2, -this.grid.height / 2, this.grid.height / 2);
     const theme = getTheme(this.map.theme);
     applyTheme(this.scene, theme);
     this.mapRoot = buildMap(this.scene, this.grid, theme);
@@ -329,6 +330,7 @@ export class Game {
     this.map = VILLAGE;
     this.mapName = VILLAGE_MAP;
     this.grid = new Grid(VILLAGE.rows);
+    this.cam.setBounds(-this.grid.width / 2, this.grid.width / 2, -this.grid.height / 2, this.grid.height / 2);
     const theme = getTheme(VILLAGE.theme);
     applyTheme(this.scene, theme);
     this.mapRoot = buildMap(this.scene, this.grid, theme);
@@ -403,7 +405,7 @@ export class Game {
     persist(this.save);
     this.story('village', () => {
       if (fresh.length) {
-        banner(fresh.map((b) => b.name).join(' · '), '다시 지어졌어요!');
+        banner(fresh.map((b) => b.name).join(' · '), rebuiltSentence(fresh));
         sfx.level();
       } else banner('씬짜오 마을', `모은 단어 ${collected}개`);
     });
@@ -512,6 +514,9 @@ export class Game {
         setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q) }), 700);
       }
       this.refreshNpcLabels();
+    }, () => {
+      // 대답 안 하고 떠남: 아무 일도 없음. "!"가 남아 다시 물어볼 수 있다
+      this.talkAnswer = null;
     });
   }
 

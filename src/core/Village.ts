@@ -1,5 +1,6 @@
 import type { Cell } from '../world/Grid';
 import { pick, type Rng } from './random';
+import { josa } from './korean';
 
 /**
  * 마을 허브 (순수 로직). 마을은 **도감에 모은 단어 수**만큼 다시 지어진다 (Rumble Heroes의 마을 키우기를 학습으로).
@@ -10,6 +11,7 @@ export interface Building {
   tile: string; // 맵에서 이 건물이 차지하는 글자 (없으면 장식만)
   name: string;
   need: number; // 복구에 필요한 도감 단어 수
+  rebuilt?: string; // 복구됐을 때 서술어 (없으면 "다시 지어졌어요"). 축제처럼 건물이 아닌 것은 "다시 열렸어요"
 }
 
 export type NpcRole = 'lord' | 'food' | 'gear' | 'book' | 'question';
@@ -65,6 +67,16 @@ export function answerLines(q: VillageQuestion): TalkLine[] {
     { vi: q.q, ko: q.ko },
     { vi: q.right, ko: q.rightKo, strong: true },
   ];
+}
+
+/** 마을 도착 배너: "대장간 · 현자의 서고가 다시 지어졌어요!" — 서술어가 같은 것끼리 묶어 한 문장씩 */
+export function rebuiltSentence(built: readonly Building[]): string {
+  const groups = new Map<string, string[]>();
+  for (const b of built) {
+    const verb = b.rebuilt ?? '다시 지어졌어요';
+    groups.set(verb, [...(groups.get(verb) ?? []), b.name]);
+  }
+  return [...groups].map(([verb, names]) => `${josa(names.join(' · '), '이', '가')} ${verb}!`).join(' ');
 }
 
 /** 다음 재건 목표: 건물 이름, 필요한 수, 남은 수 (다 지었으면 null) */

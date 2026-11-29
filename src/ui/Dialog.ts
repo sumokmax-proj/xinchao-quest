@@ -17,11 +17,13 @@ export interface DialogExtra {
  * 마을 대화창 (화면 아래). NPC에게 부딪히면 뜬다.
  * - 그냥 말: 화면을 누르거나 방향키를 누르면 닫힘
  * - 질문: ← / → (D-pad 좌우, 또는 보기 버튼)로 대답. 퀴즈와 같은 조작
+ *   대답하기 싫으면: 대화창 바깥을 누르거나 ↑/↓ (걸어서 떠나기) → 취소. 아무 일도 없고 나중에 다시 물어볼 수 있음
  * - 링크 버튼이 있으면: 버튼을 누르면 대화를 닫고 그 화면을 연다 (나머지 자리는 그냥 닫기)
  */
 export class Dialog {
   private onClose: (() => void) | null = null;
   private onAnswer: ((side: 0 | 1) => void) | null = null;
+  private onCancel: (() => void) | null = null;
   private link: DialogLink | null = null;
   private shownAt = 0;
 
@@ -34,6 +36,18 @@ export class Dialog {
       else if (btn?.id === 'talkLink') this.follow();
       else this.close();
     });
+    // 대화창 바깥을 누르면: 그냥 말은 닫기, 질문은 취소. D-pad는 방향 입력(key)으로 따로 처리
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!this.isOpen) return;
+        const t = e.target as Node;
+        if (el('talk').contains(t) || el('dpad').contains(t)) return;
+        if (this.onAnswer) this.cancel();
+        else this.close();
+      },
+      true,
+    );
   }
 
   get isOpen(): boolean {
@@ -63,14 +77,26 @@ export class Dialog {
     link.onClick();
   }
 
-  ask(name: string, text: string, sub: string, options: [string, string], onAnswer: (side: 0 | 1) => void): void {
+  ask(name: string, text: string, sub: string, options: [string, string], onAnswer: (side: 0 | 1) => void, onCancel?: () => void): void {
     this.open(name, text, sub);
     el('talkOpts').hidden = false;
     el('talkLText').textContent = options[0];
     el('talkRText').textContent = options[1];
     for (const id of ['talkL', 'talkR']) el(id).className = '';
     this.onAnswer = onAnswer;
+    this.onCancel = onCancel ?? null;
     this.onClose = null;
+  }
+
+  /** 질문에 대답하지 않고 닫기 */
+  cancel(): void {
+    if (!this.onAnswer || performance.now() - this.shownAt < 250) return;
+    el('talk').hidden = true;
+    this.onAnswer = null;
+    this.link = null;
+    const cb = this.onCancel;
+    this.onCancel = null;
+    cb?.();
   }
 
   /** 정답·오답 표시 (보기 버튼 색) */
@@ -84,6 +110,7 @@ export class Dialog {
     if (this.asking) {
       if (dir === 'left') this.answer(0);
       else if (dir === 'right') this.answer(1);
+      else this.cancel(); // ↑/↓ = 걸어서 떠나기
       return;
     }
     this.close();
@@ -93,6 +120,7 @@ export class Dialog {
     if (!this.onAnswer || performance.now() - this.shownAt < 250) return;
     const cb = this.onAnswer;
     this.onAnswer = null;
+    this.onCancel = null;
     cb(side);
   }
 
@@ -110,6 +138,7 @@ export class Dialog {
     el('talk').hidden = true;
     this.link = null;
     this.onAnswer = null;
+    this.onCancel = null;
     this.onClose = null;
   }
 

@@ -603,7 +603,8 @@ async function playOnce(context, url, run) {
     await shot.small('settings');
     // 개발용 연출 스위치: 평소에는 숨어 있고, 버전 글자를 5번 누르면 열린다
     if (await page.isVisible('#btnFxMenu')) errors.push('연출 스위치 버튼이 처음부터 보임');
-    for (let i = 0; i < 5; i++) await page.click('#setVersion');
+    // 3초 안에 5번: 느린 PC에서는 클릭 5번이 3초를 넘길 수 있어 한 번에 누른다
+    await page.$eval('#setVersion', (v) => { for (let i = 0; i < 5; i++) v.click(); });
     await page.click('#btnFxMenu');
     await page.click('#btnFxNone');
     await page.waitForTimeout(200);

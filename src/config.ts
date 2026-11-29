@@ -240,6 +240,9 @@ export const CONFIG = {
     viewWidth: 7.6, // 화면 가로에 보이는 칸 수
     offset: { x: 0, y: 12, z: 6.5 },
     lookAhead: 1.7, // 플레이어보다 이만큼 위쪽(앞)을 비춤 (작을수록 플레이어 아래가 D-pad에 덜 가림)
+    clampToMap: true, // 맵 끝에 가면 카메라가 멈춤 (맵 밖 빈 바닥이 안 보이게)
+    coverTop: 0.2, // 위쪽 HUD가 가리는 화면 비율 → 이 뒤로는 맵 밖이 보여도 됨
+    coverBottom: 0.28, // 아래쪽 D-pad가 가리는 화면 비율 → 맨 아래 줄에 서도 플레이어가 D-pad 뒤로 숨지 않음
     followSpeed: 6,
     shakeDecay: 1.4,
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type EnemyKind } from '../src/config';
-import { attackCells, canPounce, escapeSteps, hasEscape, telegraphTime, type AttackPattern } from '../src/combat/Telegraph';
+import { attackCells, canPounce, escapeSteps, hasEscape, telegraphTime, trimAtOccupied, type AttackPattern } from '../src/combat/Telegraph';
 import type { Cell } from '../src/world/Grid';
 
 /**
@@ -95,4 +95,34 @@ describe('늑대 뛰어들기', () => {
   it('예고 칸 = 사이 칸 + 노린 칸', () => {
     expect(attackCells('pounce', { c: 2, r: 2 }, { c: 4, r: 2 }, field())).toEqual([{ c: 3, r: 2 }, { c: 4, r: 2 }]);
   });
+});
+
+describe('코드 리뷰에서 찾은 버그 (재발 방지)', () => {
+  it('세 옆칸이 막힌 플레이어에게 남은 한 칸으로 뛰어들면 피할 곳이 없다 → Goblin은 이런 예고를 시작하지 않음', () => {
+    // 플레이어 (4,4): 위·왼·아래 막힘, 오른쪽(5,4)만 빔, 그 칸의 위·아래도 막힘. 늑대 (6,4)가 뛰어들면 (5,4)+(4,4)가 빨감
+    // (사이 칸의 옆이 비어 있으면 사이 칸을 지나 피할 수 있으므로 진짜 갇힌 경우만)
+    const walls = [{ c: 4, r: 3 }, { c: 3, r: 4 }, { c: 4, r: 5 }, { c: 5, r: 3 }, { c: 5, r: 5 }];
+    const blocked = field(walls);
+    const wolf = { c: 6, r: 4 };
+    const cells = attackCells('pounce', wolf, { c: 4, r: 4 }, blocked);
+    const open = (c: number, r: number) => !blocked(c, r) && !(c === wolf.c && r === wolf.r);
+    expect(hasEscape(cells, { c: 4, r: 4 }, open, escapeSteps(telegraphTime('pounce', CONFIG.enemies.wolf.telegraph), CONFIG.player.moveDuration))).toBe(false);
+  });
+  it('오우거 돌진 예고는 다른 몬스터 앞에서 끊긴다 (뒤에 선 플레이어는 안 맞음)', () => {
+    const line = attackCells('charge', { c: 0, r: 0 }, { c: 0, r: 3 }, field(), 5);
+    const dog = { c: 0, r: 2 };
+    const player = { c: 0, r: 3 };
+    const cut = trimAtOccupied(line, player, (c, r) => !(c === dog.c && r === dog.r) && !(c === player.c && r === player.r));
+    expect(cut).toEqual([{ c: 0, r: 1 }]);
+    // 사이가 비면 플레이어 칸을 지나 끝까지
+    expect(trimAtOccupied(line, player, (c, r) => !(c === player.c && r === player.r)).length).toBe(5);
+  });
+});
+
+it('사이 칸의 옆이 비어 있으면 사이 칸을 지나 피할 수 있다 (그때는 뛰어들어도 됨)', () => {
+  const blocked = field([{ c: 4, r: 3 }, { c: 3, r: 4 }, { c: 4, r: 5 }]);
+  const wolf = { c: 6, r: 4 };
+  const cells = attackCells('pounce', wolf, { c: 4, r: 4 }, blocked);
+  const open = (c: number, r: number) => !blocked(c, r) && !(c === wolf.c && r === wolf.r);
+  expect(hasEscape(cells, { c: 4, r: 4 }, open, 2)).toBe(true);
 });

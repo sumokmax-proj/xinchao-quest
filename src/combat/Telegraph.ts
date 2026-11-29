@@ -152,3 +152,9 @@ export function telegraphTime(pattern: AttackPattern, base: number): number {
   if (pattern === 'pounce') return base * CONFIG.pack.pounceTelegraph;
   return base;
 }
+
+/** 돌진처럼 몸이 지나가는 공격: 다른 몬스터·물건(막힌 칸) 앞에서 예고 줄을 끊는다. 플레이어 칸은 지나갈 수 있는 칸으로 본다 */
+export function trimAtOccupied(cells: readonly Cell[], player: Cell, isFree: (c: number, r: number) => boolean): Cell[] {
+  const stop = cells.findIndex((c) => !(c.c === player.c && c.r === player.r) && !isFree(c.c, c.r));
+  return stop >= 0 ? cells.slice(0, stop) : cells.slice();
+}

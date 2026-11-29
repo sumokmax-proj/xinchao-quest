@@ -407,8 +407,8 @@ export const CONFIG = {
   /** 로그라이트: 판마다 바뀌는 것 (core/WaveRoll.ts, core/RunBonus.ts) */
   run: {
     // 웨이브 구성 섞기: 몬스터별 강함 점수. 여기에 없는 몬스터(대장·보스)는 섞지 않고 그대로 나온다
-    // 늑대는 무리로 다녀야 해서 섞지 않는다 ("늑대 무리" 웨이브는 늘 그대로)
-    enemyCost: { goblin: 1, monkey: 1, dog: 1.5, frog: 1.5, buffalo: 2, skelWarrior: 2.5, skelArcher: 1.5 } as Partial<Record<string, number>>,
+    // M6 몬스터(늑대·스켈레톤·트롤·오우거)는 섞지 않는다: 그 몬스터를 처음 보여 주는 웨이브보다 먼저 나오지 않게, 늑대는 무리로
+    enemyCost: { goblin: 1, monkey: 1, dog: 1.5, frog: 1.5, buffalo: 2 } as Partial<Record<string, number>>,
     waveMaxExtra: 1, // 섞은 뒤 몬스터 수는 원래보다 최대 이만큼만 많아짐
     // 판 보너스 (src/data/bonuses.json): 웨이브를 깨면 바닥에 2개, 하나를 주우면 그 판 동안만
     pickupDelay: 0.6, // 마지막 몬스터를 잡고 물건이 떨어지기까지

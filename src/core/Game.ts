@@ -1135,7 +1135,8 @@ export class Game {
     const p = this.player.cell;
     // 옆칸이 "비어 있다" = 벽이 아니고, 늑대가 아닌 몬스터·물건이 없음 (늑대가 서 있는 칸은 그 늑대의 자리 후보)
     const others: Cell[] = [...this.pickups];
-    for (const g of this.goblins) if (g.alive && g.stats.ai !== 'pack') others.push({ c: g.c, r: g.r });
+    // 빈사(퀴즈 중)인 늑대도 그 칸을 차지하고 있으므로 다른 늑대의 자리 후보에서 뺀다
+    for (const g of this.goblins) if (g.alive && (g.stats.ai !== 'pack' || g.dazed)) others.push({ c: g.c, r: g.r });
     const open = (c: number, r: number) => !this.grid.isBlocked(c, r) && !others.some((o) => o.c === c && o.r === r);
     const slots = assignPackSlots(pack.map((g) => ({ c: g.c, r: g.r })), p, open);
     pack.forEach((g, i) => this.packSlots.set(g, slots[i]));

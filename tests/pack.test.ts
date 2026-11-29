@@ -68,3 +68,12 @@ describe('늑대 걸음', () => {
     expect(holdDistanceStep({ c: 4, r: 2 }, player, 2, open9)).toBeNull();
   });
 });
+
+describe('빈사 늑대의 칸 (리뷰에서 찾은 버그)', () => {
+  it('빈사 늑대가 서 있는 칸을 막힌 칸으로 넘기면 그 칸은 자리로 주지 않는다', () => {
+    const dazed = { c: 4, r: 3 }; // 플레이어 위 칸에 빈사 늑대
+    const open = (c: number, r: number) => open9(c, r) && !(c === dazed.c && r === dazed.r);
+    const slots = assignPackSlots([{ c: 4, r: 0 }, { c: 0, r: 4 }], player, open);
+    expect(slots.some((s) => s && s.c === dazed.c && s.r === dazed.r)).toBe(false);
+  });
+});

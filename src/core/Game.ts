@@ -35,6 +35,7 @@ import { floatText, toScreen } from '../ui/Labels';
 import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, type EndSummary } from '../ui/Overlays';
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
+import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { StatusView } from '../ui/StatusView';
 import { statusSummary } from './Status';
 import { ShopView } from '../ui/ShopView';
@@ -273,7 +274,7 @@ export class Game {
     this.timeFx.reset();
     this.cam.resetFx();
     this.timers.clear();
-    this.endQuiz();
+    this.endQuiz(false); // 지난 판의 결과 알림은 버림
     const pr = this.save.profile;
     this.fx = gearEffects(SHOP, this.save.inventory);
     this.charmsLeft = this.fx.charms;
@@ -1331,18 +1332,18 @@ export class Game {
     persist(this.save);
     speak(q.word.vi);
     const outcome = resolveQuiz(g.need, ok, g.maxHp, g.stats.quizCount);
-    const pair = `${esc(q.word.vi)} = ${esc(q.word.ko)}`;
+    const base = { vi: q.word.vi, ko: q.word.ko, answer: q.answer, timeout: side === null };
 
     if (quiz.phase) {
       // 지역 보스 HP 단계 퀴즈: 맞히면 추가 피해, 틀리면 조금 회복. 어느 쪽이든 전투 재개
       if (ok) {
         this.run.correct++;
         sfx.good();
-        toast(`<b>정답!</b> ${pair} · ${esc(g.stats.name)}에게 큰 피해`, 'good'); // 고블린 왕·용 ("에게"는 받침과 상관없음)
+        this.quizResult({ ...base, kind: 'phase', bossName: g.stats.name }); // 고블린 왕·용
       } else {
         this.run.wrong.set(q.word.vi, q.word.ko);
         sfx.bad();
-        toast(`${side === null ? '시간 초과' : '오답'} · 정답은 <b>${esc(q.answer)}</b>`, 'bad');
+        this.quizResult({ ...base, kind: 'wrong' });
       }
       this.timers.after(CONFIG.quiz.recoverDelay, () => {
         const hp = ok ? phaseBonusHp(g.hp, g.maxHp, CONFIG.quiz.phaseBonus) : Math.min(g.maxHp, g.hp + recoverHp(g.maxHp));
@@ -1359,7 +1360,7 @@ export class Game {
       this.charmsLeft--;
       this.run.wrong.set(q.word.vi, q.word.ko);
       sfx.bad();
-      toast(`부적이 지켜줬어요 · 정답은 <b>${esc(q.answer)}</b>`, 'bad');
+      this.quizResult({ ...base, kind: 'charm' });
       this.timers.after(CONFIG.quiz.nextQuestionDelay + 0.4, () => {
         if (this.quiz && this.quiz.goblin === g) this.nextQuestion();
       });
@@ -1370,20 +1371,20 @@ export class Game {
       this.run.correct++;
       sfx.good();
       g.need = outcome.remaining;
-      toast(`<b>정답!</b> ${pair} · 한 문제 더`, 'good');
+      this.quizResult({ ...base, kind: 'next' });
       this.timers.after(CONFIG.quiz.nextQuestionDelay, () => {
         if (this.quiz && this.quiz.goblin === g) this.nextQuestion();
       });
     } else if (outcome.kind === 'kill') {
       this.run.correct++;
       sfx.good();
-      toast(`<b>정답!</b> ${pair}`, 'good');
+      this.quizResult({ ...base, kind: 'kill' });
       this.timers.after(CONFIG.quiz.finishDelay, () => this.killGoblin(g));
     } else {
       this.run.wrong.set(q.word.vi, q.word.ko);
       sfx.bad();
       const shown = q.viToKo ? q.word.vi : q.word.ko;
-      toast(`${side === null ? '시간 초과' : '오답'} · 정답은 <b>${esc(q.answer)}</b> (${esc(shown)})`, 'bad');
+      this.quizResult({ ...base, kind: 'wrong', shown });
       this.timers.after(CONFIG.quiz.recoverDelay, () => {
         g.recover(outcome.hp, outcome.remaining);
         floatText(this.cam.camera, g.x, 1.4, g.z, '+' + outcome.hp, 'heal');
@@ -1430,9 +1431,24 @@ export class Game {
     this.updateHud();
   }
 
-  private endQuiz(): void {
+  /**
+   * 퀴즈 결과: 말풍선 안에 바로 보여 주고, 알림(toast)은 말풍선이 사라진 뒤에 띄운다.
+   * 말풍선은 금방(0.35초) 사라지고 알림은 2초쯤 남아 단어를 한 번 더 보게 해 준다 → 겹치지 않으면서 복습은 그대로
+   */
+  private pendingToasts: [string, string][] = [];
+  private quizResult(input: QuizResultInput): void {
+    const r = quizResultLine(input);
+    this.bubble.showResult(r);
+    this.pendingToasts.push([`${esc(r.before)}<b>${esc(r.strong)}</b>${esc(r.after)}`, r.good ? 'good' : 'bad']);
+  }
+
+  /** flush=false: 판을 새로 시작할 때처럼 남은 결과 알림을 버린다 */
+  private endQuiz(flush = true): void {
     this.quiz = null;
     this.bubble.hide();
+    const list = this.pendingToasts;
+    this.pendingToasts = [];
+    if (flush) for (const [html, cls] of list) toast(html, cls);
   }
 
   /* ---------- 매 프레임 ---------- */

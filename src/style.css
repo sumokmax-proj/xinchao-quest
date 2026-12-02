@@ -339,3 +339,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .strec dd{margin:2px 0 0;font-size:16px;font-weight:800}
 .strec.book{border-color:var(--gold)}
 .strec.book dd::after{content:" →";color:var(--gold)}
+
+/* 퀴즈 중: HUD는 흐리게, 말풍선은 HUD 위로 (화면 위쪽 몬스터의 말풍선이 HUD에 가리지 않게) */
+.hud{transition:opacity .2s}
+body.quizzing .hud{opacity:.3}
+body.quizzing #quizLayer{z-index:6}
+/* 답한 뒤 문제 줄 자리에 결과 한 줄 */
+.quiz.result .qq{font-size:16px;font-weight:700;border-radius:10px;padding:4px 8px;margin:2px 0 6px}
+.quiz.result.good .qq{background:#bfeccb;color:#1d5a30}
+.quiz.result.bad .qq{background:#f8cfc7;color:#7a2618}
+.quiz.result .qq b{font-weight:800}

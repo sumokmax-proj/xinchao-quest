@@ -1,4 +1,5 @@
 import type { Question } from '../combat/QuizSystem';
+import type { QuizResultLine } from '../combat/quizResult';
 import { el } from './dom';
 
 /** 빈사 고블린 머리 위 말풍선 퀴즈 */
@@ -19,12 +20,15 @@ export class QuizBubble {
   }
 
   show(): void {
+    // 퀴즈 중에는 HUD를 흐리게 하고 말풍선을 그 위로 (화면 위쪽 몬스터의 말풍선이 HUD에 가리지 않게)
+    document.body.classList.add('quizzing');
     this.root.hidden = false;
     this.dim.classList.add('on');
     this.dpad.classList.add('quizmode');
   }
 
   hide(): void {
+    document.body.classList.remove('quizzing');
     this.root.hidden = true;
     this.dim.classList.remove('on');
     this.dpad.classList.remove('quizmode');
@@ -47,6 +51,7 @@ export class QuizBubble {
 
   setQuestion(q: Question, remaining: number, isBoss: boolean): void {
     this.kind.textContent = isBoss && remaining > 1 ? `${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
+    this.root.classList.remove('result', 'good', 'bad');
     this.text.textContent = q.prompt;
     this.root.classList.toggle('tone', q.kind === 'tone');
     this.text.lang = q.viToKo ? 'vi' : 'ko';
@@ -55,6 +60,15 @@ export class QuizBubble {
       this.btns[i].className = '';
       this.btns[i].lang = q.viToKo ? 'ko' : 'vi';
     });
+  }
+
+  /** 답한 뒤: 문제 줄 자리에 결과 한 줄 ("정답! ốm = 아프다" / "오답 · 정답은 ốm") */
+  showResult(r: QuizResultLine): void {
+    this.root.classList.add('result', r.good ? 'good' : 'bad');
+    const b = document.createElement('b');
+    b.textContent = r.strong;
+    this.text.lang = '';
+    this.text.replaceChildren(r.before, b, r.after);
   }
 
   /** 정답 칸은 초록, 고른 오답은 빨강 */
@@ -69,12 +83,22 @@ export class QuizBubble {
   position(headX: number, headY: number, screenW: number): void {
     const half = this.root.offsetWidth / 2;
     const cx = Math.min(screenW - half - 10, Math.max(half + 10, headX));
-    const cy = Math.max(this.root.offsetHeight + 90, headY);
+    // 위쪽 한계는 화면 맨 위(안전 영역 포함). 퀴즈 중에는 HUD가 흐려지고 말풍선이 그 위에 그려진다
+    const cy = Math.max(this.root.offsetHeight + this.topSafe(), headY);
     this.root.style.left = cx + 'px';
     this.root.style.top = cy + 'px';
     this.root.style.setProperty('--tail', Math.min(this.root.offsetWidth - 20, Math.max(20, headX - cx + half)) + 'px');
     this.dim.style.setProperty('--fx', headX + 'px');
     this.dim.style.setProperty('--fy', headY + 40 + 'px');
+  }
+
+  private safeTop = -1;
+  private topSafe(): number {
+    if (this.safeTop < 0) {
+      const hud = document.querySelector('.hud');
+      this.safeTop = hud ? parseFloat(getComputedStyle(hud).paddingTop) || 10 : 10;
+    }
+    return this.safeTop;
   }
 
   /** 남은 시간 막대 (1 → 0) */

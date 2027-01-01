@@ -232,6 +232,7 @@ async function villageRoutine(page, rng, shot, flags) {
  * 돌려주는 값: { limit, took } (초). 게임이 프레임당 최대 0.05초만 흘리므로 느린 PC에서는 조금 길어질 수 있다
  */
 async function timeOneQuiz(page, s) {
+  if (!s.quiz || s.quiz.kind === 'hear') return null; // 듣기 문제는 글자가 나타난 뒤부터 시간이 가서 재지 않는다
   const t0 = Date.now();
   const already = s.quiz.limit - s.quiz.timeLeft;
   while (Date.now() - t0 < 12000) {

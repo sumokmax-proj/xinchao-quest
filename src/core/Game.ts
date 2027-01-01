@@ -2011,13 +2011,13 @@ export class Game {
         this.run.wrong.set(q.word.vi, q.word.ko);
         this.chestTries.set(key, (this.chestTries.get(key) ?? 0) + 1);
         sfx.bad();
-        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : q.word.ko });
+        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : q.word.ko });
         this.timers.after(CONFIG.quiz.recoverDelay, () => this.endQuiz());
       }
       return;
     }
     const outcome = resolveQuiz(g.need, ok, g.maxHp, g.stats.quizCount);
-    const base = { vi: q.word.vi, ko: q.word.ko, answer: q.answer, timeout: side === null };
+    const base = { vi: q.word.vi, ko: q.word.ko, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null };
 
     if (quiz.phase) {
       // 지역 보스 HP 단계 퀴즈: 맞히면 추가 피해, 틀리면 조금 회복. 어느 쪽이든 전투 재개

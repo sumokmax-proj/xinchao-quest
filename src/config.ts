@@ -541,6 +541,7 @@ export const CONFIG = {
     reviewChance: 0.4, // 오답노트 단어가 나올 확률
     olderChance: 0.3, // 앞 스테이지 주제 단어까지 섞어서 낼 확률 (복습)
     similarChance: 0.7, // 회화 표현: 오답 보기로 비슷한 상황의 짝 문장이 나올 확률 (나머지는 같은 주제의 다른 문장)
+    blankChance: 0.4, // 회화 문장: 뜻 고르기 대신 빈칸 문제가 나올 확률
     toneChance: 0.4, // 성조만 다른 짝이 있는 단어일 때 성조 구별 문제가 나올 확률
     reviewClearAt: 3, // 오답노트 점수가 이 값이 되면 오답노트에서 빠짐 (틀리면 1, 맞힐 때마다 +1)
     nextQuestionDelay: 0.5, // 대장: 정답 후 다음 문제까지

@@ -8,11 +8,13 @@ export interface Word {
   topic?: string;
   /** 비슷한 상황의 짝 문장 (회화 표현의 헷갈리는 오답 보기) */
   pair?: string;
+  /** 빈칸 문제: [문장에서 비울 말, 틀린 말]. 틀린 말은 넣으면 뜻이 달라지는 것으로 사람이 정한다 */
+  blank?: string[];
   status?: string; // "check": Claude 1차 검수에서 자신이 없어 사람 확인이 필요한 것 (note에 이유)
 }
 
-/** normal: 뜻 ↔ 베트남어 / tone: 성조만 다른 단어 중에서 뜻에 맞는 것 고르기 */
-export type QuestionKind = 'normal' | 'tone';
+/** normal: 뜻 ↔ 베트남어 / tone: 성조만 다른 단어 중에서 뜻에 맞는 것 고르기 / blank: 문장의 빈칸에 들어갈 말 */
+export type QuestionKind = 'normal' | 'tone' | 'blank';
 
 export interface Question {
   word: Word;
@@ -20,6 +22,8 @@ export interface Question {
   /** true: 베트남어를 보고 뜻 고르기 / false: 한국어를 보고 베트남어 고르기 */
   viToKo: boolean;
   prompt: string;
+  /** 빈칸 문제: 빈칸 앞과 뒤의 베트남어 */
+  around?: [string, string];
   kindLabel: string;
   /** [왼쪽 답, 오른쪽 답] */
   options: [string, string];
@@ -109,6 +113,12 @@ export function makeQuestion(
     const sib = pick(rng, siblings);
     const [a, b] = shuffle(rng, [word.vi, sib.vi]);
     return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: '성조 주의 · 베트남어로?', options: [a, b], answer: word.vi };
+  }
+  if (word.blank && rng() < CONFIG.quiz.blankChance) {
+    const [right, wrong] = word.blank;
+    const at = word.vi.indexOf(right);
+    const [a, b] = shuffle(rng, [right, wrong]);
+    return { word, kind: 'blank', viToKo: false, prompt: word.ko, around: [word.vi.slice(0, at).trim(), word.vi.slice(at + right.length).trim()], kindLabel: '빈칸에 들어갈 말은?', options: [a, b], answer: right };
   }
   // 같은 단어나 뜻·글자가 같은 단어는 오답 보기로 쓰지 않는다
   let other = related ? relatedFoil(words, word, rng) : undefined;

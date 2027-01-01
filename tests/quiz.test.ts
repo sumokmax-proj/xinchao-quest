@@ -40,6 +40,36 @@ describe('문제 만들기', () => {
   it('단어가 2개 미만이면 에러', () => {
     expect(() => makeQuestion([W[0]], {}, Math.random)).toThrow();
   });
+  it('빈칸 문제: 비울 말이 문장에 꼭 한 번 나오고, 틀린 말은 다르며 문장에 없음', () => {
+    const blanks = (words as Word[]).filter((w) => w.blank);
+    expect(blanks.length).toBeGreaterThanOrEqual(36);
+    for (const w of blanks) {
+      const [right, wrong] = w.blank!;
+      expect(w.blank).toHaveLength(2);
+      expect(w.vi.split(right), w.vi).toHaveLength(2);
+      expect(w.vi).not.toContain(wrong);
+      expect(w.vi).not.toBe(right);
+      // 빈칸을 틀린 말로 채운 문장이 도감의 다른 문장이면, 뜻이 달라야 한다
+      const other = words.find((x) => x.vi === w.vi.replace(right, wrong));
+      if (other) expect(other.ko).not.toBe(w.ko);
+    }
+  });
+  it('빈칸 문제: 앞 + 답 + 뒤를 이으면 원래 문장이고, 빈칸이 없는 단어는 나오지 않음', () => {
+    for (const w of words as Word[]) {
+      let n = 7;
+      const rng = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+      let q = makeQuestion(words as Word[], {}, rng, 0, 0, w);
+      for (let i = 0; i < 40 && q.kind !== 'blank'; i++) q = makeQuestion(words as Word[], {}, rng, 0, 0, w);
+      if (!w.blank) {
+        expect(q.kind, w.vi).not.toBe('blank');
+        continue;
+      }
+      expect(q.kind, w.vi).toBe('blank');
+      expect([q.around![0], q.answer, q.around![1]].join('').replace(/ /g, '')).toBe(w.vi.replace(/ /g, ''));
+      expect(q.options).toContain(q.answer);
+      expect(q.options[0]).not.toBe(q.options[1]);
+    }
+  });
   it('words.json: 모든 단어에 vi, ko가 있고 베트남어가 겹치지 않음', () => {
     expect(words.length).toBeGreaterThanOrEqual(2);
     words.forEach((w) => {
@@ -119,14 +149,17 @@ describe('헷갈리는 오답 보기 (뒤 스테이지)', () => {
   it('회화 표현은 5초 안에 읽게 짧다 (22자 이하)', () => phrases.forEach((w) => expect(w.vi.length, w.vi).toBeLessThanOrEqual(22)));
   it('related면 오답 보기는 늘 같은 주제, 대부분은 짝 문장', () => {
     let pair = 0;
+    let n = 0;
     for (let i = 0; i < 400; i++) {
       const q = makeQuestion(phrases, {}, Math.random, 0, 0, undefined, true);
+      if (q.kind === 'blank') continue; // 빈칸 문제의 오답은 데이터에 정해 둔 말
+      n++;
       const other = q.options.find((o) => o !== q.answer)!;
       const w = phrases.find((x) => x.vi === other || x.ko === other)!;
       expect(w.topic).toBe(q.word.topic);
       if (q.word.pair === w.vi) pair++;
     }
-    expect(pair).toBeGreaterThan(240);
+    expect(pair / n).toBeGreaterThan(0.6);
   });
 });
 

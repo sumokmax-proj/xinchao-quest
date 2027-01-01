@@ -53,6 +53,14 @@ export class QuizBubble {
     this.kind.textContent = isBoss && remaining > 1 ? `${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
     this.root.classList.remove('result', 'good', 'bad');
     this.text.textContent = q.prompt;
+    this.root.classList.toggle('blank', q.kind === 'blank');
+    if (q.around) {
+      // 뜻 한 줄 + 빈칸이 있는 베트남어 한 줄
+      const line = document.createElement('span');
+      line.lang = 'vi';
+      line.append(q.around[0] + ' ', document.createElement('i'), (/^[?!.,]/.test(q.around[1]) ? '' : ' ') + q.around[1]);
+      this.text.append(line);
+    }
     this.root.classList.toggle('tone', q.kind === 'tone');
     this.text.lang = q.viToKo ? 'vi' : 'ko';
     q.options.forEach((opt, i) => {

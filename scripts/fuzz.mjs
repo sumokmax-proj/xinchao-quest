@@ -89,6 +89,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
     if (last && !last.result && s.result) did[s.result === 'win' ? '승리' : '패배']++;
     if (last && last.device.chests < s.device.chests) did.상자++;
     if ((last?.phrase?.got ?? 0) < (s.phrase?.got ?? 0)) did.말조각++;
+    if (s.quiz?.kind === 'hear' && last?.quiz?.kind !== s.quiz.kind) did.듣기 = (did.듣기 ?? 0) + 1;
     if (!last?.ending && s.ending) did.엔딩++;
     last = s;
 
@@ -196,6 +197,12 @@ try {
   const todo = Array.from({ length: RUNS }, (_, i) => SEED + i);
   await Promise.all([0, 1, 2].map(async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    // 점검용 브라우저에는 베트남어 음성이 없다 → 소리 없는 가짜 음성을 넣어 듣기 문제도 나오게
+    await page.addInitScript(() => {
+      speechSynthesis.getVoices = () => [{ lang: 'vi-VN', name: 'fake' }];
+      speechSynthesis.speak = () => {};
+      window.SpeechSynthesisUtterance = function (text) { return { text }; };
+    });
     const note = (what) => all.set(what, { n: (all.get(what)?.n ?? 0) + 1, seed: '?', first: '' });
     page.on('pageerror', (e) => note('페이지 오류: ' + e.message));
     page.on('console', (m) => m.type() === 'error' && note('콘솔 오류: ' + m.text()));

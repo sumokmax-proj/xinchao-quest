@@ -25,6 +25,9 @@ export function initVoice(onChange?: () => void): void {
 
 export const hasVietnameseVoice = (): boolean => viVoice !== null;
 
+/** 지금 소리를 낼 수 있나 (베트남어 음성이 있고 소리가 켜져 있음) */
+export const canSpeak = (): boolean => viVoice !== null && enabled;
+
 export function setVoiceEnabled(on: boolean): void {
   enabled = on;
 }

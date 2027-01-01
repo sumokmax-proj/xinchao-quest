@@ -100,6 +100,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .quiz{position:absolute;left:0;top:0;width:min(300px,calc(100% - 24px));transform:translate(-50%,-100%);background:var(--ink);color:#1f2a27;border-radius:16px;padding:10px 10px 8px;box-shadow:0 6px 0 rgba(0,0,0,.35);pointer-events:auto;animation:bubble .2s ease-out}
 .quiz::after{content:"";position:absolute;left:var(--tail,50%);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--ink)}
 .quiz.tone .qk{color:#b5462f}
+/* 듣기 문제: 글자 자리에 소리 막대가 출렁이고, 조금 뒤 글자로 바뀐다 (자리 크기는 그대로) */
+.quiz.hear .qq{color:transparent;position:relative}
+.quiz.hear .qq::after{content:"";position:absolute;left:50%;top:50%;width:74px;height:26px;margin:-13px 0 0 -37px;background:repeating-linear-gradient(90deg,#1f8f80 0 6px,transparent 6px 14px);border-radius:3px;animation:hearbars .5s ease-in-out infinite alternate}
+@keyframes hearbars{0%{clip-path:polygon(0 35%,19% 35%,19% 10%,38% 10%,38% 40%,57% 40%,57% 0,76% 0,76% 30%,100% 30%,100% 70%,76% 70%,76% 100%,57% 100%,57% 60%,38% 60%,38% 90%,19% 90%,19% 65%,0 65%)}100%{clip-path:polygon(0 5%,19% 5%,19% 38%,38% 38%,38% 0,57% 0,57% 32%,76% 32%,76% 8%,100% 8%,100% 92%,76% 92%,76% 68%,57% 68%,57% 100%,38% 100%,38% 62%,19% 62%,19% 95%,0 95%)}}
 .quiz.blank:not(.result) .qq{font-size:15px;font-weight:700}
 .quiz.blank .qq span{display:block;font-size:21px;font-weight:800;line-height:1.35}
 .quiz.blank .qq i{display:inline-block;width:2.4em;height:.95em;border-bottom:3px solid #b5462f;vertical-align:baseline}

@@ -14,7 +14,7 @@ export interface Word {
 }
 
 /** normal: 뜻 ↔ 베트남어 / tone: 성조만 다른 단어 중에서 뜻에 맞는 것 고르기 / blank: 문장의 빈칸에 들어갈 말 */
-export type QuestionKind = 'normal' | 'tone' | 'blank';
+export type QuestionKind = 'normal' | 'tone' | 'blank' | 'hear';
 
 export interface Question {
   word: Word;
@@ -142,6 +142,15 @@ export function makeQuestion(
     options: [a, b],
     answer: viToKo ? word.ko : word.vi,
   };
+}
+
+/**
+ * 듣기 문제로 바꾸기: 뜻 고르기(베트남어 → 한국어)만. 소리가 먼저 나오고 글자는 조금 뒤에 나타난다.
+ * 몰라서 손해 보지 않게 이미 맞혀 본 말(known)에만 쓴다.
+ */
+export function toHearing(q: Question, known: boolean, rng: Rng, chance: number = CONFIG.quiz.hearChance): Question {
+  if (!known || q.kind !== 'normal' || !q.viToKo || rng() >= chance) return q;
+  return { ...q, kind: 'hear', kindLabel: '잘 들어 보세요' };
 }
 
 /** 정답과 관련 있는 오답 보기: 짝 문장(similarChance) → 같은 주제의 다른 말. 없으면 undefined */

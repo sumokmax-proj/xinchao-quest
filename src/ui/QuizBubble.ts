@@ -14,7 +14,8 @@ export class QuizBubble {
   private dpad = el('dpad');
   private phaseHead = el('qPhase');
 
-  constructor(onAnswer: (side: 0 | 1) => void) {
+  constructor(onAnswer: (side: 0 | 1) => void, onReplay: () => void) {
+    this.text.addEventListener('click', onReplay);
     this.btns[0].addEventListener('click', () => onAnswer(0));
     this.btns[1].addEventListener('click', () => onAnswer(1));
   }
@@ -53,6 +54,7 @@ export class QuizBubble {
     this.kind.textContent = isBoss && remaining > 1 ? `${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
     this.root.classList.remove('result', 'good', 'bad');
     this.text.textContent = q.prompt;
+    this.root.classList.toggle('hear', q.kind === 'hear');
     this.root.classList.toggle('blank', q.kind === 'blank');
     if (q.around) {
       // 뜻 한 줄 + 빈칸이 있는 베트남어 한 줄
@@ -70,8 +72,14 @@ export class QuizBubble {
     });
   }
 
+  /** 듣기 문제: 글자가 나타난다 */
+  reveal(): void {
+    this.root.classList.remove('hear');
+  }
+
   /** 답한 뒤: 문제 줄 자리에 결과 한 줄 ("정답! ốm = 아프다" / "오답 · 정답은 ốm") */
   showResult(r: QuizResultLine): void {
+    this.reveal();
     this.root.classList.add('result', r.good ? 'good' : 'bad');
     const b = document.createElement('b');
     b.textContent = r.strong;

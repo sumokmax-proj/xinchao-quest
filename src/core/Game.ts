@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, toHearing, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -20,7 +20,7 @@ import { PlayClock } from './PlayClock';
 import { dueWords, isDue, recordReview } from './Review';
 import { dailyReward, dailyView, dayKey, recordCorrect } from './Daily';
 import { drawDaily } from '../ui/DailyView';
-import { initVoice, setVoiceEnabled, speak } from '../audio/Voice';
+import { canSpeak, initVoice, setVoiceEnabled, speak } from '../audio/Voice';
 import { musicState, playMusic, setMusicEnabled } from '../audio/Music';
 import { Goblin } from '../entities/Goblin';
 import { Player } from '../entities/Player';
@@ -58,7 +58,7 @@ import { getMap } from '../world/maps';
 import { mirrorMap } from '../world/mirror';
 import type * as THREE from 'three';
 import { defaultRng, pick } from './random';
-import { countFail, mercyGuard, dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
+import { countFail, mercyGuard, dexProgress, heroStatsFor, isCollected, recordAnswer, startHp } from './Progress';
 import { answerHeal, canEat, foodUse, hurtRegen, tickRegen, type Regen } from './Food';
 import { clearProgress, loadSave, persist, type SaveData } from './Save';
 import { Timers } from './Timers';
@@ -143,6 +143,7 @@ interface QuizRun {
   timeLeft: number;
   limit: number; // 제한시간 (모래시계가 있으면 +2초)
   phase: boolean; // 지역 보스의 HP 단계 퀴즈 (맞히면 추가 피해, 처치는 아님)
+  hush: number; // 듣기 문제: 글자가 나타날 때까지 남은 시간(초). 그동안 퀴즈 시간은 줄지 않음
   armedAt: number; // 이 시각(ms) 전에는 답 입력 무시
   locked: boolean; // 답을 고른 뒤 결과 연출 중
   question: Question;
@@ -245,7 +246,7 @@ export class Game {
       if (rig) this.player.attachRig(rig);
     });
     if (this.seen('village')) this.loadVillage();
-    this.bubble = new QuizBubble((side) => this.answer(side));
+    this.bubble = new QuizBubble((side) => this.answer(side), () => this.replayQuiz());
     setSoundEnabled(this.save.sound);
     setVoiceEnabled(this.save.sound);
     setMusicEnabled(this.save.sound && this.save.music);
@@ -1951,6 +1952,7 @@ export class Game {
       phase,
       limit,
       timeLeft: limit,
+      hush: 0,
       armedAt: this.nowMs + CONFIG.quiz.inputGuard * 1000,
       locked: false,
       question: this.newQuestion(g, phase),
@@ -1963,7 +1965,8 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
-    const q = this.pickQuestion(g, phase);
+    const picked = this.pickQuestion(g, phase);
+    const q = canSpeak() ? toHearing(picked, isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong), this.rng) : picked;
     const keep = CONFIG.quiz.recentSkip;
     this.recentWords = keep ? [...this.recentWords, q.word.vi].slice(-keep) : [];
     return q;
@@ -1995,6 +1998,14 @@ export class Game {
     const revive = isDue(this.save.review, this.quiz.question.word.vi, dayKey(new Date()));
     this.bubble.setHead(this.quiz.phase ? 'phase' : revive ? 'revive' : null);
     this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
+    const hear = this.quiz.question.kind === 'hear';
+    this.quiz.hush = hear ? CONFIG.quiz.hearReveal : 0;
+    if (hear) speak(this.quiz.question.word.vi);
+  }
+
+  /** 듣기 문제의 글자를 누르면 다시 들려준다 */
+  private replayQuiz(): void {
+    if (this.quiz && !this.quiz.locked && this.quiz.question.kind === 'hear') speak(this.quiz.question.word.vi);
   }
 
   private nextQuestion(): void {
@@ -2326,7 +2337,10 @@ export class Game {
     this.goblins = this.goblins.filter((g) => !g.gone);
 
     if (this.quiz && !this.quiz.locked && this.running) {
-      this.quiz.timeLeft -= dt;
+      if (this.quiz.hush > 0) {
+        this.quiz.hush -= dt;
+        if (this.quiz.hush <= 0) this.bubble.reveal();
+      } else this.quiz.timeLeft -= dt;
       if (this.quiz.timeLeft <= 0) this.resolve(null);
     }
 

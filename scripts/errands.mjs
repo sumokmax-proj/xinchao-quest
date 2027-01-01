@@ -1,0 +1,139 @@
+/**
+ * 심부름 점검: village.json의 심부름을 하나도 빠짐없이, 부탁받기 → (전하기 / 찾아 오기 / 길 듣고 찾기) → 보상까지 직접 해 본다.
+ * 중간에 일부러 한 번씩 틀려서 손해가 없는지도 보고, 가장 작은 폰(320×568)에서 대화 글이 넘치지 않는지 잰다.
+ *   npm run errands            전부 (1분 안쪽)
+ *   npm run errands -- candy   하나만. 스크린샷은 playtest-output/errand-*.png
+ */
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+import { DIRS } from './bot.mjs';
+
+const json = (f) => JSON.parse(readFileSync(new URL('../src/data/' + f, import.meta.url), 'utf8'));
+const STAGES = json('stages.json');
+const only = process.argv.slice(2);
+const todo = json('village.json').errands.filter((e) => !only.length || only.includes(e.id));
+mkdirSync('playtest-output', { recursive: true });
+
+const server = await createServer({ logLevel: 'error', server: { port: 5197, hmr: false } });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch();
+const problems = [];
+
+async function run(page, e) {
+  const t0 = Date.now();
+  const snap = () => page.evaluate(() => window.__game.debugSnapshot());
+  const need = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  /** 그 칸의 빈 옆 칸으로 옮겨 놓고, 그쪽으로 한 걸음 (먼 길이 이어져 있는지는 단위 테스트가 본다) */
+  const stepTo = async (to) => {
+    const s = await snap();
+    const taken = (c, r) => s.npcs.some((n) => n.c === c && n.r === r) || (s.phrase?.pieces ?? []).some((x) => x.c === c && x.r === r) || s.run.pickups.some((x) => x.c === c && x.r === r);
+    const d = DIRS.find((k) => s.map[to.r - k.dr]?.[to.c - k.dc] === '.' && !taken(to.c - k.dc, to.r - k.dr));
+    need(d, `${to.c},${to.r} 옆에 설 곳이 없음`);
+    await page.evaluate(([c, r]) => window.__game.debugWarp(c, r), [to.c - d.dc, to.r - d.dr]);
+    await page.waitForFunction(() => window.__game.debugSnapshot().player.ready);
+    await page.keyboard.press(d.key);
+    await page.waitForTimeout(250);
+  };
+  const fits = async (what) => {
+    const bad = await page.evaluate(() => {
+      const box = document.getElementById('talk').getBoundingClientRect();
+      const cut = [...document.querySelectorAll('#talk button')].filter((b) => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).length;
+      return box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight || cut > 0;
+    });
+    if (bad) problems.push(`${e.id}: ${what} 대화 글이 넘침`);
+  };
+  /** 그 사람에게 말을 건다. answer: true 맞히기, false 틀리기, null 듣기만 */
+  const talk = async (id, answer, what) => {
+    if ((await snap()).dialog.open) await page.evaluate(() => window.__game.dialog.reset());
+    const npc = (await snap()).npcs.find((n) => n.id === id);
+    need(npc, `${id}이(가) 마을에 없음`);
+    await stepTo(npc);
+    await fits(what);
+    const s = await snap();
+    if (answer === null) return;
+    need(s.dialog.asking && s.dialog.answer !== null, `${what}: 묻지 않음`);
+    await page.keyboard.press((s.dialog.answer === 0) === answer ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForTimeout(850);
+    await fits(what + ' 답 뒤');
+  };
+  const stepIs = async (n, what) => need((await snap()).errand?.step === n, `${what} 뒤 단계가 ${n}이 아님 (${(await snap()).errand?.step})`);
+  try {
+    await page.evaluate(
+      async ({ id, stages }) => {
+        const g = window.__game;
+        const words = (await import(location.pathname + 'src/data/words.json?import')).default;
+        g.debugStart(stages.length - 1, { answeredQuiz: true, sound: false, music: false, seen: ['village', 'bonus'], villageBuilt: 99, stages: Object.fromEntries(stages.map((s) => [s, { clears: 1, best: 9, stars: 1 }])), dex: Object.fromEntries(words.map((w) => [w.vi, { right: 3, wrong: 0, first: 1 }])) });
+        const d = new Date();
+        g.save.errand = { day: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'), id, step: 0 };
+        g.enterVillage();
+      },
+      { id: e.id, stages: STAGES.map((s) => s.id) },
+    );
+    await page.waitForTimeout(300);
+    await talk(e.from, null, '부탁');
+    await stepIs(1, '부탁');
+    await page.screenshot({ path: `playtest-output/errand-${e.id}.png` });
+    if (e.tell) {
+      await talk(e.to, false, '전하기(틀림)');
+      await stepIs(1, '틀리게 전한');
+      await talk(e.to, true, '전하기');
+    } else {
+      if (e.find) {
+        // 그 스테이지로 가서, 구역을 비운 셈 치고 물건이 떨어질 때까지 (싸움은 playtest가 본다)
+        await page.evaluate((i) => window.__game.play(i), STAGES.findIndex((s) => s.id === e.find.stage));
+        for (let i = 0; i < 60 && !(await snap()).phrase; i++) {
+          const bonus = (await snap()).run.pickups[0]; // 보너스를 먼저 골라야 물건이 떨어진다
+          if (bonus) await stepTo(bonus);
+          await page.evaluate(() => {
+            const g = window.__game;
+            g.goblins.forEach((x) => x.dispose());
+            g.goblins = [];
+          });
+          await page.waitForTimeout(150);
+        }
+      }
+      const spots = (await snap()).phrase?.pieces;
+      need(spots?.length >= 2, '찾을 곳이 나오지 않음');
+      await stepTo(spots[1]);
+      await stepIs(1, '엉뚱한 곳을 밟은').catch(async (x) => {
+        if (!e.find) throw x; // 들판에서는 errand가 null로 보인다
+      });
+      need((await snap()).phrase?.got === 0, '엉뚱한 곳이 맞은 것으로 됨');
+      await stepTo(spots[0]);
+      await page.waitForFunction(() => window.__game.save.errand.step === 2);
+      if (e.find) await page.evaluate(() => window.__game.enterVillage());
+    }
+    await stepIs(2, '다 한');
+    await talk(e.from, false, '돌아오기(틀림)');
+    await stepIs(2, '틀리게 답한');
+    const gold = (await snap()).profile.gold;
+    await talk(e.from, true, '돌아오기');
+    await stepIs(3, '돌아온');
+    need((await snap()).profile.gold > gold, '보상 골드가 없음');
+    console.log(`  ${e.id}: 끝까지 됨 (${Math.round((Date.now() - t0) / 1000)}초)`);
+  } catch (x) {
+    problems.push(`${e.id}: ${x.message.split('\n')[0]}`);
+    console.log('  ' + problems.at(-1));
+    await page.screenshot({ path: `playtest-output/errand-${e.id}-fail.png` }).catch(() => {});
+  }
+}
+
+const queue = [...todo];
+await Promise.all(
+  [0, 1, 2].map(async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', (x) => problems.push(`오류 ${x.message}`));
+    await page.goto(url);
+    await page.waitForFunction(() => window.__game);
+    while (queue.length) await run(page, queue.shift()); // 저장은 심부름마다 처음부터 다시 정한다
+  }),
+);
+await browser.close();
+await server.close();
+console.log(problems.length ? problems.map((p) => '- ' + p).join('\n') : `심부름 ${todo.length}개 모두 문제 없음`);
+process.exit(problems.length ? 1 : 0);

@@ -39,8 +39,8 @@ W = {
   (0, None, "개구리 합창", "frog frog frog monkey monkey"),
   (1, 8, "물꼬를 지키는 개구리", "frog frog monkey"),
   (1, 2, "들개의 매복", "dog dog"),
-  (2, 8, "논을 가로지르는 오우거", "ogre frog frog dog"),
-  (2, None, "대장 고블린 둘", "frog frog dog monkey boss boss")],
+  (2, 8, "논두렁의 대장", "boss frog frog dog monkey"),
+  (2, None, "논을 가로지르는 오우거", "ogre boss frog frog dog")],
  "fort": [
   (0, None, "요새 경비", "goblin goblin goblin dog dog frog"),
   (0, None, "해골 부대", "skelWarrior skelWarrior skelArcher frog"),
@@ -60,15 +60,15 @@ W["cave"] = [
   (0, None, "어둠 속의 해골", "skelWarrior bat bat skelArcher"),
   (1, 6, "나루터의 박쥐", "bat bat"),
   (2, 8, "해골 부대", "skelWarrior skelWarrior skelArcher bat"),
-  (2, None, "동굴의 트롤", "troll troll bat bat"),
-  (2, None, "대장들", "boss boss bat skelArcher")]
+  (2, None, "동굴의 대장", "boss bat bat skelArcher"),
+  (2, None, "종유석 아래 트롤 둘", "troll troll boss bat")]
 W["bay"] = [
   (0, None, "집게 게", "crab crab monkey"),
   (0, None, "게 떼", "crab crab crab frog"),
   (1, 8, "모래톱의 게", "crab frog"),
   (1, 3, "섬의 매복", "crab bat"),
-  (2, 7, "섬의 오우거", "ogre crab crab frog"),
-  (2, None, "대장 고블린 둘과 게", "crab crab boss boss")]
+  (2, 7, "섬의 대장", "boss crab crab frog"),
+  (2, None, "섬의 오우거와 게", "ogre boss crab crab")]
 W["nest"] = [
   (0, None, "성문의 해골 경비", "skelWarrior skelWarrior skelArcher bat"),
   (0, None, "용을 섬기는 짐승들", "goat goat alphaWolf wolf"),

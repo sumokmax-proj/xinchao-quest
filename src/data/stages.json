@@ -350,25 +350,25 @@
         "at": 15
       },
       {
-        "label": "논을 가로지르는 오우거",
+        "label": "논두렁의 대장",
         "enemies": [
-          "ogre",
+          "boss",
           "frog",
           "frog",
-          "dog"
+          "dog",
+          "monkey"
         ],
         "zone": 2,
         "at": 9
       },
       {
-        "label": "대장 고블린 둘",
+        "label": "논을 가로지르는 오우거",
         "enemies": [
-          "frog",
-          "frog",
-          "dog",
-          "monkey",
+          "ogre",
           "boss",
-          "boss"
+          "frog",
+          "frog",
+          "dog"
         ],
         "zone": 2
       }
@@ -566,22 +566,22 @@
         "at": 9
       },
       {
-        "label": "동굴의 트롤",
+        "label": "동굴의 대장",
         "enemies": [
-          "troll",
-          "troll",
+          "boss",
           "bat",
-          "bat"
+          "bat",
+          "skelArcher"
         ],
         "zone": 2
       },
       {
-        "label": "대장들",
+        "label": "종유석 아래 트롤 둘",
         "enemies": [
+          "troll",
+          "troll",
           "boss",
-          "boss",
-          "bat",
-          "skelArcher"
+          "bat"
         ],
         "zone": 2
       }
@@ -637,9 +637,9 @@
         "at": 16
       },
       {
-        "label": "섬의 오우거",
+        "label": "섬의 대장",
         "enemies": [
-          "ogre",
+          "boss",
           "crab",
           "crab",
           "frog"
@@ -648,12 +648,12 @@
         "at": 8
       },
       {
-        "label": "대장 고블린 둘과 게",
+        "label": "섬의 오우거와 게",
         "enemies": [
-          "crab",
-          "crab",
+          "ogre",
           "boss",
-          "boss"
+          "crab",
+          "crab"
         ],
         "zone": 2
       }

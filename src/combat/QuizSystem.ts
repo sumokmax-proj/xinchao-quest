@@ -77,6 +77,13 @@ export function makeToneQuestion(learned: readonly Word[], note: WrongNote, rng:
   return makeQuestion(learned, {}, rng, 0, 1, word);
 }
 
+/** 성조 문제의 두 보기를 뜻과 함께 [정답, 다른 말]. 성조 문제가 아니면 null (틀린 뒤 나란히 보여 주기) */
+export function tonePair(q: Question, words: readonly Word[]): [Word, Word] | null {
+  if (q.kind !== 'tone') return null;
+  const other = words.find((w) => w.vi !== q.answer && q.options.includes(w.vi));
+  return other ? [q.word, other] : null;
+}
+
 /** 최근에 나온 단어를 뺀 목록. 다 빠지면 원래대로 */
 export function rested<W extends { vi: string }>(words: readonly W[], recent: readonly string[]): readonly W[] {
   const left = recent.length ? words.filter((w) => !recent.includes(w.vi)) : words;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import words from '../src/data/words.json';
 import stagesJson from '../src/data/stages.json';
 import { stageWords, type StageData } from '../src/core/Stages';
-import { isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, toneBase, toneSiblings, updateWrongNote, type Word } from '../src/combat/QuizSystem';
+import { isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, tonePair, toneBase, toneSiblings, updateWrongNote, type Word } from '../src/combat/QuizSystem';
 import { seq } from './helpers';
 
 const W: Word[] = [
@@ -69,6 +69,18 @@ describe('문제 만들기', () => {
       expect(q.options).toContain(q.answer);
       expect(q.options[0]).not.toBe(q.options[1]);
     }
+  });
+  it('성조 문제의 두 보기를 뜻과 함께 돌려주고, 다른 문제는 null', () => {
+    const om = (words as Word[]).find((w) => w.vi === 'ốm')!;
+    const day = (words as Word[]).filter((w) => w.topic === '일상');
+    const q = makeQuestion(day, {}, seq(0), 0, 1, om);
+    expect(q.kind).toBe('tone');
+    expect(tonePair(q, words as Word[])!.map((w) => w.ko)).toEqual(['아프다', '껴안다']);
+    expect(tonePair({ ...q, kind: 'normal' }, words as Word[])).toBeNull();
+  });
+  it('2스테이지까지의 말만으로도 성조 짝이 네 쌍 이상', () => {
+    const early = (words as Word[]).filter((w) => ['인사', '자기소개', '가족', '일상'].includes(w.topic!));
+    expect(early.filter((w) => toneSiblings(early, w).length > 0).length).toBeGreaterThanOrEqual(8);
   });
   it('words.json: 모든 단어에 vi, ko가 있고 베트남어가 겹치지 않음', () => {
     expect(words.length).toBeGreaterThanOrEqual(2);

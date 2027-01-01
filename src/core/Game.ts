@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2030,6 +2030,7 @@ export class Game {
         this.chestTries.set(key, (this.chestTries.get(key) ?? 0) + 1);
         sfx.bad();
         this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : q.word.ko });
+        this.comparePair(q);
         this.timers.after(CONFIG.quiz.recoverDelay, () => this.endQuiz());
       }
       return;
@@ -2088,12 +2089,19 @@ export class Game {
       sfx.bad();
       const shown = q.viToKo ? q.word.vi : q.word.ko;
       this.quizResult({ ...base, kind: 'wrong', shown });
+      this.comparePair(q);
       this.timers.after(CONFIG.quiz.recoverDelay, () => {
         g.recover(outcome.hp, outcome.remaining);
         floatText(this.cam.camera, g.x, 1.4, g.z, '+' + outcome.hp, 'heal');
         this.endQuiz();
       });
     }
+  }
+
+  /** 성조 문제를 틀리면: 헷갈린 두 말을 뜻과 함께 나란히 (퀴즈가 끝난 뒤 알림으로) */
+  private comparePair(q: Question): void {
+    const pair = tonePair(q, WORDS);
+    if (pair) this.pendingToasts.push([pair.map((w) => `<b lang="vi">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
   }
 
   private openChest(at: Cell): void {

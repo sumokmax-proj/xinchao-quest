@@ -148,7 +148,7 @@ async function playInPage(o) {
   window.__simT = t;
   const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
   const again = asked.filter((w, i) => asked.slice(Math.max(0, i - 3), i).includes(w)).length / (asked.length || 1);
-  return { again, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+  return { again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
 }
 
 const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
@@ -204,15 +204,15 @@ try {
     }),
   );
   console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
-  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 | 재료 | 잇달아 겹침 |');
-  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 | 재료 | 잇달아 겹침 | 서로 다른 말 |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const i of list) {
     const { rows, errors } = out.get(i);
     const won = rows.filter((r) => r.result === 'win');
     const avg = (f, l = rows) => (l.length ? l.reduce((a, r) => a + f(r), 0) / l.length : 0);
     const pc = (x) => Math.round(x * 100) + '%';
     const late = rows.filter((r) => r.result === 'timeout');
-    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} | ${avg((r) => r.correct).toFixed(1)}/${avg((r) => r.quiz).toFixed(1)} | ${avg((r) => r.mats, won).toFixed(0)} | ${pc(avg((r) => r.again))} |`);
+    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} | ${avg((r) => r.correct).toFixed(1)}/${avg((r) => r.quiz).toFixed(1)} | ${avg((r) => r.mats, won).toFixed(0)} | ${pc(avg((r) => r.again))} | ${avg((r) => r.uniq).toFixed(1)} |`);
     const hits = {};
     rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
     const waves = {};

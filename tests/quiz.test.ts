@@ -1,3 +1,4 @@
+import { CONFIG } from '../src/config';
 import { describe, expect, it } from 'vitest';
 import words from '../src/data/words.json';
 import stagesJson from '../src/data/stages.json';
@@ -195,5 +196,28 @@ describe('4~6스테이지의 성조 문제', () => {
   it('짝이 없으면 null', () => expect(makeToneQuestion([{ vi: 'hai', ko: '둘' }, { vi: 'mẹ', ko: '엄마' }], {}, Math.random)).toBeNull());
   it('4~6에는 짧은 표현이 섞여 있다 (7스테이지 회화로 가는 다리)', () => {
     for (const i of [3, 4]) expect(stageWords(words as Word[], S, i).main.filter((w) => w.pair).length, S[i].id).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('방금 나온 단어는 쉬기', () => {
+  const S = stagesJson as StageData[];
+  it('모든 스테이지: 최근 단어가 다시 정답으로 나오지 않는다 (오답노트에 단어가 있어도)', () => {
+    S.forEach((st, i) => {
+      const { main } = stageWords(words as Word[], S, i);
+      let recent: string[] = [];
+      for (let n = 0; n < 300; n++) {
+        const q = makeQuestion(main, { [main[0].vi]: 1 }, Math.random, 0.4, 0.4, undefined, !!st.phrases, recent);
+        expect(recent, st.id).not.toContain(q.word.vi);
+        recent = [...recent, q.word.vi].slice(-CONFIG.quiz.recentSkip);
+      }
+    });
+  });
+  it('쉬는 단어를 빼고 남는 것이 없으면 그냥 낸다 (멈추지 않게)', () => {
+    const two = [{ vi: 'hai', ko: '둘' }, { vi: 'mẹ', ko: '엄마' }];
+    expect(['hai', 'mẹ']).toContain(makeQuestion(two, {}, Math.random, 0, 0, undefined, false, ['hai', 'mẹ']).word.vi);
+  });
+  it('강제로 내는 단어(유령·부활)는 최근이어도 낸다', () => {
+    const w = words[0] as Word;
+    expect(makeQuestion(words as Word[], {}, Math.random, 0, 0, w, false, [w.vi]).word).toBe(w);
   });
 });

@@ -61,18 +61,26 @@ export function toneSiblings(words: readonly Word[], word: Word): Word[] {
  * (스테이지 주제 안에는 짝이 거의 없다: tôi는 자기소개, tối는 시간). 짝이 하나도 없으면 null.
  * 오답노트에 있는 단어에 짝이 있으면 그것부터
  */
-export function makeToneQuestion(learned: readonly Word[], note: WrongNote, rng: Rng): Question | null {
-  const all = learned.filter((w) => toneSiblings(learned, w).length > 0);
-  if (!all.length) return null;
+export function makeToneQuestion(learned: readonly Word[], note: WrongNote, rng: Rng, recent: readonly string[] = []): Question | null {
+  const paired = learned.filter((w) => toneSiblings(learned, w).length > 0);
+  if (!paired.length) return null;
+  const all = rested(paired, recent);
   const weak = all.filter((w) => w.vi in note);
   const word = pick(rng, weak.length && rng() < CONFIG.quiz.reviewChance ? weak : all);
   return makeQuestion(learned, {}, rng, 0, 1, word);
+}
+
+/** 최근에 나온 단어를 뺀 목록. 다 빠지면 원래대로 */
+export function rested<W extends { vi: string }>(words: readonly W[], recent: readonly string[]): readonly W[] {
+  const left = recent.length ? words.filter((w) => !recent.includes(w.vi)) : words;
+  return left.length ? left : words;
 }
 
 /**
  * 2지선다 문제 만들기. 40% 확률로 오답노트 단어를 먼저 낸다.
  * 고른 단어에 성조만 다른 짝이 있으면 toneChance 확률로 성조 구별 문제를 낸다.
  * force: 이 단어를 낸다 (부활한 복습 단어). 오답 보기는 words에서 고른다.
+ * recent: 최근에 나온 단어. 이번에는 고르지 않는다 (오답노트 단어도. 오답 보기로는 나올 수 있음)
  * related: 오답 보기를 정답과 관련 있는 것으로 (회화는 짝 문장, 단어는 같은 주제). 뒤 스테이지의 난이도 (stage-design.md 5절)
  */
 export function makeQuestion(
@@ -83,15 +91,16 @@ export function makeQuestion(
   toneChance: number = CONFIG.quiz.toneChance,
   force?: Word,
   related = false,
+  recent: readonly string[] = [],
 ): Question {
   if (words.length < 2) throw new Error('퀴즈에는 단어가 2개 이상 필요');
-  const wrongKeys = Object.keys(note);
+  const wrongKeys = Object.keys(note).filter((vi) => !recent.includes(vi));
   let word: Word | undefined = force;
   if (!word && wrongKeys.length && rng() < reviewChance) {
     const key = pick(rng, wrongKeys);
     word = words.find((w) => w.vi === key);
   }
-  if (!word) word = pick(rng, words);
+  if (!word) word = pick(rng, rested(words, recent));
   const siblings = toneSiblings(words, word);
   if (siblings.length && rng() < toneChance) {
     const sib = pick(rng, siblings);

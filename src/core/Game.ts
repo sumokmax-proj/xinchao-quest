@@ -286,6 +286,8 @@ export class Game {
   private ghostQueue: Word[] = [];
   private ghostOf = new Map<Goblin, Word>();
   private maxStreak = 0;
+  /** 최근에 나온 퀴즈 단어 (잇달아 같은 단어가 나오지 않게) */
+  private recentWords: string[] = [];
   /** 거듭 져서 받는 도움 (받는 피해 감소 비율) */
   private mercy = 0;
 
@@ -1625,6 +1627,13 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
+    const q = this.pickQuestion(g, phase);
+    const keep = CONFIG.quiz.recentSkip;
+    this.recentWords = keep ? [...this.recentWords, q.word.vi].slice(-keep) : [];
+    return q;
+  }
+
+  private pickQuestion(g: Goblin | null, phase: boolean): Question {
     const st = this.stage;
     let pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
     // 복습 스테이지(용): 지금까지 틀린 단어를 모두 섞는다
@@ -1632,17 +1641,17 @@ export class Game {
     const ghost = g && this.ghostOf.get(g);
     if (ghost) return makeQuestion(pool, this.save.wrong, this.rng, 0, CONFIG.quiz.toneChance, ghost, true);
     const hard = !phase && g !== null && g.stats.phases.length > 0 && g.need === 1;
-    if (hard) return makeQuestion(st.phrases ? pool : WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1, undefined, true);
+    if (hard) return makeQuestion(st.phrases ? pool : WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1, undefined, true, this.recentWords);
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
-    const due = dueWords(this.save.review, dayKey(new Date()));
+    const due = dueWords(this.save.review, dayKey(new Date())).filter((vi) => !this.recentWords.includes(vi));
     const force = due.length && this.rng() < CONFIG.review.dueChance ? WORDS.find((w) => w.vi === pick(this.rng, due)) : undefined;
     if (!force && st.tone && this.rng() < st.tone) {
-      const q = makeToneQuestion([...this.pools.main, ...this.pools.older], this.save.wrong, this.rng);
+      const q = makeToneQuestion([...this.pools.main, ...this.pools.older], this.save.wrong, this.rng, this.recentWords);
       if (q) return q;
     }
     // 복습 두루마리 > 스테이지의 복습 비율(용의 둥지) > 기본
     const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : (this.stage.review ?? CONFIG.quiz.reviewChance);
-    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, st.hard ? CONFIG.replay.hardTone : CONFIG.quiz.toneChance, force, st.related || st.phrases);
+    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, st.hard ? CONFIG.replay.hardTone : CONFIG.quiz.toneChance, force, st.related || st.phrases, this.recentWords);
   }
 
   private showQuestion(): void {

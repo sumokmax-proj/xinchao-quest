@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type EnemyKind } from '../src/config';
-import { huntBudget, huntGrow, huntLeg, huntMaterial, huntStage, huntMap, huntWave, openCell } from '../src/core/Endless';
+import { huntBudget, huntGrow, huntLeg, huntMaterial, huntOrder, huntStage, huntWave, openCell } from '../src/core/Endless';
 import { sanitizeProfile } from '../src/core/Progress';
 import type { Material } from '../src/core/Forge';
 import { THEMES } from '../src/render/themes';
@@ -11,6 +11,8 @@ import { MAPS } from '../src/world/maps';
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const c = CONFIG.hunt;
 const score = (l: readonly EnemyKind[]) => l.reduce((a, k) => a + (c.cost[k] ?? 0), 0);
+
+const plain = c.legs.map((_, i) => i);
 
 describe('끝없는 사냥터', () => {
   it('맵·배경·몬스터 이름이 모두 실제로 있고, 나오는 몬스터마다 점수가 있음', () => {
@@ -49,18 +51,45 @@ describe('끝없는 사냥터', () => {
   it('어느 웨이브든 몬스터가 1마리 이상, 정한 수 이하이고 점수를 넘지 않음', () => {
     for (let seed = 1; seed <= 20; seed++)
       for (let i = 0; i < c.maxWaves; i++) {
-        const w = huntWave(i, seeded(seed));
+        const w = huntWave(i, seeded(seed), huntOrder(seeded(seed)));
         expect(w.enemies.length).toBeGreaterThan(0);
         expect(w.enemies.length).toBeLessThanOrEqual(c.maxEnemies);
         if (i % c.every !== c.every - 1) expect(score(w.enemies)).toBeLessThanOrEqual(huntBudget(i) + 1e-9);
       }
   });
   it('정한 웨이브마다 대장이 나오고 다음 웨이브에서 배경이 바뀜', () => {
-    expect(huntWave(c.every - 1, seeded(1)).enemies.at(-1)).toBe(c.legs[0].boss);
-    expect(huntMap(c.every - 1)).toBe(c.legs[0].map);
-    expect(huntMap(c.every)).toBe(c.legs[1].map);
-    expect(huntMap(c.every * c.legs.length)).toBe(c.legs[0].map); // 한 바퀴 돌면 처음부터
+    const map = (i: number) => huntWave(i, seeded(1), plain).map;
+    expect(huntWave(c.every - 1, seeded(1), plain).enemies.at(-1)).toBe(c.legs[0].boss);
+    expect(map(c.every - 1)).toBe(c.legs[0].map);
+    expect(map(c.every)).toBe(c.legs[1].map);
+    expect(map(c.every * c.legs.length)).toBe(c.legs[0].map); // 한 바퀴 돌면 처음부터
     expect(huntLeg(0)).toBe(0);
+  });
+  it('마당 순서는 판마다 섞이고, 빠지는 곳이 없고, 용의 둥지는 늘 마지막', () => {
+    const first = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const o = huntOrder(seeded(seed * 7919));
+      expect([...o].sort((a, b) => a - b)).toEqual(plain);
+      expect(o.at(-1)).toBe(c.legs.length - 1);
+      first.add(o[0]);
+      const st = huntStage(seeded(seed * 7919));
+      expect(st.map).toBe(st.waves[0].map);
+    }
+    expect(first.size).toBe(c.legs.length - 1);
+  });
+  it('대장 바로 앞 웨이브는 한 종류만 몰려오는 떼이거나 정예가 하나 섞인다', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++)
+      huntStage(seeded(seed * 104729)).waves.forEach((w, i) => {
+        if (i % c.every !== c.every - 2) return expect(w.elite).toBeUndefined();
+        seen.add(w.elite ? '정예' : '떼');
+        if (!w.elite) {
+          expect(new Set(w.enemies).size).toBe(1);
+          expect(w.enemies.length).toBeGreaterThanOrEqual(3);
+        }
+        expect(CONFIG.enemies[w.enemies[0]].quizCount).toBe(1); // 정예는 문제 하나짜리 몬스터만
+      });
+    expect(seen.size).toBe(2);
   });
   it('웨이브가 지날수록 세지고, 시작은 늘 같음', () => {
     expect(huntGrow(0)).toEqual({ hp: 1, damage: 1 });

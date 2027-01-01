@@ -5,4 +5,8 @@ import type { FlowWave } from './StageFlow';
 export interface WaveData extends FlowWave {
   label: string;
   enemies: EnemyKind[];
+  /** 사냥터: 이 웨이브의 마당 맵 */
+  map?: string;
+  /** 첫 몬스터가 정예로 나온다 (단단하고 보상이 큼) */
+  elite?: boolean;
 }

@@ -70,6 +70,7 @@ export const CONFIG = {
     budget: 3, // 첫 웨이브의 강함 점수 (아래 cost의 합)
     budgetPerWave: 0.25,
     maxEnemies: 5,
+    eliteCost: 1, // 정예가 나오는 웨이브도 이만큼 덜
     bossCost: 2, // 대장이 나오는 웨이브는 부하를 이만큼 덜
     review: 0.6, // 오답노트 단어가 나올 확률
     tone: 0.15,

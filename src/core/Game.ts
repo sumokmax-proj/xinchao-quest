@@ -38,7 +38,7 @@ import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, 
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
-import { huntGrow, huntMaterial, huntStage, huntMap, openCell } from './Endless';
+import { huntGrow, huntMaterial, huntStage, openCell } from './Endless';
 import { errandFind, errandOf, pathEnd, errandTarget, type Errand } from './Errand';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
@@ -1340,7 +1340,7 @@ export class Game {
 
   private spawnWave(index: number, silent: boolean): void {
     const w = this.runWaves[index];
-    let elite = !!this.stage.hard;
+    let elite = !!this.stage.hard || !!w.elite;
     w.enemies.forEach((k) => {
       const plain = CONFIG.enemies[k].quizCount === 1;
       const ghost = plain && index > 0 && !this.goblins.some((g) => g.alive && g.look === 'ghost') ? this.ghostQueue.shift() : undefined;
@@ -1353,7 +1353,7 @@ export class Game {
     const goldenDay = this.stage.twist === 'golden' && index < this.stage.waves.length - 1 && this.golden !== 'out';
     if (goldenDay) this.golden = 'planned';
     if (goldenDay || index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
-    if (this.huntData) this.changeMap(huntMap(index));
+    if (w.map) this.changeMap(w.map);
     Hud.setWave(index, this.huntData ? 0 : this.stage.waves.length);
     if (!silent) banner('웨이브 ' + (index + 1), w.label);
   }

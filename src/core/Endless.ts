@@ -2,7 +2,7 @@ import { CONFIG, type EnemyKind } from '../config';
 import { WALK_TILES } from '../world/devices';
 import type { Cell } from '../world/Grid';
 import type { Material } from './Forge';
-import { pick, type Rng } from './random';
+import { pick, shuffle, type Rng } from './random';
 import type { StageData } from './Stages';
 import type { WaveData } from './Waves';
 
@@ -21,15 +21,34 @@ export const huntGrow = (index: number, c: Cfg = CONFIG.hunt): { hp: number; dam
 
 /** 배경이 바뀌는 묶음 번호 (0부터). every 웨이브마다 하나 */
 export const huntLeg = (index: number, c: Cfg = CONFIG.hunt): number => Math.floor(index / c.every);
-export const huntMap = (index: number, c: Cfg = CONFIG.hunt): string => c.legs[huntLeg(index, c) % c.legs.length].map;
 
-/** 웨이브 하나의 몬스터: 그 배경의 몬스터로 점수만큼. 묶음의 마지막 웨이브는 대장이 함께 */
-export function huntWave(index: number, rng: Rng, c: Cfg = CONFIG.hunt): WaveData {
-  const leg = c.legs[huntLeg(index, c) % c.legs.length];
+/** 이번 판에 마당이 나오는 순서: 판마다 섞고, 용의 둥지(마지막)만 늘 끝에 */
+export function huntOrder(rng: Rng, c: Cfg = CONFIG.hunt): number[] {
+  const ids = c.legs.map((_, i) => i);
+  return [...shuffle(rng, ids.slice(0, -1)), ids.length - 1];
+}
+
+/**
+ * 웨이브 하나의 몬스터: 그 배경의 몬스터로 점수만큼. 묶음의 마지막 웨이브는 대장이 함께.
+ * 대장 바로 앞 웨이브는 특별하다: 한 종류만 몰려오는 '떼'이거나, 첫 몬스터가 '정예'.
+ */
+export function huntWave(index: number, rng: Rng, order: readonly number[], c: Cfg = CONFIG.hunt): WaveData {
+  const leg = c.legs[order[huntLeg(index, c) % order.length]];
+  const map = leg.map;
   const last = index % c.every === c.every - 1;
+  const kinds = leg.enemies as readonly EnemyKind[];
+  const low = Math.min(...kinds.map((k) => c.cost[k]!));
+  const many = Math.min(c.maxEnemies, Math.floor(huntBudget(index, c) / low + 1e-9));
+  // 세 마리가 안 되면 떼가 아니다 → 정예
+  const special = index % c.every === c.every - 2 ? (many >= 3 && rng() < 0.5 ? 'pack' : 'elite') : null;
+  if (special === 'pack') {
+    const k = pick(rng, kinds.filter((x) => c.cost[x] === low));
+    return { label: `${CONFIG.enemies[k].name} 떼!`, enemies: Array.from({ length: many }, () => k), map };
+  }
   const enemies: EnemyKind[] = [];
   let left = huntBudget(index, c);
   if (last) left = Math.max(0, left - c.bossCost);
+  if (special) left -= c.eliteCost;
   const room = last ? c.maxEnemies - 2 : c.maxEnemies;
   while (enemies.length < room) {
     const fits = (leg.enemies as readonly EnemyKind[]).filter((k) => c.cost[k]! <= left + 1e-9);
@@ -40,12 +59,13 @@ export function huntWave(index: number, rng: Rng, c: Cfg = CONFIG.hunt): WaveDat
   }
   if (last) enemies.push(leg.boss as EnemyKind);
   if (!enemies.length) enemies.push(leg.enemies[0] as EnemyKind);
-  return { label: last ? `${leg.name}의 대장` : leg.name, enemies };
+  return { label: last ? `${leg.name}의 대장` : special ? '정예 등장!' : leg.name, enemies, map, ...(special ? { elite: true } : {}) };
 }
 
 /** 사냥터를 스테이지 데이터 모양으로 (나머지 게임 규칙은 스테이지와 똑같이 돈다) */
 export function huntStage(rng: Rng, c: Cfg = CONFIG.hunt): StageData {
-  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.legs[0].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, c)) };
+  const order = huntOrder(rng, c);
+  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.legs[order[0]].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, order, c)) };
 }
 
 /** 그 칸이 걸을 수 없는 칸이면 바닥으로 바꾼 새 줄들 (마당을 바꿔 끼울 때 플레이어가 갇히지 않게) */

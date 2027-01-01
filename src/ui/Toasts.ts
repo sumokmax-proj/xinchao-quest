@@ -21,6 +21,6 @@ export function banner(title: string, sub?: string): void {
     s.textContent = sub;
     b.appendChild(s);
   }
-  el('bannerHost').appendChild(b);
+  el('bannerHost').replaceChildren(b); // 앞 글이 남아 있으면 지운다 (겹쳐서 못 읽음)
   setTimeout(() => b.remove(), 1700);
 }

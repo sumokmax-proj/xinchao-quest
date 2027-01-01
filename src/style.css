@@ -65,11 +65,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tool{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:11px}
 .hint{position:absolute;z-index:5;left:50%;bottom:calc(214px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);white-space:nowrap;transition:opacity .4s}
 /* 다음 구역으로: 위쪽을 가리키며 통통 튀는 화살표 */
-.goarrow{position:absolute;z-index:5;left:50%;top:calc(128px + env(safe-area-inset-top));margin-left:-22px;width:44px;height:40px;background:var(--gold);clip-path:polygon(50% 0,100% 55%,70% 55%,70% 100%,30% 100%,30% 55%,0 55%);pointer-events:none;animation:go .8s ease-in-out infinite}
+.goarrow{position:absolute;z-index:5;left:50%;top:calc(var(--under,118px) + 10px);margin-left:-22px;width:44px;height:40px;background:var(--gold);clip-path:polygon(50% 0,100% 55%,70% 55%,70% 100%,30% 100%,30% 55%,0 55%);pointer-events:none;animation:go .8s ease-in-out infinite}
 @keyframes go{0%,100%{transform:translateY(6px)}50%{transform:translateY(-6px)}}
 .banner{position:absolute;z-index:6;left:0;right:0;top:34%;text-align:center;font-family:var(--font-display);font-size:34px;color:var(--gold);-webkit-text-stroke:5px #2a1a00;paint-order:stroke fill;text-shadow:0 3px 0 #000;pointer-events:none;animation:pop 1.6s ease-out forwards}
 .banner small{display:table;margin-left:auto;margin-right:auto;font-family:var(--font-body);font-size:14px;font-weight:700;color:var(--ink);-webkit-text-stroke:0;text-shadow:none;margin-top:6px;background:rgba(10,20,17,.7);border-radius:999px;padding:3px 12px}
-.toasts{position:absolute;z-index:6;top:calc(118px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;gap:6px;width:calc(100% - 32px);pointer-events:none}
+/* 위쪽 상태판의 실제 아래쪽(--under, main.ts가 잰다) 밑에 차례로: 말 조각 표시 → 알림 */
+.toasts{position:absolute;z-index:6;top:var(--under,118px);left:50%;transform:translateX(-50%);display:grid;gap:6px;width:calc(100% - 32px);pointer-events:none}
 .toast{background:var(--ink);color:#1f2a27;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:drop .25s ease-out}
 .toast b{font-weight:800}
 .toast.good{background:var(--good)}
@@ -303,9 +304,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pickname.piece{font-size:15px;color:var(--c)}
 .pickname.piece.no{animation:pieceno .35s}
 @keyframes pieceno{25%{margin-left:-7px}50%{margin-left:7px}75%{margin-left:-4px}}
-.phrasegoal{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);padding:6px 12px;border-radius:14px;background:rgba(10,20,17,.78);color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all;pointer-events:none}
+.phrasegoal{position:absolute;left:50%;top:var(--under,104px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);padding:6px 12px;border-radius:14px;background:rgba(10,20,17,.78);color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all;pointer-events:none}
 .phrasegoal[hidden]{display:none}
 .phrasegoal:not([hidden])+.goarrow{margin-top:34px}
+.phrasegoal:not([hidden])~.toasts{margin-top:42px}
 .phrasegoal b{color:#8fd8ff;font-size:16px;white-space:nowrap}
 .phrasegoal i{width:30px;height:16px;border-bottom:3px dashed #8fd8ff}
 @keyframes pickin{from{opacity:0;transform:translate(-50%,-70%)}to{opacity:1;transform:translate(-50%,-100%)}}
@@ -314,6 +316,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .bchip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--panel);border:1px solid var(--c);color:var(--ink);white-space:nowrap}
 .bchip.pop{animation:starpop .4s ease-out}
 .npcname.new::after{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--gold);color:#2a1a00;font-weight:900;animation:teach .9s ease-in-out infinite}
+/* 스테이지 목록 위: 찾아 오기 부탁 (베트남어 그대로, 뜻은 안 알려 줌) */
+.stagenote{margin:0;align-self:center;max-width:100%;background:#f6efdc;color:#1f2a27;border-radius:12px 12px 12px 3px;padding:7px 12px;font-size:14px;font-weight:700}
+.stagenote small{display:block;color:#a2542a;font-size:11px}
+.stagenote[hidden]{display:none}
 /* 심부름: 지금 말을 걸어야 할 사람 */
 .npcname.errand{border:1px solid var(--gold);color:var(--gold)}
 .npcname.errand::after{content:"…";display:inline-grid;place-items:center;height:16px;margin-left:4px;padding:0 5px;border-radius:8px 8px 8px 2px;background:#fff;color:#1a1410;font-weight:900;line-height:8px;animation:teach .9s ease-in-out infinite}

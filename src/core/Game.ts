@@ -447,6 +447,11 @@ export class Game {
 
   openSelect(): void {
     const today = this.todayTwist();
+    // 찾아 오기를 부탁받았으면 그 말을 그대로 한 번 더 (어디인지는 알아들어야 함)
+    const e = VILLAGE.errands.find((x) => x.id === this.save.errand.id);
+    const note = el('stageNote');
+    note.hidden = !(e?.find && this.save.errand.step === 1);
+    if (e) note.innerHTML = `<small>${esc(VILLAGE.npcs.find((n) => n.id === e.from)?.name ?? '')}</small><span lang="vi">${esc(e.ask.vi)}</span>`;
     this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name }, this.huntOpen ? { best: this.save.profile.hunt, material: huntMaterial(MATERIALS, this.save.forge.mats), pick: () => this.playHunt() } : null);
   }
 

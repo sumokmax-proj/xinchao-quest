@@ -160,7 +160,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .fbar em{position:absolute;inset:0;display:flex;gap:5px;padding:0 8px;font-style:normal;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 .fbar em b{font-size:12px}
 .fbar em small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:11px;font-weight:600;line-height:20px;color:inherit}
-.stage .smat{display:inline-block;font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:1px}
+.stage .smat{display:inline-block;font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:0 5px}
 .float.mat{color:var(--c,#fff);font-size:15px}
 .endmats{display:flex;justify-content:center;gap:8px;margin:0;font-size:14px}
 .endmats b{color:var(--c)}
@@ -367,3 +367,40 @@ body.quizzing #quizLayer{z-index:6}
 .quiz.result.good .qq{background:#bfeccb;color:#1d5a30}
 .quiz.result.bad .qq{background:#f8cfc7;color:#7a2618}
 .quiz.result .qq b{font-weight:800}
+
+/* 반복 플레이: 배지와 심화 */
+.stagerow{display:flex;gap:6px}
+.stagerow .stage{flex:1;min-width:0}
+.hard{flex:none;width:52px;border:1px solid #8b3d4a;border-radius:14px;background:linear-gradient(#5a1f2c,#35131c);color:#ffc9b8;font:700 14px var(--font-body)}
+.hard.done{border-color:var(--gold);color:var(--gold)}
+.sbadges{display:flex;align-items:center;gap:4px;margin-top:2px}
+.sbadges em{margin-left:4px;font-style:normal;font-size:11px;font-weight:700;color:#8fe8ff;border:1px solid #8fe8ff;border-radius:6px;padding:0 5px}
+.rbadge svg{display:block;width:15px;height:15px;fill:rgba(255,255,255,.2)}
+.rbadge.on svg{fill:var(--gold)}
+.endbadges{display:flex;justify-content:center;gap:14px}
+.endbadges[hidden]{display:none}
+.ebadge{display:grid;justify-items:center;gap:2px;color:var(--muted)}
+.ebadge small{font-size:11px}
+.ebadge .rbadge svg{width:24px;height:24px}
+.ebadge.on{color:var(--gold)}
+.ebadge.fresh .rbadge{animation:badgepop .5s .3s both}
+@keyframes badgepop{0%{transform:scale(0)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+.stagerow,.stagerow .stage .body{min-width:0}
+#stageList{grid-template-columns:minmax(0,1fr)}
+.sbadges{flex-wrap:wrap}
+.sbadges em,.smat{white-space:nowrap}
+.sbadges em{margin-left:0}
+/* 아주 작은 폰: 결과 화면 한 장에 버튼까지 들어오게 */
+@media (max-height:640px){
+  #endOv{gap:5px}
+  #endOv h2{font-size:23px}
+  #endOv .endstars .starrow i{font-size:22px}
+  .ebadge .rbadge svg{width:18px;height:18px}
+  .ebadge small{font-size:10px}
+  #endOv .stats{grid-template-columns:repeat(3,1fr);gap:5px}
+  #endOv .stats div{padding:3px 7px}
+  #endOv .stats dt{font-size:10px}
+  #endOv .stats dd{font-size:13px}
+  #endOv .wordcols{gap:4px}
+  #endOv .wordcols .wrongs{max-height:64px}
+}

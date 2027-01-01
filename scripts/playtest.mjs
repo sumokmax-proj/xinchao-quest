@@ -14,6 +14,7 @@
  *   --review 8         어제 틀려서 오늘 부활한 단어 N개가 있는 저장으로 시작 (간격 복습 확인용. --stage 2 이상과 함께)
  *   --keep-save        판마다 저장을 지우지 않고 이어서 플레이 (진행 저장 확인용. 기본은 매 판 새로 시작)
  *   --stage 3          3스테이지부터 (앞 스테이지는 깬 것으로, 레벨은 --level 또는 스테이지에 맞는 추정값)
+ *   --hard             심화 버전 (--stage와 함께)
  *   --level 6          시작 레벨 (--stage와 함께)
  *   --campaign         이기면 다음 스테이지, 지면 같은 스테이지를 다시 (마지막 스테이지를 깨거나 --max-plays까지)
  *   --max-plays 20     --campaign에서 최대 몇 번 플레이할지 (기본 20)
@@ -46,6 +47,7 @@ const KEEP_SAVE = args.includes('--keep-save');
 const START_STAGE = Number(opt('stage', 1));
 const START_LEVEL = opt('level', null);
 const CAMPAIGN = args.includes('--campaign');
+const HARD = args.includes('--hard'); // 심화 버전 (목록에서 심화 버튼을 누른다)
 const MAX_PLAYS = Number(opt('max-plays', 20));
 const GALLERY = args.includes('--gallery');
 const REVIEW = Number(opt('review', 0));
@@ -162,6 +164,11 @@ async function villageRoutine(page, rng, shot, flags) {
         await shot('stage-select');
         await shot.small('stage-select');
         flags.selectShot = true;
+      }
+      if (HARD) {
+        await page.click(`#stageList [data-hard="${STAGES[START_STAGE - 1].id}"]`);
+        await page.waitForTimeout(1200);
+        return true;
       }
       const cards = page.locator('#stageList .stage:not(.locked)');
       await cards.nth((await cards.count()) - 1).click();
@@ -457,7 +464,7 @@ async function playOnce(context, url, run) {
   await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
   if (!KEEP_SAVE || run === 1) {
     const level = Number(START_LEVEL ?? LEVEL_GUESS[START_STAGE - 1] ?? 1);
-    const stages = Object.fromEntries(STAGES.slice(0, START_STAGE - 1).map((st) => [st.id, { clears: 1, best: 0 }]));
+    const stages = Object.fromEntries(STAGES.slice(0, START_STAGE - (HARD ? 0 : 1)).map((st) => [st.id, { clears: 1, best: 0 }]));
     const review = Object.fromEntries(WORDS.slice(0, REVIEW).map((w) => [w.vi, { step: 0, due: '2000-01-01' }]));
     await page.evaluate(
       ({ level, stages, skip, review }) => {

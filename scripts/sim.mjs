@@ -4,6 +4,7 @@
  *   node scripts/sim.mjs --stage 1,2,3 --runs 20 --dodge 0.7 --wrong-rate 0.2 --react 0.2
  *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
+ *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
@@ -26,6 +27,7 @@ const base = {
   bag: opt('bag', '').split(',').filter(Boolean),
   forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
+  hard: args.includes('--hard'), // 심화 버전
 };
 
 /** 마을에 들르기: 장비 → 강화 → 반미 (사람처럼 살 수 있으면 산다). shop=false면 쉬기만 */
@@ -67,13 +69,13 @@ async function playInPage(o) {
   const game = window.__game;
   const rng = seeded(o.seed);
   Math.random = seeded(o.seed * 7919 + 13);
-  const stages = Object.fromEntries(o.ids.slice(0, o.stage).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
+  const stages = Object.fromEntries(o.ids.slice(0, o.stage + (o.hard ? 1 : 0)).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
   game.debugStart(o.stage, o.save ?? {
     answeredQuiz: true, sound: false, music: false, stages, seen: ['village', 'bonus'],
     forge: { mats: {}, weapon: o.forge[0] ?? 0, armor: o.forge[1] ?? 0, dry: 0 },
     profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
     inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
-  });
+  }, o.hard);
   const bot = makeBot({ dodge: o.dodge, wrongRate: o.wrongRate, human: true, react: o.react, rng });
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const dt = 1 / 30;

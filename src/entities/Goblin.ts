@@ -43,6 +43,17 @@ export interface GoblinContext {
   nowMs: number;
 }
 
+/** 발밑 고리: 보통 몬스터와 다르다는 표시. 빨간 예고와 헷갈리지 않는 색으로 */
+function makeAura(look: 'ghost' | 'elite'): THREE.Mesh {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.4, 0.5, 24),
+    new THREE.MeshBasicMaterial({ color: look === 'ghost' ? '#8fe8ff' : '#ffd45e', transparent: true, opacity: 0.85, depthWrite: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  return ring;
+}
+
 export class Goblin {
   readonly boss: boolean;
   readonly stats: EnemyStats;
@@ -105,6 +116,8 @@ export class Goblin {
     private scene: THREE.Scene,
     private rng: Rng,
     stats: EnemyStats = CONFIG.enemies[kind],
+    /** ghost: 약점 단어 유령 (푸른빛) / elite: 심화의 정예 (금색 고리) */
+    readonly look: 'ghost' | 'elite' | null = null,
   ) {
     this.stats = stats;
     this.boss = stats.quizCount > 1;
@@ -122,6 +135,8 @@ export class Goblin {
     this.model.group.position.set(this.x, 0, this.z);
     this.model.group.scale.setScalar(0.01);
     scene.add(this.model.group);
+    if (look === 'ghost') for (const m of this.model.mats) m.color.lerp(new THREE.Color('#9fe8ff'), 0.75);
+    if (look) this.model.group.add(makeAura(look));
     this.hpLabel = new HpLabel(this.boss);
     // 방패 전사: 앞쪽 바닥에 파란 반원 = "이쪽은 막힌다" (몸과 함께 돈다)
     if (this.stats.ai === 'shield') {

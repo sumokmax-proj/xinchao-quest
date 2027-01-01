@@ -69,6 +69,7 @@ import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEf
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
+import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
 
 const STAGES = stagesJson as StageData[];
@@ -89,7 +90,7 @@ export interface DebugSnapshot {
   result: 'win' | 'lose' | null;
   map: string[];
   player: { c: number; r: number; hp: number; maxHp: number; level: number; gold: number; ready: boolean };
-  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; telegraph: Cell[]; act: string | null; shield: { dc: number; dr: number } | null }[];
+  goblins: { kind: string; c: number; r: number; hp: number; maxHp: number; state: string; boss: boolean; look: 'ghost' | 'elite' | null; telegraph: Cell[]; act: string | null; shield: { dc: number; dr: number } | null }[];
   quiz: { revive: boolean; answerSide: 0 | 1; acceptsInput: boolean; locked: boolean; timeLeft: number; limit: number; prompt: string; kind: string; phase: boolean } | null;
   fx: { off: string[]; slowMo: boolean; shockwaves: number };
   daily: { count: number; goal: number; done: boolean; streak: number };
@@ -98,6 +99,8 @@ export interface DebugSnapshot {
   bag: string[];
   trinket: string | null;
   gear: string[];
+  hard: boolean;
+  badges: string[];
   forge: ForgeState & { got: number; streak: number };
   ending: boolean;
   mode: 'field' | 'village';
@@ -190,7 +193,7 @@ export class Game {
   private npcs: { npc: Npc; group: THREE.Group; label: HTMLDivElement; rig: RiggedModel | null }[] = [];
   private askedThisVisit = new Set<string>(); // 이번 방문에 질문을 한 NPC
   private talkAnswer: 0 | 1 | null = null; // 마을 사람 질문의 정답 쪽 (자동 플레이 점검용)
-  private readonly select = new StageSelect((i) => this.play(i), MATERIALS);
+  private readonly select = new StageSelect((i, hard) => this.play(i, hard), MATERIALS);
   private save: SaveData = loadSave();
   private goblins: Goblin[] = [];
   private quiz: QuizRun | null = null;
@@ -273,8 +276,15 @@ export class Game {
   }
 
   private get stage(): StageData {
-    return STAGES[this.stageIndex];
+    return this.hardData ?? STAGES[this.stageIndex];
   }
+
+  /** 심화 버전으로 하는 중이면 그 스테이지 데이터 */
+  private hardData: StageData | null = null;
+  /** 이번 판에 나올 약점 단어 유령 */
+  private ghostQueue: Word[] = [];
+  private ghostOf = new Map<Goblin, Word>();
+  private maxStreak = 0;
 
   /* ---------- 판 시작·끝 ---------- */
 
@@ -352,6 +362,9 @@ export class Game {
     const pr = this.save.profile;
     this.fx = this.equippedFx();
     this.streak = 0;
+    this.maxStreak = 0;
+    this.ghostOf.clear();
+    this.ghostQueue = ghostWords(this.pools.main, this.save.wrong);
     this.matsGot = 0;
     this.charmsLeft = this.fx.charms;
     const base = heroStatsFor(pr.level, pr.exp);
@@ -388,7 +401,7 @@ export class Game {
   }
 
   openSelect(): void {
-    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS);
+    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong);
   }
 
   /** 결과 화면의 큰 버튼: 처음 1스테이지를 깼으면 마을로, 이겼고 다음 스테이지가 있으면 다음, 아니면 같은 스테이지 다시 */
@@ -403,7 +416,8 @@ export class Game {
       return;
     }
     const next = this.result === 'win' && isUnlocked(STAGES, this.save.stages, this.stageIndex + 1) ? this.stageIndex + 1 : this.stageIndex;
-    this.play(next);
+    if (this.hardData) this.play(this.stageIndex, true);
+    else this.play(next);
   }
 
   /** 결과 화면 → 마을 (아직 마을을 모르면 시작 화면) */
@@ -496,7 +510,8 @@ export class Game {
   private dropMaterial(g: Goblin, revived: boolean): void {
     const mat = materialOf(MATERIALS, this.stage.id);
     if (!mat) return;
-    const r = rollDrop({ streak: this.streak, sure: g.boss || revived, dry: this.save.forge.dry }, this.rng);
+    const r = rollDrop({ streak: this.streak, sure: g.boss || revived || g.look !== null, dry: this.save.forge.dry }, this.rng);
+    if (this.stage.hard) r.n *= CONFIG.replay.hardDrop;
     this.save.forge = { ...addMaterial(this.save.forge, mat.id, r.n), dry: r.dry };
     if (!r.n) return;
     this.matsGot += r.n;
@@ -677,8 +692,10 @@ export class Game {
   }
 
   /** index번 스테이지를 처음부터 */
-  play(index: number): void {
+  play(index: number, hard = false): void {
     if (!isUnlocked(STAGES, this.save.stages, index)) return;
+    if (hard && !this.save.stages[STAGES[index].id]?.clears) return;
+    this.hardData = hard ? hardStage(STAGES, index, this.save.profile.level) : null;
     unlockAudio();
     hideStart();
     hideEnd();
@@ -689,7 +706,7 @@ export class Game {
     this.beginRun();
     Hud.setPlace(null);
     playMusic(STAGES[index].boss ? 'boss' : 'field');
-    banner(this.stage.name, '웨이브 1 · ' + this.stage.waves[0].label);
+    banner(this.stage.name + (hard ? ' · 심화' : ''), '웨이브 1 · ' + this.stage.waves[0].label);
   }
 
   private beginRun(): void {
@@ -705,7 +722,7 @@ export class Game {
     this.result = win ? 'win' : 'lose';
     const seconds = Math.round(this.run.seconds);
     const isLast = this.stageIndex === STAGES.length - 1;
-    this.ending = win && isLast;
+    this.ending = win && isLast && !this.hardData;
     const p = this.player.stats;
     this.save.profile = {
       ...this.save.profile,
@@ -715,7 +732,20 @@ export class Game {
       hpLost: win ? Math.max(0, p.maxHp - p.hp) : 0,
     };
     const stars = starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
-    if (win) this.save.stages = recordClear(this.save.stages, this.stage.id, seconds, stars);
+    const got = badgesFor({ win, hurt: this.hurtCount, maxStreak: this.maxStreak, chests: this.device.chests, chestTotal: this.device.chestTotal, seconds });
+    let fresh: BadgeId[] = [];
+    if (win) {
+      const rec = recordBadges(recordClear(this.save.stages, this.stage.id, seconds, stars), this.stage.id, got, !!this.hardData);
+      this.save.stages = rec.records;
+      fresh = rec.fresh;
+      // 퀴즈로 얻는 배지만 재료를 준다 (결정 #15)
+      const gift = materialOf(MATERIALS, this.stage.id);
+      const n = BADGES.filter((b) => b.learn && fresh.includes(b.id)).length * CONFIG.replay.badgeMats;
+      if (gift && n) {
+        this.save.forge = addMaterial(this.save.forge, gift.id, n);
+        this.matsGot += n;
+      }
+    }
     persist(this.save);
     // 졌고, 마을을 알고, 살 수 있는 장비가 있으면: 그 자리에서만 한 줄로 알려준다
     const forge = !win && this.seen('village') ? this.forgeRows().find((r) => r.ok) : undefined;
@@ -725,11 +755,12 @@ export class Game {
       material: mat && this.matsGot ? `${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
       tip: forge ? `지금 강화할 수 있어요: ${forge.slot === 'weapon' ? '무기' : '갑옷'} (${forge.effect}) · 대장간` : help ? `지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
       win,
-      stageName: this.stage.name,
+      stageName: this.stage.name + (this.hardData ? ' 심화' : ''),
+      badges: win && !this.ending ? BADGES.map((b) => ({ id: b.id, name: b.name, got: got.includes(b.id), fresh: fresh.includes(b.id), have: !!this.save.stages[this.stage.id]?.badges?.includes(b.id) })) : [],
       stars,
       starHint:
         stars === 1 ? `퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? `퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
-      hasNext: win && this.stageIndex + 1 < STAGES.length,
+      hasNext: win && !this.hardData && this.stageIndex + 1 < STAGES.length,
       isLast,
       ending: this.ending
         ? {
@@ -1094,18 +1125,28 @@ export class Game {
 
   private spawnWave(index: number, silent: boolean): void {
     const w = this.runWaves[index];
-    w.enemies.forEach((k) => this.spawnGoblin(k));
+    let elite = !!this.stage.hard;
+    w.enemies.forEach((k) => {
+      const plain = CONFIG.enemies[k].quizCount === 1;
+      const ghost = plain && index > 0 && !this.goblins.some((g) => g.alive && g.look === 'ghost') ? this.ghostQueue.shift() : undefined;
+      const look = ghost ? 'ghost' : elite && plain ? 'elite' : null;
+      if (look === 'elite') elite = false;
+      const g = this.spawnGoblin(k, look);
+      if (ghost) this.ghostOf.set(g, ghost);
+    });
     if (index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
     Hud.setWave(index, this.stage.waves.length);
     if (!silent) banner('웨이브 ' + (index + 1), w.label);
   }
 
-  private spawnGoblin(kind: EnemyKind): Goblin {
+  private spawnGoblin(kind: EnemyKind, look: 'ghost' | 'elite' | null = null): Goblin {
     const occupied: Cell[] = [this.player.cell, ...this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r })), ...this.pickups];
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
-    const stats = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, this.stage.hp);
-    const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats);
+    const r = CONFIG.replay;
+    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, this.stage.hp);
+    const stats = look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
+    const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats, look);
     this.goblins.push(g);
     return g;
   }
@@ -1578,6 +1619,8 @@ export class Game {
     let pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
     // 복습 스테이지(용): 지금까지 틀린 단어를 모두 섞는다
     if (st.review) pool = [...pool, ...WORDS.filter((w) => w.vi in this.save.wrong && !pool.includes(w))];
+    const ghost = g && this.ghostOf.get(g);
+    if (ghost) return makeQuestion(pool, this.save.wrong, this.rng, 0, CONFIG.quiz.toneChance, ghost, true);
     const hard = !phase && g !== null && g.stats.phases.length > 0 && g.need === 1;
     if (hard) return makeQuestion(st.phrases ? pool : WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1, undefined, true);
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
@@ -1585,7 +1628,7 @@ export class Game {
     const force = due.length && this.rng() < CONFIG.review.dueChance ? WORDS.find((w) => w.vi === pick(this.rng, due)) : undefined;
     // 복습 두루마리 > 스테이지의 복습 비율(용의 둥지) > 기본
     const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : (this.stage.review ?? CONFIG.quiz.reviewChance);
-    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, CONFIG.quiz.toneChance, force, st.related || st.phrases);
+    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, st.hard ? CONFIG.replay.hardTone : CONFIG.quiz.toneChance, force, st.related || st.phrases);
   }
 
   private showQuestion(): void {
@@ -1628,6 +1671,7 @@ export class Game {
     const pr = this.save.profile;
     this.save.profile = { ...pr, answered: pr.answered + 1, correct: pr.correct + (ok ? 1 : 0) };
     this.streak = ok ? this.streak + 1 : 0;
+    this.maxStreak = Math.max(this.maxStreak, this.streak);
     const revived = ok && isDue(this.save.review, q.word.vi, dayKey(new Date()));
     if (ok) this.countCorrect();
     this.countReview(q.word.vi, ok);
@@ -2025,7 +2069,7 @@ export class Game {
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)
-        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, telegraph: g.telegraphCells, act: g.act, shield: g.stats.ai === 'shield' ? { ...g.facing } : null })),
+        .map((g) => ({ kind: g.kind, c: g.c, r: g.r, hp: g.hp, maxHp: g.maxHp, state: g.state, boss: g.boss, look: g.look, telegraph: g.telegraphCells, act: g.act, shield: g.stats.ai === 'shield' ? { ...g.facing } : null })),
       quiz: q
         ? {
             revive: isDue(this.save.review, q.question.word.vi, dayKey(new Date())),
@@ -2070,6 +2114,8 @@ export class Game {
       bag: this.save.inventory.bag.slice(),
       trinket: this.save.inventory.trinket,
       gear: this.save.inventory.gear.slice(),
+      hard: !!this.hardData,
+      badges: this.save.stages[STAGES[this.stageIndex].id]?.badges?.slice() ?? [],
       forge: { ...this.save.forge, got: this.matsGot, streak: this.streak },
       ending: this.ending,
       stats: { quiz: this.run.quiz, correct: this.run.correct, kills: this.run.kills, hurt: this.hurtCount, learned: this.run.learned.size },
@@ -2084,9 +2130,9 @@ export class Game {
   }
 
   /** 개발용: 저장을 통째로 정하고 그 스테이지를 바로 시작한다 (빠른 모의 플레이, scripts/sim.mjs) */
-  debugStart(stage: number, save: Partial<SaveData>): void {
+  debugStart(stage: number, save: Partial<SaveData>, hard = false): void {
     this.save = { ...clearProgress(this.save), ...save };
-    this.play(stage);
+    this.play(stage, hard);
   }
 
   /** 개발용: 몬스터를 치우고 그 칸에 세운다 (구역 첫 화면 스크린샷, scripts/shots.mjs) */

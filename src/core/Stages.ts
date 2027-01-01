@@ -24,6 +24,8 @@ export interface StageData {
   phrases?: boolean;
   /** 오답 보기를 같은 주제에서 (4스테이지부터) */
   related?: boolean;
+  /** 심화 버전으로 하는 중 (데이터에는 없고 Replay.hardStage가 붙임) */
+  hard?: boolean;
 }
 
 /** 스테이지별 기록 (저장됨) */
@@ -31,6 +33,8 @@ export interface StageRecord {
   clears: number;
   best: number; // 가장 빠른 클리어 시간(초). 0이면 기록 없음
   stars: number; // 가장 좋았던 별 (0~3). 별은 퀴즈 정답률로 받는다
+  badges?: string[]; // 도전 배지 (core/Replay.ts)
+  hard?: number; // 심화 버전을 깬 횟수
 }
 
 /** 이번 판의 별: 졌으면 0, 클리어 1, 정답률 two 이상 2, three 이상 3 */
@@ -61,7 +65,7 @@ export function lastUnlocked(stages: readonly StageData[], records: StageRecords
 export function recordClear(records: StageRecords, id: string, seconds: number, stars = 1): StageRecords {
   const prev = records[id] ?? { clears: 0, best: 0, stars: 0 };
   const best = prev.best === 0 ? seconds : Math.min(prev.best, seconds);
-  return { ...records, [id]: { clears: prev.clears + 1, best, stars: Math.max(prev.stars, stars) } };
+  return { ...records, [id]: { ...prev, clears: prev.clears + 1, best, stars: Math.max(prev.stars, stars) } };
 }
 
 interface TopicWord {
@@ -112,6 +116,8 @@ export function sanitizeStageRecords(raw: unknown): StageRecords {
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     // 별이 생기기 전에 깬 저장은 별 하나로
     out[id] = { clears: n(r.clears), best: n(r.best), stars: Math.min(3, Math.max(n(r.stars), n(r.clears) > 0 ? 1 : 0)) };
+    if (Array.isArray(r.badges)) out[id].badges = r.badges.filter((x): x is string => typeof x === 'string');
+    if (n(r.hard)) out[id].hard = n(r.hard);
   }
   return out;
 }

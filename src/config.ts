@@ -26,6 +26,24 @@ export const CONFIG = {
     killGold: 0.35, // 처치 골드 배율 (몬스터별 gold × 스테이지 배율 × 이 값, 500₫ 단위)
   },
 
+  /** 반복 플레이 (core/Replay.ts, 결정 #40) */
+  replay: {
+    streakGoal: 10, // 배지: 연속 정답
+    swiftSeconds: 180, // 배지: 이 시간 안에 클리어
+    badgeMats: 6, // 학습 배지를 처음 얻으면 재료
+    /** 처음부터 이어서 했을 때 스테이지마다의 도착 레벨 (모의 플레이로 잼). 마지막 값 = 엔딩 때 레벨 */
+    arrival: [1, 4, 5, 7, 9, 11, 13, 14, 16, 17, 19],
+    hardHp: 1.3, // 심화: HP
+    hardDamage: 1.7, // 심화: 피해
+    perLevelOver: 0.05, // 엔딩 레벨을 넘긴 만큼 더 세게
+    hardDrop: 2, // 심화: 재료 배율
+    hardTone: 0.8, // 심화: 성조 문제 확률
+    eliteHp: 1.7, // 심화 정예 몬스터 (웨이브마다 하나): HP
+    eliteScale: 1.25, // 정예 크기
+    eliteReward: 2, // 정예 EXP·골드
+    ghosts: 3, // 약점 단어 유령: 한 판에 최대
+  },
+
   /** 재료 파밍과 대장간 강화 (core/Forge.ts, 결정 #39). 재료는 퀴즈 정답으로 처치했을 때만 */
   forge: {
     dropBase: 0.35, // 연속 정답 1일 때 나올 확률

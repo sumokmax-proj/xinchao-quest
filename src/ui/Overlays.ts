@@ -1,8 +1,10 @@
 import { el } from './dom';
+import { badgeIcon } from './badges';
 import { starRow } from './stars';
 
 export interface EndSummary {
   win: boolean;
+  badges: { id: string; name: string; got: boolean; fresh: boolean; have: boolean }[]; // 도전 배지
   material: string; // 이번 판에 모은 재료 (없으면 '')
   stageName: string;
   stars: number; // 이번 판의 별 (0 = 짐)
@@ -102,6 +104,19 @@ export function showEnd(s: EndSummary): void {
   const hint = document.createElement('small');
   hint.textContent = s.starHint;
   box.replaceChildren(starRow(s.stars), hint);
+  // 도전 배지: 얻은 것은 금색, 이번에 처음 얻은 것은 튀어나온다. 못 얻은 것은 이름이 곧 조건
+  const bb = el('endBadges');
+  bb.hidden = !s.badges.length;
+  bb.replaceChildren(
+    ...s.badges.map((b) => {
+      const d = document.createElement('span');
+      d.className = 'ebadge' + (b.have ? ' on' : '') + (b.fresh ? ' fresh' : '');
+      const t = document.createElement('small');
+      t.textContent = b.name;
+      d.append(badgeIcon(b.id, b.have), t);
+      return d;
+    }),
+  );
   const acc = s.total ? Math.round((s.correct / s.total) * 100) : 0;
   const time = (sec: number) => Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
   const rows: [string, string][] = s.ending

@@ -1,6 +1,8 @@
 import { dexProgress, type Dex } from '../core/Progress';
 import { isUnlocked, stageWords, type StageData, type StageRecords } from '../core/Stages';
 import type { Material } from '../core/Forge';
+import { BADGES, ghostWords } from '../core/Replay';
+import { badgeIcon } from './badges';
 import { el } from './dom';
 import { starRow } from './stars';
 
@@ -10,13 +12,13 @@ import { starRow } from './stars';
  */
 export class StageSelect {
   constructor(
-    private onPick: (index: number) => void,
+    private onPick: (index: number, hard: boolean) => void,
     private materials: readonly Material[] = [],
   ) {
     el('btnStageClose').addEventListener('click', () => this.close());
   }
 
-  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[]): void {
+  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[], wrong: Record<string, number> = {}): void {
     const list = el('stageList');
     list.replaceChildren();
     let focus: HTMLButtonElement | null = null;
@@ -39,24 +41,48 @@ export class StageSelect {
       const prog = dexProgress(dex, main);
       topics.textContent = (st.topics.length ? st.topics.join(' · ') : st.review ? '복습 위주 · 모든 단어' : '모든 단어') + ` · 단어 ${prog.collected}/${prog.total}`;
       body.append(name, topics);
-      // 여기서 나오는 재료 (깨 본 스테이지만: 처음엔 단어에 집중)
-      const mat = rec?.clears ? this.materials.find((m) => m.stages.includes(st.id)) : undefined;
+      b.append(num, body);
+      // 깬 스테이지만 별 3칸 (빈 칸이 "다시 하면 더 받을 수 있다"는 표시)
+      if (rec?.clears) b.append(starRow(rec.stars));
+      if (unlocked) {
+        b.addEventListener('click', () => this.onPick(i, false));
+        focus = b;
+      }
+      if (!rec?.clears) {
+        list.appendChild(b);
+        return;
+      }
+      // 깬 스테이지: 도전 배지 네 칸 + 유령(틀린 단어) 수 + 옆에 심화 버튼
+      const extra = document.createElement('span');
+      extra.className = 'sbadges';
+      extra.append(...BADGES.map((x) => badgeIcon(x.id, !!rec.badges?.includes(x.id))));
+      // 여기서 나오는 재료
+      const mat = this.materials.find((m) => m.stages.includes(st.id));
       if (mat) {
         const chip = document.createElement('small');
         chip.className = 'smat';
         chip.lang = 'vi';
         chip.style.setProperty('--c', mat.color);
         chip.textContent = mat.vi;
-        name.append(' ', chip);
+        extra.append(chip);
       }
-      b.append(num, body);
-      // 깬 스테이지만 별 3칸 (빈 칸이 "다시 하면 더 받을 수 있다"는 표시)
-      if (rec?.clears) b.append(starRow(rec.stars));
-      if (unlocked) {
-        b.addEventListener('click', () => this.onPick(i));
-        focus = b;
+      const ghosts = ghostWords(main, wrong).length;
+      if (ghosts) {
+        const g = document.createElement('em');
+        g.textContent = `유령 ${ghosts}`;
+        extra.append(g);
       }
-      list.appendChild(b);
+      body.append(extra);
+      const row = document.createElement('div');
+      row.className = 'stagerow';
+      const h = document.createElement('button');
+      h.type = 'button';
+      h.className = 'hard' + (rec.hard ? ' done' : '');
+      h.dataset.hard = st.id;
+      h.textContent = '심화';
+      h.addEventListener('click', () => this.onPick(i, true));
+      row.append(b, h);
+      list.appendChild(row);
     });
     el('stageOv').hidden = false;
     // 가장 뒤의 열린 스테이지가 보이게

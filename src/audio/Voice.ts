@@ -32,6 +32,22 @@ export function setVoiceEnabled(on: boolean): void {
   enabled = on;
 }
 
+let awake = false;
+/** 처음 내는 소리는 1초쯤 늦다 → 게임을 시작할 때(누른 순간) 소리 없이 한 번 말하게 해 둔다 */
+export function wakeVoice(): void {
+  if (awake || !viVoice || !enabled) return;
+  awake = true;
+  try {
+    const u = new SpeechSynthesisUtterance('a');
+    u.voice = viVoice;
+    u.lang = viVoice.lang;
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch {
+    /* 무시 */
+  }
+}
+
 /** 발음을 들려준다. 여러 개면 차례로 (성조만 다른 짝을 이어 들어야 차이가 들린다) */
 export function speak(...texts: string[]): void {
   if (!viVoice || !enabled) return;

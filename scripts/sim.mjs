@@ -26,8 +26,9 @@ const HUNT = args.includes('--hunt');
 const list = HUNT ? [0, 1, 2] : opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
 const RUNS = Number(opt('runs', 12));
 // 장비·강화·가방을 하나라도 직접 정했으면 그대로, 아니면 그 스테이지에 도착할 때의 보통 장비·강화
-const OWN = HUNT || ['gear', 'forge', 'bag', 'bare'].some((n) => args.includes('--' + n));
-const arrive = (i) => (OWN ? {} : { gear: ARRIVAL[i].gear, forge: ARRIVAL[i].forge, bag: ARRIVAL[i].bag });
+const OWN = ['gear', 'forge', 'bag', 'bare'].some((n) => args.includes('--' + n));
+// 사냥터는 엔딩을 본 사람이 하므로 10스테이지 도착 때의 장비로
+const arrive = (n, i = HUNT ? ARRIVAL.length - 1 : n) => (OWN ? {} : { gear: ARRIVAL[i].gear, forge: ARRIVAL[i].forge, bag: ARRIVAL[i].bag });
 const base = {
   dodge: Number(opt('dodge', 0.7)),
   wrongRate: Number(opt('wrong-rate', 0.2)),
@@ -179,7 +180,7 @@ async function playInPage(o) {
   window.__simT = t;
   const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
   const again = asked.filter((w, i) => asked.slice(Math.max(0, i - 3), i).includes(w)).length / (asked.length || 1);
-  return { chants: s.chant.fired, sounds, again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+  return { maps: game.huntData?.waves.slice(0, s.wave.index + 1).map((w) => w.map), chants: s.chant.fired, sounds, again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
 }
 
 const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
@@ -242,6 +243,15 @@ try {
     rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
     console.log(`끝없는 사냥터 ${rows.length}판: 웨이브 평균 ${avg((r) => r.wave).toFixed(1)} (가장 낮음 ${rows[0].wave} · 가운데 ${rows[rows.length >> 1].wave} · 가장 높음 ${rows.at(-1).wave}) · ${Math.round(avg((r) => r.seconds))}초 · 퀴즈 비중 ${Math.round(avg((r) => r.quizT / r.seconds) * 100)}% · 재료 ${avg((r) => r.mats).toFixed(0)} · 서로 다른 말 ${avg((r) => r.uniq).toFixed(0)} · 퀴즈 ${avg((r) => r.quiz).toFixed(0)} · 끝 레벨 ${avg((r) => r.level).toFixed(1)} · 골드 ${Math.round(avg((r) => r.gold))}`);
     console.log('맞은 공격: ' + Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' '));
+    // 마당마다: 그 마당에서 시작한 판의 평균 기록, 들어간 횟수 중 거기서 쓰러진 비율
+    const at = {};
+    const of = (m) => (at[m] ??= { first: [], in: 0, died: 0 });
+    for (const r of rows) {
+      of(r.maps[0]).first.push(r.wave);
+      r.maps.forEach((m, i) => m !== r.maps[i - 1] && of(m).in++);
+      of(r.maps.at(-1)).died++;
+    }
+    for (const [m, x] of Object.entries(at)) console.log(`   ${m}: 여기서 시작 ${x.first.length}판 평균 ${x.first.length ? (x.first.reduce((a, b) => a + b, 0) / x.first.length).toFixed(1) : '-'} · 들어간 ${x.in}번 중 쓰러짐 ${Math.round((x.died / x.in) * 100)}%`);
     const late = rows.filter((r) => r.result === 'timeout');
     if (late.length) console.log('멈춤 ' + late.length, JSON.stringify(late[0].stuck));
     for (const i of list) for (const e of out.get(i).errors) console.log('오류: ' + e), bad++;

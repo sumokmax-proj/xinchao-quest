@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
-import { makeQuestion, toHearing, type Word } from '../src/combat/QuizSystem';
+import { hearWait, makeQuestion, toHearing, type Word } from '../src/combat/QuizSystem';
 import wordsJson from '../src/data/words.json';
 
 const seeded = (a: number) => () => {
@@ -30,6 +30,11 @@ describe('듣기 문제', () => {
   it('아직 못 맞혀 본 말은 늘 글자로 묻는다', () => {
     const rng = seeded(8);
     for (let i = 0; i < 200; i++) expect(toHearing(makeQuestion(words, {}, rng), false, rng, 1).kind).not.toBe('hear');
+  });
+  it('글자는 소리가 끝난 뒤에: 말이 길수록 늦게 나타나지만 너무 오래 기다리지는 않는다', () => {
+    expect(hearWait('cá')).toBeGreaterThanOrEqual(1.4);
+    expect(hearWait('Đi thẳng rồi rẽ trái')).toBeGreaterThanOrEqual(2.2);
+    for (const w of words) expect(hearWait(w.vi), w.vi).toBeLessThanOrEqual(3);
   });
   it('늘 듣기만 나오지는 않는다', () => {
     expect(CONFIG.quiz.hearChance).toBeLessThan(0.6);

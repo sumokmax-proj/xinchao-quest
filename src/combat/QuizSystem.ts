@@ -153,6 +153,9 @@ export function toHearing(q: Question, known: boolean, rng: Rng, chance: number 
   return { ...q, kind: 'hear', kindLabel: '잘 들어 보세요' };
 }
 
+/** 듣기 문제의 글자가 나타날 때까지(초): 말이 길수록 늦게, 소리가 끝난 뒤에 */
+export const hearWait = (vi: string, c: { hearReveal: number; hearPerSyllable: number } = CONFIG.quiz): number => c.hearReveal + c.hearPerSyllable * vi.trim().split(/\s+/).length;
+
 /** 정답과 관련 있는 오답 보기: 짝 문장(similarChance) → 같은 주제의 다른 말. 없으면 undefined */
 function relatedFoil(words: readonly Word[], word: Word, rng: Rng): Word | undefined {
   const pair = word.pair ? words.find((w) => w.vi === word.pair) : undefined;

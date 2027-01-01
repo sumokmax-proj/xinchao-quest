@@ -13,7 +13,7 @@ export interface EndSummary {
   tip: string; // 쓰러졌을 때만: 마을에서 할 수 있는 것 한 줄. 있으면 "마을" 버튼이 깜빡임
   hasNext: boolean; // 이겼고 다음 스테이지가 있음 → 큰 버튼이 "다음 스테이지"
   isLast: boolean;
-  hunt: { wave: number; best: number; fresh: boolean } | null; // 끝없는 사냥터: 이번에 간 웨이브, 지금까지 최고
+  hunt: { wave: number; best: number; fresh: boolean; been: string[]; left: number; goal: string } | null; // 끝없는 사냥터: 이번에 간 웨이브, 지금까지 최고, 지나온 마당, 마지막 마당(goal)까지 남은 수
   /** 마지막 스테이지를 깼을 때: 지금까지의 전체 기록 */
   ending: { title: string; sub: string; totalSeconds: number; collected: number; totalWords: number; accuracy: number; kills: number } | null;
   correct: number;
@@ -106,6 +106,24 @@ export function showError(): void {
   el('err').hidden = false;
 }
 
+/** 사냥터의 지나온 길: 들른 마당 → 쓰러진 곳(빨강) → 못 간 곳은 빈 점 → 흐린 '용의 둥지' */
+function drawTrail(h: EndSummary['hunt']): void {
+  const box = el('endTrail');
+  box.hidden = !h;
+  if (!h) return;
+  const part = (cls: string, text = '') => {
+    const x = document.createElement('span');
+    x.className = cls;
+    x.textContent = text;
+    return x;
+  };
+  box.replaceChildren(
+    ...h.been.map((n, i) => part(i === h.been.length - 1 ? 'here' : 'been', n)),
+    ...Array.from({ length: Math.max(0, h.left - 1) }, () => part('dot')),
+    ...(h.left ? [part('goal', h.goal)] : []),
+  );
+}
+
 /** 클리어 / 쓰러짐 화면 */
 export function showEnd(s: EndSummary): void {
   el('endTitle').textContent = s.win ? '스테이지 클리어' : '쓰러졌어요';
@@ -122,6 +140,7 @@ export function showEnd(s: EndSummary): void {
     el('btnRetry').textContent = '한 번 더';
   }
   el('endOv').classList.toggle('record', !!s.hunt?.fresh);
+  drawTrail(s.hunt);
   el('endTip').hidden = !s.tip;
   el('endTip').textContent = s.tip;
   el('btnMenu').classList.toggle('urge', !!s.tip);

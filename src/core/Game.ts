@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, toHearing, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, toHearing, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -20,7 +20,7 @@ import { PlayClock } from './PlayClock';
 import { dueWords, isDue, recordReview } from './Review';
 import { dailyReward, dailyView, dayKey, recordCorrect } from './Daily';
 import { drawDaily } from '../ui/DailyView';
-import { canSpeak, initVoice, setVoiceEnabled, speak } from '../audio/Voice';
+import { canSpeak, initVoice, setVoiceEnabled, speak, wakeVoice } from '../audio/Voice';
 import { musicState, playMusic, setMusicEnabled } from '../audio/Music';
 import { Goblin } from '../entities/Goblin';
 import { Player } from '../entities/Player';
@@ -38,7 +38,7 @@ import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, 
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
-import { huntGrow, huntMaterial, huntStage, openCell } from './Endless';
+import { huntGrow, huntMaterial, huntStage, huntTrail, openCell } from './Endless';
 import { errandFind, errandOf, pathEnd, errandTarget, type Errand } from './Errand';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
@@ -450,6 +450,7 @@ export class Game {
   /** 시작 화면의 "모험 시작": 처음이면 바로 1스테이지, 깬 스테이지가 있으면 스테이지 목록 */
   start(): void {
     unlockAudio();
+    wakeVoice();
     if (!this.save.stages[STAGES[0].id]) this.play(0);
     else this.enterVillage();
   }
@@ -478,6 +479,7 @@ export class Game {
     this.mapName = ''; // 지난 판에 칸을 비운 마당이 남지 않게 늘 새로 읽는다
     this.huntMat = huntMaterial(MATERIALS, this.save.forge.mats);
     unlockAudio();
+    wakeVoice();
     hideStart();
     hideEnd();
     this.select.close();
@@ -669,6 +671,7 @@ export class Game {
   enterVillage(): void {
     this.started = true;
     unlockAudio();
+    wakeVoice();
     hideStart();
     hideEnd();
     this.select.close();
@@ -900,6 +903,7 @@ export class Game {
     const id = twist ?? (today?.index === index ? today.id : undefined);
     this.twistData = !hard && id ? twistStage(STAGES[index], id, CONFIG.replay.twistTone) : null;
     unlockAudio();
+    wakeVoice();
     hideStart();
     hideEnd();
     this.select.close();
@@ -970,7 +974,7 @@ export class Game {
         stars === 1 ? `퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? `퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
       hasNext: win && !this.hardData && this.stageIndex + 1 < STAGES.length,
       isLast,
-      hunt: this.huntData ? { wave, best: this.save.profile.hunt, fresh: freshHunt } : null,
+      hunt: this.huntData ? { wave, best: this.save.profile.hunt, fresh: freshHunt, ...huntTrail(this.huntData.waves, this.flow.index), goal: CONFIG.hunt.legs.at(-1)!.name } : null,
       ending: this.ending
         ? {
             ...finaleText(STAGES, (k) => CONFIG.enemies[k as EnemyKind]?.name ?? k),
@@ -1030,6 +1034,7 @@ export class Game {
     setMusicEnabled(this.save.sound && this.save.music);
     persist(this.save);
     unlockAudio();
+    wakeVoice();
   }
 
   private updateStartNote(): void {
@@ -1999,7 +2004,7 @@ export class Game {
     this.bubble.setHead(this.quiz.phase ? 'phase' : revive ? 'revive' : null);
     this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
     const hear = this.quiz.question.kind === 'hear';
-    this.quiz.hush = hear ? CONFIG.quiz.hearReveal : 0;
+    this.quiz.hush = hear ? hearWait(this.quiz.question.word.vi) : 0;
     if (hear) speak(this.quiz.question.word.vi);
   }
 

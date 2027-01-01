@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type EnemyKind } from '../src/config';
-import { huntBudget, huntGrow, huntLeg, huntMaterial, huntOrder, huntStage, huntWave, openCell } from '../src/core/Endless';
+import { huntBudget, huntGrow, huntLeg, huntMaterial, huntOrder, huntStage, huntTrail, huntWave, openCell } from '../src/core/Endless';
 import { sanitizeProfile } from '../src/core/Progress';
 import type { Material } from '../src/core/Forge';
 import { THEMES } from '../src/render/themes';
@@ -90,6 +90,15 @@ describe('끝없는 사냥터', () => {
         expect(CONFIG.enemies[w.enemies[0]].quizCount).toBe(1); // 정예는 문제 하나짜리 몬스터만
       });
     expect(seen.size).toBe(2);
+  });
+  it('지나온 길: 들른 마당과 용의 둥지까지 남은 수', () => {
+    const st = huntStage(seeded(5));
+    expect(huntTrail(st.waves, 0)).toEqual({ been: [c.legs.find((l) => l.map === st.map)!.name], left: c.legs.length - 1 });
+    expect(huntTrail(st.waves, c.every).been).toHaveLength(2);
+    const nest = huntTrail(st.waves, c.every * (c.legs.length - 1));
+    expect([nest.been.at(-1), nest.left]).toEqual(['용의 둥지', 0]);
+    expect(huntTrail(st.waves, 40).been).toHaveLength(c.legs.length); // 한 바퀴를 넘으면 마지막 일곱 곳만
+    expect(huntTrail(st.waves, 40).left).toBe(0);
   });
   it('웨이브가 지날수록 세지고, 시작은 늘 같음', () => {
     expect(huntGrow(0)).toEqual({ hp: 1, damage: 1 });

@@ -68,6 +68,13 @@ export function huntStage(rng: Rng, c: Cfg = CONFIG.hunt): StageData {
   return { id: HUNT_ID, name: '끝없는 사냥터', map: c.legs[order[0]].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, order, c)) };
 }
 
+/** 결과 화면의 지나온 길: 들른 마당 이름들과, 용의 둥지까지 아직 못 간 곳의 수 (둥지에 닿았으면 0) */
+export function huntTrail(waves: readonly WaveData[], index: number, c: Cfg = CONFIG.hunt): { been: string[]; left: number } {
+  const been: string[] = [];
+  for (let i = 0; i <= index && i < waves.length; i += c.every) been.push(c.legs.find((l) => l.map === waves[i].map)?.name ?? '');
+  return { been: been.slice(-c.legs.length), left: Math.max(0, c.legs.length - been.length) };
+}
+
 /** 그 칸이 걸을 수 없는 칸이면 바닥으로 바꾼 새 줄들 (마당을 바꿔 끼울 때 플레이어가 갇히지 않게) */
 export function openCell(rows: string[], at: Cell): string[] {
   if (WALK_TILES.includes(rows[at.r][at.c])) return rows;

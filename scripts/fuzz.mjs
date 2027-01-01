@@ -197,7 +197,7 @@ try {
   const todo = Array.from({ length: RUNS }, (_, i) => SEED + i);
   await Promise.all([0, 1, 2].map(async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    // 점검용 브라우저에는 베트남어 음성이 없다 → 소리 없는 가짜 음성을 넣어 듣기 문제도 나오게
+    // 베트남어 음성이 없는 PC에서도 듣기 문제가 나오게, 소리 없는 가짜 음성을 넣는다
     await page.addInitScript(() => {
       speechSynthesis.getVoices = () => [{ lang: 'vi-VN', name: 'fake' }];
       speechSynthesis.speak = () => {};

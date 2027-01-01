@@ -2140,6 +2140,7 @@ export class Game {
     const pair = tonePair(q, WORDS);
     if (!pair) return;
     this.run.mixedUp.set(pair[0].vi, pair[1]);
+    speak(pair[0].vi, pair[1].vi); // 맞는 말 → 헷갈린 말
     this.pendingToasts.push([pair.map((w) => `<b lang="vi">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
   }
 

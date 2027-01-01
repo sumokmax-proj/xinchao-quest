@@ -1,3 +1,4 @@
+import { hasVietnameseVoice, speak } from '../audio/Voice';
 import { el } from './dom';
 import { badgeIcon } from './badges';
 import { starRow } from './stars';
@@ -29,7 +30,6 @@ export interface EndSummary {
   hp: { now: number; max: number } | null;
 }
 
-/** 단어 목록(베트남어 → 뜻)을 <ul>에 채운다. 비어 있으면 empty 문구 한 줄 */
 /** "↔ có 있다": 성조만 다른 말을 나란히 보여 주는 작은 줄 */
 export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElement {
   const n = document.createElement('small');
@@ -45,6 +45,7 @@ export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElem
   return n;
 }
 
+/** 단어 목록(베트남어 → 뜻)을 <ul>에 채운다. 비어 있으면 숨긴다 */
 function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['mixedUp']): void {
   const ul = el(id);
   ul.replaceChildren();
@@ -58,6 +59,11 @@ function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['m
     li.append(a, span);
     const pair = pairs?.get(vi);
     if (pair) li.append(pairNote([pair]));
+    if (hasVietnameseVoice()) {
+      // 도감처럼, 누르면 들려준다
+      li.classList.add('speak');
+      li.addEventListener('click', () => speak(vi, ...(pair ? [pair.vi] : [])));
+    }
     ul.appendChild(li);
   });
   ul.hidden = !words.size; // 0개면 제목만으로 충분하다

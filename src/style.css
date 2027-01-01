@@ -283,8 +283,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrow span{color:var(--muted);font-size:13px;text-align:right}
 .wrow:disabled{cursor:default;opacity:1}
 .wrow.locked b{color:rgba(255,255,255,.28);letter-spacing:2px}
-.wrow.speak::after{content:"";width:18px;height:18px;flex:none;background:var(--teal);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat}
-.wrow.speak:active{background:rgba(92,200,192,.25)}
+.wrongs li.speak{cursor:pointer}
+.wrongs li.speak>b{flex:1}
+.wrow.speak::after,.wrongs li.speak::after{content:"";width:18px;height:18px;flex:none;background:var(--teal);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat}
+.wrow.speak:active,.wrongs li.speak:active{background:rgba(92,200,192,.25)}
 /* 성조만 다른 짝: 단어 줄 아래에 작게 */
 .wrongs li:has(.pair),.wrow:has(.pair){flex-wrap:wrap}
 .pair{order:1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;text-align:left;color:var(--muted)}

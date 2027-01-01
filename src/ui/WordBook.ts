@@ -101,7 +101,9 @@ export class WordBook {
 
   /** 오답노트 한 줄: 점(●)은 오답노트에서 빠지기까지 맞힌 횟수 */
   private wrongRow(w: WrongEntry): HTMLElement {
-    const b = this.speakRow(w.vi);
+    // 이미 배운 말 중 성조만 다른 짝 (아직 못 맞힌 말은 도감에서 가려져 있으므로 보여 주지 않음). 누르면 짝까지 이어서 들려준다
+    const pairs = toneSiblings(this.words, w).filter((x) => isCollected(this.dex, x.vi));
+    const b = this.speakRow(w.vi, ...pairs.map((x) => x.vi));
     const vi = document.createElement('b');
     vi.lang = 'vi';
     vi.textContent = w.vi;
@@ -112,19 +114,17 @@ export class WordBook {
     dots.className = 'dots';
     dots.textContent = '●'.repeat(w.score - 1) + '○'.repeat(Math.max(0, need - (w.score - 1)));
     b.append(vi, ko, dots);
-    // 이미 배운 말 중 성조만 다른 짝 (아직 못 맞힌 말은 도감에서 가려져 있으므로 보여 주지 않음)
-    const pairs = toneSiblings(this.words, w).filter((x) => isCollected(this.dex, x.vi));
     if (pairs.length) b.append(pairNote(pairs));
     return b;
   }
 
-  private speakRow(vi: string | null): HTMLButtonElement {
+  private speakRow(vi: string | null, ...then: string[]): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'wrow';
     if (vi && hasVietnameseVoice()) {
       b.classList.add('speak');
-      b.addEventListener('click', () => speak(vi));
+      b.addEventListener('click', () => speak(vi, ...then));
     } else {
       b.disabled = true;
     }

@@ -32,15 +32,18 @@ export function setVoiceEnabled(on: boolean): void {
   enabled = on;
 }
 
-export function speak(text: string): void {
+/** 발음을 들려준다. 여러 개면 차례로 (성조만 다른 짝을 이어 들어야 차이가 들린다) */
+export function speak(...texts: string[]): void {
   if (!viVoice || !enabled) return;
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = viVoice;
-    u.lang = viVoice.lang;
-    u.rate = 0.85;
-    speechSynthesis.speak(u);
+    for (const text of texts) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = viVoice;
+      u.lang = viVoice.lang;
+      u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }
   } catch {
     /* 무시 */
   }

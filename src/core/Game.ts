@@ -212,7 +212,9 @@ export class Game {
 
   /** 스토리 컷: 처음 한 번만. 보는 동안 게임은 멈춘다 */
   private story(id: string, then: () => void): void {
-    if (this.seen(id) || !STORY[id]) {
+    if (this.seen(id) || !STORY[id] || !CONFIG.story.cartoons) {
+      // 컷을 꺼 두어도 "마을을 안다"는 기록은 남긴다 (결과 화면·마을 재건 안내가 이 기록을 본다)
+      if (id === 'village') this.markSeen(id);
       then();
       return;
     }

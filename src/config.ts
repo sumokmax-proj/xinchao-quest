@@ -421,6 +421,11 @@ export const CONFIG = {
     goldenTime: 12, // 이 시간 안에 못 잡으면 도망감
   },
 
+  /** 스토리 표시 (결정 #36): 카툰 컷은 꺼 둔다. 그림·대사(ui/cartoonArt.ts, data/story.json)는 그대로 있어서 true로 바꾸면 다시 나온다 */
+  story: {
+    cartoons: false as boolean,
+  },
+
   camera: {
     viewWidth: 7.6, // 화면 가로에 보이는 칸 수
     offset: { x: 0, y: 12, z: 6.5 },

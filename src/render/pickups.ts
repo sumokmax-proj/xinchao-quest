@@ -42,3 +42,20 @@ export function disposePickup(scene: THREE.Scene, m: PickupModel): void {
   scene.remove(m.group);
   disposeObject(m.group);
 }
+
+/** 바닥에 그린 화살표: 길 듣고 찾기의 출발점. 화면 위쪽을 가리킨다 */
+export type GroundArrow = THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>;
+export function makeGroundArrow(scene: THREE.Scene, x: number, z: number): GroundArrow {
+  const s = new THREE.Shape();
+  for (const [i, [px, py]] of [[0, 0.42], [0.36, 0.04], [0.14, 0.04], [0.14, -0.4], [-0.14, -0.4], [-0.14, 0.04], [-0.36, 0.04]].entries()) i ? s.lineTo(px, py) : s.moveTo(px, py);
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.95, depthWrite: false }));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, 0.04, z);
+  scene.add(mesh);
+  return mesh;
+}
+export function disposeGroundArrow(scene: THREE.Scene, a: GroundArrow): void {
+  scene.remove(a);
+  a.geometry.dispose();
+  a.material.dispose();
+}

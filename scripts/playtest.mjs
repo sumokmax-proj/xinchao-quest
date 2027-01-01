@@ -199,6 +199,12 @@ async function villageRoutine(page, rng, shot, flags) {
       s.map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'G' && !target && s.map[r - 1]?.[c] === '.') target = { c, r }; }));
     } else {
       const want = plan[step];
+      // 길 듣고 찾기: 맞는 곳(첫째)으로 걸어가 밟는다
+      if (want === 'errand' && s.phrase && s.player.ready) {
+        const at = s.phrase.pieces[0];
+        const go = firstStep(s, s.player, (n) => n.c === at.c && n.r === at.r, new Set());
+        if (go) { await page.keyboard.press(go.key); await page.waitForTimeout(60); continue; }
+      }
       // 심부름: 표시가 있는 사람을 차례로 찾아간다 (끝나면 target이 없어져서 다음 할 일로)
       const list = s.npcs.filter((n) => (want === 'errand' ? n.id === s.errand?.target : n.role === want));
       target = list.length ? list[Math.floor(rng() * list.length)] : null;

@@ -41,6 +41,8 @@ export interface VillageData {
   theme?: string;
   rows: string[];
   start: Cell;
+  /** 길 듣고 찾기 심부름의 출발 화살표 (위쪽을 봄) */
+  arrow: Cell;
   spawnArea: { minC: number; maxC: number; minR: number; maxR: number };
   buildings: Building[];
   npcs: Npc[];

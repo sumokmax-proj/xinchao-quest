@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import villageJson from '../src/data/village.json';
 import stages from '../src/data/stages.json';
-import { ERRAND_DONE, errandFind, errandOf, errandTarget, freshErrand, sanitizeErrand } from '../src/core/Errand';
+import { ERRAND_DONE, errandFind, errandOf, errandTarget, pathEnd, freshErrand, sanitizeErrand } from '../src/core/Errand';
 import type { VillageData } from '../src/core/Village';
 
 const V = villageJson as unknown as VillageData;
@@ -13,7 +13,7 @@ describe('마을 심부름', () => {
     for (const e of V.errands) {
       expect(all).toContain(e.from);
       // 전하기(to·tell·reply)이거나 찾아 오기(find)이거나 둘 중 하나
-      expect(!!e.find, e.id).toBe(!e.to && !e.tell && !e.reply);
+      expect(!!e.find !== !!e.path, e.id).toBe(!e.to && !e.tell && !e.reply);
       if (e.to) expect(all).toContain(e.to);
       expect(e.from).not.toBe(e.to);
       if (e.find) {
@@ -25,6 +25,24 @@ describe('마을 심부름', () => {
         for (const t of [q.q, q.ko, q.right, q.rightKo, q.wrong, q.wrongKo]) expect(t.length, e.id).toBeGreaterThan(0);
       }
       for (const l of [e.ask, e.reply ?? e.ask]) expect(l.vi.length * l.ko.length).toBeGreaterThan(0);
+    }
+  });
+  it('길 듣고 찾기: 들은 말과 길이 같고, 세 곳 모두 걸어갈 수 있고, 가는 길에 다른 곳을 밟지 않는다', () => {
+    const num = ['', 'một', 'hai', 'ba', 'bốn', 'năm'];
+    const free = (c: number, r: number) => V.rows[r][c] === '.' && !V.npcs.some((n) => n.at.c === c && n.at.r === r);
+    for (const e of V.errands.filter((x) => x.path)) {
+      const p = e.path!;
+      expect(e.ask.vi).toContain(`đi thẳng ${num[p.go]} bước, ${p.turn === 'left' ? 'rẽ trái' : 'rẽ phải'}, đi ${num[p.then]} bước`);
+      const end = pathEnd(V.arrow, p);
+      const spots = [end, ...p.decoys];
+      expect(new Set(spots.map((s) => `${s.c},${s.r}`)).size).toBe(3);
+      const side = p.turn === 'left' ? -1 : 1;
+      const way = [...Array.from({ length: p.go + 1 }, (_, i) => ({ c: V.arrow.c, r: V.arrow.r - i })), ...Array.from({ length: p.then }, (_, i) => ({ c: V.arrow.c + side * (i + 1), r: end.r }))];
+      for (const w of [...way, ...spots]) expect(free(w.c, w.r), `${e.id} ${w.c},${w.r}`).toBe(true);
+      for (const d of p.decoys) expect(way).not.toContainEqual(d);
+      // 부탁받은 자리에서 바로 밟히지 않게
+      const from = V.npcs.find((n) => n.id === e.from)!.at;
+      for (const s of spots) expect(Math.abs(s.c - from.c) + Math.abs(s.r - from.r)).toBeGreaterThan(1);
     }
   });
   it('같은 날은 같은 심부름이고, 어디까지 했는지 남는다', () => {

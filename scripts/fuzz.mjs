@@ -127,7 +127,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
     const names = document.querySelectorAll('.pickname').length;
     const want = s.run.pickups.length + (s.phrase?.pieces.length ?? 0);
     if (names !== want) report('이름표가 남거나 모자람', `${names}개, 있어야 할 것 ${want} (${s.mode})`);
-    if (s.mode === 'village' && (s.goblins.length || s.phrase || s.run.pickups.length)) report('마을에 전투 물건이 남음');
+    if (s.mode === 'village' && (s.goblins.length || (s.phrase && s.errand?.step !== 1) || s.run.pickups.length)) report('마을에 전투 물건이 남음');
     if (rng() < 0.01) {
       const now = g.settings;
       const mats = Object.fromEntries(Object.entries(now.forge.mats).filter(([, n]) => n)); // 0개는 저장하지 않아도 같은 뜻

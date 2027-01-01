@@ -1,4 +1,5 @@
 import { dayHash } from './Twist';
+import type { Cell } from '../world/Grid';
 import type { VillageQuestion } from './Village';
 
 /**
@@ -8,6 +9,7 @@ import type { VillageQuestion } from './Village';
  *   2 돌아오기: from에게 돌아와 대답한다 → 보상
  *   3 끝 (내일 새 부탁)
  * 찾아 오기(find)는 1이 다르다: 부탁에 나온 곳의 스테이지로 가서, 구역을 비우면 떨어지는 물건 둘 중 맞는 것을 줍는다.
+ * 길 듣고 찾기(path)도 1이 다르다: 마을 화살표에서 들은 대로 걸어가, 반짝이는 곳 셋 중 맞는 곳을 밟는다.
  * 틀려도 잃는 것은 없고 다시 말을 걸면 된다.
  */
 export interface ErrandLine {
@@ -24,6 +26,8 @@ export interface Errand {
   reply?: ErrandLine; // 제대로 전했을 때 to의 대답
   /** 찾아 오기: 어느 스테이지에, 무엇을 (decoy는 함께 떨어지는 다른 물건) */
   find?: { stage: string; item: ErrandLine; decoy: ErrandLine };
+  /** 길 듣고 찾기: 화살표에서 go걸음, turn으로 꺾어 then걸음. decoys는 다른 반짝이는 곳 */
+  path?: { go: number; turn: 'left' | 'right'; then: number; decoys: Cell[]; item: ErrandLine };
   /** from에게 돌아왔을 때. q는 from의 말 */
   back: VillageQuestion;
   status?: string;
@@ -53,6 +57,9 @@ export function errandOf(list: readonly Errand[], state: ErrandState, today: str
 
 /** 지금 말을 걸어야 할 사람 (끝났거나 들판에서 찾는 중이면 null) */
 export const errandTarget = (e: Errand, step: number): string | null => (step >= ERRAND_DONE ? null : step === 1 ? (e.to ?? null) : e.from);
+
+/** 들은 길의 끝 칸 (화살표는 늘 화면 위쪽을 본다) */
+export const pathEnd = (arrow: Cell, p: NonNullable<Errand['path']>): Cell => ({ c: arrow.c + (p.turn === 'left' ? -p.then : p.then), r: arrow.r - p.go });
 
 /** 이 스테이지에서 찾을 물건이 있나 */
 export const errandFind = (e: Errand | null, step: number, stage: string): Errand['find'] | null => (e?.find && step === 1 && e.find.stage === stage ? e.find : null);

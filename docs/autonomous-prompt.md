@@ -16,7 +16,11 @@
 자율 개발 시작. 나는 자리를 비우니 나에게 묻지 말고 스스로 끝까지 진행해. 너는 이 게임의 기획자·개발자·QA를 모두 맡는다.
 
 준비:
-1. git pull, npm install 하고 npm run playtest가 도는지 확인해.
+0. 최신 소스 확인 (다른 세션에서 더 개발했을 수 있어):
+   - git status로 지금 브랜치가 main인지, 커밋 안 된 변경이 있는지 확인해. 커밋 안 된 변경이 있으면 지우지 말고 내용을 보고, 쓸모 있으면 커밋, 아니면 일지에 적고 나에게 남겨.
+   - git fetch origin 후 git pull. 충돌이 나면 force push·reset으로 덮지 말고 병합해서 해결해.
+   - git log --oneline -5와 git status로 로컬이 origin/main과 같아졌는지, docs/stage-design.md가 있는지 확인하고, 마지막 커밋 해시를 일지에 적어.
+1. npm install 하고 npm run playtest가 도는지 확인해.
 2. docs/stage-design.md를 가장 먼저 꼼꼼히 읽어. 이번 작업의 기준이야 (재미 정의, 10스테이지, 난이도·퀴즈 곡선, 파밍, 반복 플레이, 점검 방법).
 3. CLAUDE.md("자율 개발 모드"), docs/completion-roadmap.md("현재 위치"와 "M7"), docs/self-review-rubric.md, docs/dev-journal.md 마지막 사이클과 "오너에게", docs/game-design.md, docs/decisions-log.md(#30~#36), docs/owner-checklist.md를 읽어.
 

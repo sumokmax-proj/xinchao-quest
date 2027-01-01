@@ -124,12 +124,12 @@
   {"vi": "Cho tôi mang về", "ko": "포장해 주세요", "topic": "주문", "pair": "Tính tiền giúp tôi", "blank": ["mang về", "ăn ở đây"]},
   {"vi": "Món này ngon lắm", "ko": "이 음식 정말 맛있어요", "topic": "주문", "pair": "Món này có cay không?", "blank": ["ngon", "cay"]},
   {"vi": "Món này có cay không?", "ko": "이 음식 매워요?", "topic": "주문", "pair": "Món này ngon lắm", "blank": ["cay", "ngon"]},
-  {"vi": "Cá này tươi không?", "ko": "이 생선 싱싱해요?", "topic": "시장", "pair": "Quả này ngọt không?"},
-  {"vi": "Quả này ngọt không?", "ko": "이 과일 달아요?", "topic": "시장", "pair": "Cá này tươi không?"},
-  {"vi": "Cho tôi một bát phở", "ko": "쌀국수 한 그릇 주세요", "topic": "음식", "pair": "Cho tôi một cốc nước"},
-  {"vi": "Cho tôi một cốc nước", "ko": "물 한 컵 주세요", "topic": "음식", "pair": "Cho tôi một bát phở"},
-  {"vi": "Đi thẳng rồi rẽ trái", "ko": "쭉 가서 왼쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ phải"},
-  {"vi": "Đi thẳng rồi rẽ phải", "ko": "쭉 가서 오른쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ trái"},
-  {"vi": "Hôm nay tôi bận", "ko": "오늘은 바빠요", "topic": "시간", "pair": "Ngày mai tôi rảnh"},
-  {"vi": "Ngày mai tôi rảnh", "ko": "내일은 시간 있어요", "topic": "시간", "pair": "Hôm nay tôi bận"}
+  {"vi": "Cá này tươi không?", "ko": "이 생선 싱싱해요?", "topic": "시장", "pair": "Quả này ngọt không?", "blank": ["tươi", "cay"]},
+  {"vi": "Quả này ngọt không?", "ko": "이 과일 달아요?", "topic": "시장", "pair": "Cá này tươi không?", "blank": ["ngọt", "cay"]},
+  {"vi": "Cho tôi một bát phở", "ko": "쌀국수 한 그릇 주세요", "topic": "음식", "pair": "Cho tôi một cốc nước", "blank": ["bát", "cốc"]},
+  {"vi": "Cho tôi một cốc nước", "ko": "물 한 컵 주세요", "topic": "음식", "pair": "Cho tôi một bát phở", "blank": ["nước", "trà"]},
+  {"vi": "Đi thẳng rồi rẽ trái", "ko": "쭉 가서 왼쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ phải", "blank": ["trái", "phải"]},
+  {"vi": "Đi thẳng rồi rẽ phải", "ko": "쭉 가서 오른쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ trái", "blank": ["phải", "trái"]},
+  {"vi": "Hôm nay tôi bận", "ko": "오늘은 바빠요", "topic": "시간", "pair": "Ngày mai tôi rảnh", "blank": ["bận", "rảnh"]},
+  {"vi": "Ngày mai tôi rảnh", "ko": "내일은 시간 있어요", "topic": "시간", "pair": "Hôm nay tôi bận", "blank": ["Ngày mai", "Hôm nay"]}
 ]

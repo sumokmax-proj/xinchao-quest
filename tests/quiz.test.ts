@@ -42,7 +42,7 @@ describe('문제 만들기', () => {
   });
   it('빈칸 문제: 비울 말이 문장에 꼭 한 번 나오고, 틀린 말은 다르며 문장에 없음', () => {
     const blanks = (words as Word[]).filter((w) => w.blank);
-    expect(blanks.length).toBeGreaterThanOrEqual(36);
+    expect(blanks.length).toBeGreaterThanOrEqual(44);
     for (const w of blanks) {
       const [right, wrong] = w.blank!;
       expect(w.blank).toHaveLength(2);

@@ -13,7 +13,8 @@
  *   --headed           브라우저 창을 띄워서 보기
  *   --review 8         어제 틀려서 오늘 부활한 단어 N개가 있는 저장으로 시작 (간격 복습 확인용. --stage 2 이상과 함께)
  *   --keep-save        판마다 저장을 지우지 않고 이어서 플레이 (진행 저장 확인용. 기본은 매 판 새로 시작)
- *   --stage 3          3스테이지부터 (앞 스테이지는 깬 것으로, 레벨은 --level 또는 스테이지에 맞는 추정값)
+ *   --stage 3          3스테이지부터 (앞 스테이지는 깬 것으로, 레벨·장비·강화는 보통 도착 상태. scripts/arrival.mjs)
+ *   --bare             장비·강화 없이 시작 (--stage와 함께)
  *   --hard             심화 버전 (--stage와 함께)
  *   --level 6          시작 레벨 (--stage와 함께)
  *   --campaign         이기면 다음 스테이지, 지면 같은 스테이지를 다시 (마지막 스테이지를 깨거나 --max-plays까지)
@@ -31,6 +32,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { DIRS, firstStep, makeBot, seeded } from './bot.mjs';
+import { ARRIVAL } from './arrival.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -56,7 +58,6 @@ const GOLDEN = args.includes('--golden');
 const WORDS = JSON.parse(readFileSync('src/data/words.json', 'utf8'));
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
 /** --stage로 건너뛸 때 시작 레벨 추정 (캠페인 점검 결과로 맞춤) */
-const LEVEL_GUESS = [1, 4, 5, 7, 9, 11, 13, 14, 16, 17];
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const OUT = join('playtest-output', stamp);
@@ -485,17 +486,19 @@ async function playOnce(context, url, run) {
   await page.goto(url);
   await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
   if (!KEEP_SAVE || run === 1) {
-    const level = Number(START_LEVEL ?? LEVEL_GUESS[START_STAGE - 1] ?? 1);
+    const come = ARRIVAL[START_STAGE - 1];
+    const level = Number(START_LEVEL ?? come.level);
+    const kit = args.includes('--bare') ? {} : { inventory: { bag: come.bag, gear: come.gear, trinket: null }, forge: { mats: {}, weapon: come.forge[0], armor: come.forge[1], dry: 0 } };
     const stages = Object.fromEntries(STAGES.slice(0, START_STAGE - (HARD ? 0 : 1)).map((st) => [st.id, { clears: 1, best: 0 }]));
     const review = Object.fromEntries(WORDS.slice(0, REVIEW).map((w) => [w.vi, { step: 0, due: '2000-01-01' }]));
     await page.evaluate(
-      ({ level, stages, skip, review }) => {
+      ({ level, stages, skip, review, kit }) => {
         try {
           localStorage.clear();
-          if (skip) localStorage.setItem('xinchao-3d-v1', JSON.stringify({ answeredQuiz: true, stages, review, profile: { level, exp: 0, gold: 0, runs: 1 } }));
+          if (skip) localStorage.setItem('xinchao-3d-v1', JSON.stringify({ answeredQuiz: true, stages, review, ...kit, profile: { level, exp: 0, gold: 0, runs: 1 } }));
         } catch {}
       },
-      { level, stages, skip: START_STAGE > 1, review },
+      { level, stages, skip: START_STAGE > 1, review, kit },
     );
     await page.reload();
     await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });

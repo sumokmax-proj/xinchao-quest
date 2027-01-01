@@ -2,7 +2,7 @@
  * 빠른 모의 플레이 (npm run sim). 화면을 그리지 않고 가짜 시계로 게임을 돌려, 클리어율·맞은 횟수·시간을 많이 잰다.
  * 게임 규칙은 진짜 그대로다 (Game.update를 그대로 부른다). 스크린샷·프레임·사람 눈으로 볼 것은 playtest로 본다.
  *   node scripts/sim.mjs --stage 1,2,3 --runs 20 --dodge 0.7 --wrong-rate 0.2 --react 0.2
- *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
+ *   --level 5   시작 레벨 (없으면 스테이지마다 보통 도착 상태: 레벨·장비·강화, scripts/arrival.mjs)   --bare 장비·강화 없이   --gear sword1,armor1   장비   --bag banhmi,pho   음식
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --twist fog   오늘의 변형으로 (fog·mirror·golden·tone·pieces)
@@ -16,14 +16,17 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
+import { ARRIVAL } from './arrival.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => (args.includes('--' + name) ? args[args.indexOf('--' + name) + 1] : def);
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
-const LEVELS = [1, 4, 5, 7, 9, 11, 13, 14, 16, 17]; // 캠페인 모의 플레이에서 잰 도착 레벨
 const HUNT = args.includes('--hunt');
 const list = HUNT ? [0, 1, 2] : opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
 const RUNS = Number(opt('runs', 12));
+// 장비·강화·가방을 하나라도 직접 정했으면 그대로, 아니면 그 스테이지에 도착할 때의 보통 장비·강화
+const OWN = HUNT || ['gear', 'forge', 'bag', 'bare'].some((n) => args.includes('--' + n));
+const arrive = (i) => (OWN ? {} : { gear: ARRIVAL[i].gear, forge: ARRIVAL[i].forge, bag: ARRIVAL[i].bag });
 const base = {
   dodge: Number(opt('dodge', 0.7)),
   wrongRate: Number(opt('wrong-rate', 0.2)),
@@ -212,14 +215,14 @@ try {
       while (jobs.length) {
         const i = jobs.shift();
         const rows = [];
-        for (let n = 0; n < RUNS; n++) rows.push(await page.evaluate(playInPage, { ...base, botUrl, stage: i, seed: 100 + n * 17 + i, level: Number(opt('level', HUNT ? 19 : (LEVELS[i] ?? 12))) }));
+        for (let n = 0; n < RUNS; n++) rows.push(await page.evaluate(playInPage, { ...base, ...arrive(i), botUrl, stage: i, seed: 100 + n * 17 + i, level: Number(opt('level', HUNT ? 19 : ARRIVAL[i].level)) }));
         out.set(i, { rows, errors: [...errors] });
         errors.clear();
       }
       await page.close();
     }),
   );
-  console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
+  console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${!OWN ? ', 스테이지마다 보통 도착 상태(장비·강화·반미 2개)' : base.gear.length ? ', 장비 ' + base.gear.join('+') : ', 장비 없음'}`);
   if (HUNT) {
     const rows = list.flatMap((i) => out.get(i).rows).sort((a, b) => a.wave - b.wave);
     const avg = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;

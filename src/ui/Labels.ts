@@ -11,11 +11,12 @@ export function toScreen(camera: THREE.Camera, x: number, y: number, z: number):
 }
 
 /** 떠오르는 숫자 (데미지, 회복, 보상) */
-export function floatText(camera: THREE.Camera, x: number, y: number, z: number, text: string, cls = ''): void {
+export function floatText(camera: THREE.Camera, x: number, y: number, z: number, text: string, cls = '', color = ''): void {
   const p = toScreen(camera, x, y, z);
   const s = document.createElement('div');
   s.className = 'float ' + cls;
   s.textContent = text;
+  if (color) s.style.setProperty('--c', color);
   s.style.left = p.x + 'px';
   s.style.top = p.y + 'px';
   el('labels').appendChild(s);

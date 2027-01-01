@@ -3,6 +3,7 @@ import { starRow } from './stars';
 
 export interface EndSummary {
   win: boolean;
+  material: string; // 이번 판에 모은 재료 (없으면 '')
   stageName: string;
   stars: number; // 이번 판의 별 (0 = 짐)
   starHint: string; // 다음 별을 받는 조건 한 줄 (다 받았으면 '')
@@ -115,6 +116,7 @@ export function showEnd(s: EndSummary): void {
         ['처치한 몬스터', s.kills + '마리'],
         ['레벨', 'Lv ' + s.level],
         ['걸린 시간', time(s.seconds)],
+        ...(s.material ? ([['모은 재료', s.material]] as [string, string][]) : []),
         ...(s.hp ? ([['남은 HP', `${s.hp.now} / ${s.hp.max} · 마을에서 회복`]] as [string, string][]) : []),
       ];
   const dl = el('endStats');

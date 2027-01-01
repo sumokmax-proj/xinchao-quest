@@ -3,6 +3,8 @@
  * 게임 규칙은 진짜 그대로다 (Game.update를 그대로 부른다). 스크린샷·프레임·사람 눈으로 볼 것은 playtest로 본다.
  *   node scripts/sim.mjs --stage 1,2,3 --runs 20 --dodge 0.7 --wrong-rate 0.2 --react 0.2
  *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
+ *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
+ *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
  */
@@ -13,7 +15,7 @@ import { chromium } from 'playwright';
 const args = process.argv.slice(2);
 const opt = (name, def) => (args.includes('--' + name) ? args[args.indexOf('--' + name) + 1] : def);
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
-const LEVELS = [1, 3, 5, 7, 9, 11, 13, 14, 16, 18];
+const LEVELS = [1, 4, 5, 7, 9, 11, 13, 14, 16, 17]; // 캠페인 모의 플레이에서 잰 도착 레벨
 const list = opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
 const RUNS = Number(opt('runs', 12));
 const base = {
@@ -22,8 +24,41 @@ const base = {
   react: Number(opt('react', 0.2)),
   gear: opt('gear', '').split(',').filter(Boolean),
   bag: opt('bag', '').split(',').filter(Boolean),
+  forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
 };
+
+/** 마을에 들르기: 장비 → 강화 → 반미 (사람처럼 살 수 있으면 산다). shop=false면 쉬기만 */
+function villageInPage({ save, shop }) {
+  const game = window.__game;
+  game.save = { ...game.save, ...save, profile: { ...save.profile, hpLost: 0 } };
+  if (shop) {
+    for (const id of ['armor1', 'sword1', 'armor2', 'sword2']) game.buyItem(id);
+    for (let i = 0; i < 3; i++) for (const slot of ['armor', 'weapon']) game.upgradeGear(slot);
+    for (let i = 0; i < 2; i++) game.buyItem('banhmi');
+  }
+  return JSON.parse(JSON.stringify(game.save));
+}
+
+/** 처음부터 엔딩까지 (--campaign): 저장을 이어 가며, 지면 마을에 들렀다 다시. 스테이지마다 몇 번 만에 깼는지 */
+async function campaign(page, seed, o, shop) {
+  let save = { answeredQuiz: true, sound: false, music: false, stages: {}, seen: ['village', 'bonus', 'king', 'kingFall', 'finale', 'dragon', 'intro'] };
+  const rows = [];
+  for (let i = 0; i < STAGES.length; i++) {
+    let tries = 0;
+    let r;
+    let seconds = 0;
+    do {
+      r = await page.evaluate(playInPage, { ...o, stage: i, seed: seed + i * 31 + tries * 977, save });
+      seconds += r.seconds;
+      tries++;
+      save = await page.evaluate(villageInPage, { save: r.save, shop });
+    } while (r.result !== 'win' && tries < 8);
+    rows.push({ minHp: r.minHp, mats: r.mats, tries, seconds, level: r.level, won: r.result === 'win', w: save.forge.weapon, a: save.forge.armor, gear: save.inventory.gear.length, gold: save.profile.gold });
+    if (r.result !== 'win') break;
+  }
+  return rows;
+}
 
 /** 브라우저 안에서 한 판 */
 async function playInPage(o) {
@@ -33,8 +68,9 @@ async function playInPage(o) {
   const rng = seeded(o.seed);
   Math.random = seeded(o.seed * 7919 + 13);
   const stages = Object.fromEntries(o.ids.slice(0, o.stage).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
-  game.debugStart(o.stage, {
+  game.debugStart(o.stage, o.save ?? {
     answeredQuiz: true, sound: false, music: false, stages, seen: ['village', 'bonus'],
+    forge: { mats: {}, weapon: o.forge[0] ?? 0, armor: o.forge[1] ?? 0, dry: 0 },
     profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
     inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
   });
@@ -80,7 +116,7 @@ async function playInPage(o) {
   }
   window.__simT = t;
   const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
-  return { result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+  return { save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
 }
 
 const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
@@ -91,6 +127,28 @@ const browser = await chromium.launch();
 const t0 = Date.now();
 let bad = 0;
 try {
+  if (args.includes('--campaign')) {
+    const seeds = Array.from({ length: Number(opt('runs', 6)) }, (_, n) => 500 + n * 101);
+    const all = [];
+    await Promise.all([0, 1, 2].map(async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      page.on('pageerror', (e) => { bad = 1; console.log('오류:', String(e.stack ?? e.message).slice(0, 400)); });
+      await page.goto(url);
+      await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
+      while (seeds.length) all.push(await campaign(page, seeds.shift(), { ...base, botUrl }, !args.includes('--no-shop')));
+      await page.close();
+    }));
+    console.log(`처음부터 엔딩까지 ${all.length}번 · 피하기 ${base.dodge}, 오답 ${base.wrongRate}${args.includes('--no-shop') ? ', 상점·강화 안 함' : ''}`);
+    console.log('| 스테이지 | 도착 | 평균 도전 | 첫 시도 클리어 | 레벨 | 장비 | 강화(무기/갑옷) | 골드 | 아슬(25%↓) | 재료/판 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    STAGES.forEach((st, i) => {
+      const l = all.map((r) => r[i]).filter(Boolean);
+      const a = (f) => (l.length ? (l.reduce((x, r) => x + f(r), 0) / l.length).toFixed(1) : '-');
+      console.log(`| ${i + 1} ${st.name} | ${l.length} | ${a((r) => r.tries)} | ${l.length ? Math.round((l.filter((r) => r.tries === 1 && r.won).length / l.length) * 100) + '%' : '-'} | ${a((r) => r.level)} | ${a((r) => r.gear)} | ${a((r) => r.w)}/${a((r) => r.a)} | ${l.length ? Math.round(l.reduce((x, r) => x + r.gold, 0) / l.length) : '-'} | ${l.length ? Math.round((l.filter((r) => r.minHp < 0.25).length / l.length) * 100) : '-'}% | ${a((r) => r.mats)} |`);
+    });
+    const done = all.filter((r) => r.length === STAGES.length && r.at(-1).won);
+    console.log(`엔딩 ${done.length}/${all.length} · 전투 시간 평균 ${done.length ? Math.round(done.reduce((x, r) => x + r.reduce((y, q) => y + q.seconds, 0), 0) / done.length / 60) : '-'}분`);
+    throw 'done';
+  }
   const jobs = list.slice();
   const out = new Map();
   // 창 세 개에 스테이지를 나눠서 (가짜 시계라 서로 느려져도 결과는 같다)
@@ -130,6 +188,8 @@ try {
     for (const e of errors) console.log('   오류: ' + e);
     bad += late.length + errors.length;
   }
+} catch (e) {
+  if (e !== 'done') throw e; // 'done' = 캠페인만 재고 끝
 } finally {
   await browser.close();
   await server.close();

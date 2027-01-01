@@ -65,7 +65,7 @@ describe('경험치·레벨업', () => {
   const base = { level: 1, exp: 0, attack: 10, hp: 50, maxHp: 100 };
   it('필요 EXP: 30, 50, 70 ...', () => {
     expect(expToNext(1)).toBe(30);
-    expect(expToNext(3)).toBe(70);
+    expect(expToNext(3)).toBe(130);
   });
   it('30 EXP면 Lv2, 공격력 +3, 최대 HP +10, HP +25', () => {
     const { stats, levelUps } = gainExp(base, 30);
@@ -73,7 +73,7 @@ describe('경험치·레벨업', () => {
     expect(stats).toEqual({ level: 2, exp: 0, attack: 13, hp: 75, maxHp: 110 });
   });
   it('한 번에 여러 레벨', () => {
-    expect(gainExp(base, 85).levelUps.map((u) => u.level)).toEqual([2, 3]);
+    expect(gainExp(base, expToNext(1) + expToNext(2) + 5).levelUps.map((u) => u.level)).toEqual([2, 3]);
   });
   it('HP는 최대 HP를 넘지 않음', () => {
     expect(gainExp({ ...base, hp: 100 }, 30).stats.hp).toBe(110);

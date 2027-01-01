@@ -1,5 +1,13 @@
 import { bagSize, canBuy, type Inventory, type ShopItem } from '../core/Shop';
+import type { ForgeSlot, UpgradeView } from '../core/Forge';
 import { el, fmtDong } from './dom';
+
+/** 대장간 위쪽의 강화 두 줄 (무기·갑옷) */
+export interface ForgeRow extends UpgradeView {
+  slot: ForgeSlot;
+  icon: string; // 지금 차고 있는 장비의 그림
+  effect: string; // 한 단계의 효과 ("공격력 +4")
+}
 
 /**
  * 상점 화면. 줄마다 베트남어 이름(크게)과 한국어·효과(작게), 오른쪽에 가격 버튼.
@@ -8,6 +16,9 @@ import { el, fmtDong } from './dom';
  */
 export class ShopView {
   private items: readonly ShopItem[] = [];
+  /** 대장간이면 강화 줄, 아니면 빈 목록 (Game이 채움) */
+  forgeRows: () => ForgeRow[] = () => [];
+  onUpgrade: (slot: ForgeSlot) => void = () => {};
 
   /** allItems: 가방 칸 수를 셀 때 쓰는 전체 상품 (도시락통) */
   constructor(
@@ -33,10 +44,58 @@ export class ShopView {
     return !el('shopOv').hidden;
   }
 
+  /** 강화 한 줄: 그림(단계 배지) · 이름 · 재료 막대 · 골드 버튼 */
+  private forgeRow(r: ForgeRow): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'shoprow forge' + (r.max ? ' owned' : '');
+    const icon = document.createElement('span');
+    icon.className = 'sicon ' + r.icon;
+    const wrap = document.createElement('span');
+    wrap.className = 'ficon';
+    wrap.append(icon);
+    if (r.level) {
+      const badge = document.createElement('i');
+      badge.textContent = '+' + r.level;
+      wrap.append(badge);
+    }
+    const body = document.createElement('span');
+    body.className = 'sbody';
+    const name = document.createElement('b');
+    name.textContent = r.slot === 'weapon' ? '무기 강화' : '갑옷 강화';
+    body.append(name);
+    const small = document.createElement('small');
+    small.textContent = r.max ? '끝까지 강화했어요' : r.effect;
+    body.append(small);
+    if (r.mat) {
+      const bar = document.createElement('span');
+      bar.className = 'fbar' + (r.have >= r.need ? ' full' : '');
+      bar.style.setProperty('--c', r.mat.color);
+      bar.style.setProperty('--p', String(Math.min(1, r.have / r.need)));
+      const label = document.createElement('em');
+      label.innerHTML = '<span lang="vi"></span><small></small><b></b>';
+      label.querySelector('span')!.textContent = r.mat.vi;
+      label.querySelector('small')!.textContent = r.mat.ko;
+      label.querySelector('b')!.textContent = `${r.have}/${r.need}`;
+      bar.append(label);
+      body.append(bar);
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'buy';
+    btn.dataset.up = r.slot;
+    btn.disabled = !r.ok;
+    if (!r.max && !r.ok && r.have >= r.need) btn.classList.add('poor'); // 재료는 됐고 골드만 모자람
+    btn.textContent = r.max ? '최고' : fmtDong(r.gold);
+    btn.addEventListener('click', () => this.onUpgrade(r.slot));
+    row.append(wrap, body, btn);
+    return row;
+  }
+
   render(inv: Inventory, gold: number): void {
     el('shopGold').textContent = fmtDong(gold);
     const list = el('shopList');
     list.replaceChildren();
+    if (this.items.some((x) => x.kind === 'gear')) for (const r of this.forgeRows()) list.appendChild(this.forgeRow(r));
     for (const it of this.items) {
       const check = canBuy(it, inv, gold, this.allItems);
       const trinket = it.slot === 'trinket' && check === 'owned';

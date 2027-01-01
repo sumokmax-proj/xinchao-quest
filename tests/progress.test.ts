@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gainExp } from '../src/combat/rules';
+import { expToNext, gainExp } from '../src/combat/rules';
 import { buildDex, buildWrongList, dexProgress, freshProfile, heroStatsFor, isCollected, recordAnswer, sanitizeProfile } from '../src/core/Progress';
 import { clearProgress, defaultSave, parseSave } from '../src/core/Save';
 
@@ -8,7 +8,7 @@ describe('레벨에서 능력치 계산', () => {
     expect(heroStatsFor(1, 0)).toEqual({ level: 1, exp: 0, attack: 10, hp: 100, maxHp: 100 });
   });
   it('레벨업으로 오른 능력치와 저장된 레벨로 계산한 능력치가 같음 (HP는 가득)', () => {
-    const { stats } = gainExp(heroStatsFor(1, 0), 30 + 50 + 70 + 5);
+    const { stats } = gainExp(heroStatsFor(1, 0), expToNext(1) + expToNext(2) + expToNext(3) + 5);
     expect(stats.level).toBe(4);
     const loaded = heroStatsFor(stats.level, stats.exp);
     expect(loaded.attack).toBe(stats.attack);

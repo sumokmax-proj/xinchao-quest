@@ -1,5 +1,6 @@
 import { dexProgress, type Dex } from '../core/Progress';
 import { isUnlocked, stageWords, type StageData, type StageRecords } from '../core/Stages';
+import type { Material } from '../core/Forge';
 import { el } from './dom';
 import { starRow } from './stars';
 
@@ -8,7 +9,10 @@ import { starRow } from './stars';
  * 카드마다 그 스테이지 주제의 도감 진행(모은 단어 / 전체)을 보여준다.
  */
 export class StageSelect {
-  constructor(private onPick: (index: number) => void) {
+  constructor(
+    private onPick: (index: number) => void,
+    private materials: readonly Material[] = [],
+  ) {
     el('btnStageClose').addEventListener('click', () => this.close());
   }
 
@@ -35,6 +39,16 @@ export class StageSelect {
       const prog = dexProgress(dex, main);
       topics.textContent = (st.topics.length ? st.topics.join(' · ') : st.review ? '복습 위주 · 모든 단어' : '모든 단어') + ` · 단어 ${prog.collected}/${prog.total}`;
       body.append(name, topics);
+      // 여기서 나오는 재료 (깨 본 스테이지만: 처음엔 단어에 집중)
+      const mat = rec?.clears ? this.materials.find((m) => m.stages.includes(st.id)) : undefined;
+      if (mat) {
+        const chip = document.createElement('small');
+        chip.className = 'smat';
+        chip.lang = 'vi';
+        chip.style.setProperty('--c', mat.color);
+        chip.textContent = mat.vi;
+        name.append(' ', chip);
+      }
       b.append(num, body);
       // 깬 스테이지만 별 3칸 (빈 칸이 "다시 하면 더 받을 수 있다"는 표시)
       if (rec?.clears) b.append(starRow(rec.stars));

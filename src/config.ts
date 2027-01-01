@@ -23,7 +23,28 @@ export const CONFIG = {
 
   /** 돈의 흐름 (결정 #30): 다 사고도 남지 않게, 무엇을 살지 고르게 */
   economy: {
-    killGold: 0.45, // 처치 골드 배율 (몬스터별 gold × 스테이지 배율 × 이 값, 500₫ 단위)
+    killGold: 0.35, // 처치 골드 배율 (몬스터별 gold × 스테이지 배율 × 이 값, 500₫ 단위)
+  },
+
+  /** 재료 파밍과 대장간 강화 (core/Forge.ts, 결정 #39). 재료는 퀴즈 정답으로 처치했을 때만 */
+  forge: {
+    dropBase: 0.35, // 연속 정답 1일 때 나올 확률
+    dropPerStreak: 0.07, // 연속 정답 하나마다 +
+    dropMax: 0.75,
+    doubleStreak: 6, // 연속 정답이 이만큼이면 2개씩
+    chest: 3, // 보물상자 퀴즈를 맞히면 (다시 푼 만큼 줄어듦)
+    pity: 3, // 이만큼 연속으로 안 나오면 다음은 반드시
+    attackPerLevel: 3, // 무기 강화 한 단계
+    guardPerLevel: 0.03, // 갑옷 강화 한 단계 (남은 피해에 곱함)
+    /** 단계별 비용. 재료 종류는 data/materials.json 순서 */
+    cost: [
+      { mats: 12, gold: 40000 },
+      { mats: 13, gold: 80000 },
+      { mats: 14, gold: 130000 },
+      { mats: 15, gold: 200000 },
+      { mats: 16, gold: 300000 },
+      { mats: 16, gold: 400000 },
+    ],
   },
 
   /** 음식 가방 (core/Food.ts, 결정 #30). HP는 스테이지가 끝나도 이어지고 마을에서만 가득 찬다 */
@@ -34,7 +55,7 @@ export const CONFIG = {
 
   level: {
     expBase: 30, // Lv1 → Lv2에 필요한 EXP
-    expPerLevel: 20, // 레벨마다 필요 EXP 증가량
+    expPerLevel: 50, // 레벨마다 필요 EXP 증가량
     attackPerLevel: 3,
     maxHpPerLevel: 10,
     healOnLevelUp: 25,

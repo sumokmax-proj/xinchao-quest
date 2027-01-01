@@ -54,7 +54,7 @@ const GOLDEN = args.includes('--golden');
 const WORDS = JSON.parse(readFileSync('src/data/words.json', 'utf8'));
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
 /** --stage로 건너뛸 때 시작 레벨 추정 (캠페인 점검 결과로 맞춤) */
-const LEVEL_GUESS = [1, 3, 5, 7, 9, 11, 13, 14, 16, 18];
+const LEVEL_GUESS = [1, 4, 5, 7, 9, 11, 13, 14, 16, 17];
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const OUT = join('playtest-output', stamp);
@@ -145,7 +145,14 @@ async function villageRoutine(page, rng, shot, flags) {
         if (plan[step] === 'food') await shot.small('shop');
       }
       if (plan[step] === 'food') await shopBuy(page, Object.keys(FOOD_WANT), FOOD_WANT);
-      else await shopBuy(page, GEAR_ORDER);
+      else {
+        await shopBuy(page, GEAR_ORDER);
+        // 재료가 모였으면 강화도 (갑옷 먼저)
+        for (const slot of ['armor', 'weapon']) {
+          const up = page.locator(`#shopList .buy[data-up="${slot}"]:not([disabled])`);
+          if (await up.count()) await up.click();
+        }
+      }
       await page.click('#btnShopClose');
       step++;
       continue;

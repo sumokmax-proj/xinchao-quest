@@ -229,7 +229,7 @@
       "음식"
     ],
     "power": 4.0,
-    "damage": 1.75,
+    "damage": 1.9,
     "waves": [
       {
         "label": "들개가 나타났다",
@@ -295,7 +295,7 @@
       }
     ],
     "related": true,
-    "hp": 1.45
+    "hp": 1.5
   },
   {
     "id": "paddy",
@@ -306,7 +306,7 @@
       "시간"
     ],
     "power": 5.0,
-    "damage": 1.9,
+    "damage": 2.1,
     "waves": [
       {
         "label": "개구리가 나타났다",
@@ -374,7 +374,7 @@
       }
     ],
     "related": true,
-    "hp": 1.45
+    "hp": 1.5
   },
   {
     "id": "fort",
@@ -382,7 +382,7 @@
     "map": "fort-06",
     "topics": [],
     "power": 6.2,
-    "damage": 2.15,
+    "damage": 2.5,
     "waves": [
       {
         "label": "요새 경비",
@@ -438,7 +438,7 @@
     ],
     "boss": true,
     "related": true,
-    "hp": 1.45
+    "hp": 1.5
   },
   {
     "id": "sapa",
@@ -448,7 +448,7 @@
       "안부"
     ],
     "power": 6.0,
-    "damage": 2.5,
+    "damage": 2.8,
     "phrases": true,
     "waves": [
       {
@@ -511,7 +511,7 @@
         "zone": 2
       }
     ],
-    "hp": 1.5
+    "hp": 1.6
   },
   {
     "id": "cave",
@@ -521,7 +521,7 @@
       "길 묻기"
     ],
     "power": 7.6,
-    "damage": 3.0,
+    "damage": 3.3,
     "phrases": true,
     "waves": [
       {
@@ -584,7 +584,7 @@
         "zone": 2
       }
     ],
-    "hp": 1.5
+    "hp": 1.6
   },
   {
     "id": "bay",
@@ -594,7 +594,7 @@
       "주문"
     ],
     "power": 8.4,
-    "damage": 2.5,
+    "damage": 3.0,
     "phrases": true,
     "waves": [
       {
@@ -656,7 +656,7 @@
         "zone": 2
       }
     ],
-    "hp": 1.5
+    "hp": 1.6
   },
   {
     "id": "nest",
@@ -668,7 +668,7 @@
       "주문"
     ],
     "power": 9.0,
-    "damage": 3.1,
+    "damage": 3.2,
     "boss": true,
     "review": 0.6,
     "waves": [
@@ -721,6 +721,6 @@
       }
     ],
     "phrases": true,
-    "hp": 1.5
+    "hp": 1.6
   }
 ]

@@ -1,0 +1,8 @@
+[
+  {"id": "tre", "vi": "tre", "ko": "대나무", "color": "#8fc04a", "stages": ["meadow", "bamboo"]},
+  {"id": "vayca", "vi": "vảy cá", "ko": "물고기 비늘", "color": "#6fb7d6", "stages": ["river", "paddy"]},
+  {"id": "thep", "vi": "thép", "ko": "강철", "color": "#c8d0d8", "stages": ["market", "fort"]},
+  {"id": "phale", "vi": "pha lê", "ko": "수정", "color": "#b79af0", "stages": ["sapa", "cave"]},
+  {"id": "ngoctrai", "vi": "ngọc trai", "ko": "진주", "color": "#ffe9dc", "stages": ["bay"]},
+  {"id": "vayrong", "vi": "vảy rồng", "ko": "용 비늘", "color": "#ef6a4a", "stages": ["nest"]}
+]

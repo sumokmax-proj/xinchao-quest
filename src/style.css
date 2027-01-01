@@ -147,8 +147,23 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .btnpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* 상점 */
 .shopgold{font-family:var(--font-body);font-size:15px;color:var(--gold);margin-left:6px;vertical-align:middle}
-.shoprow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 10px;min-height:58px}
+.shoprow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 10px;min-height:58px;flex:none}
 .shoprow.owned{opacity:.6}
+/* 대장간 강화 줄: 재료가 차오르는 막대가 곧 설명 */
+.shoprow.forge{border-color:rgba(255,200,90,.45)}
+.ficon{position:relative;flex:none;width:30px;height:30px}
+.ficon .sicon{display:block}
+.ficon i{position:absolute;right:-7px;bottom:-5px;font:700 11px var(--font-body);color:#1c1712;background:var(--gold);border-radius:7px;padding:1px 4px}
+.fbar{position:relative;display:block;height:20px;margin-top:5px;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.35)}
+.fbar::before{content:'';position:absolute;inset:0;background:var(--c);opacity:.45;transform-origin:left;transform:scaleX(var(--p))}
+.fbar.full::before{opacity:.8}
+.fbar em{position:absolute;inset:0;display:flex;gap:5px;padding:0 8px;font-style:normal;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.fbar em b{font-size:12px}
+.fbar em small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:11px;font-weight:600;line-height:20px;color:inherit}
+.stage .smat{display:inline-block;font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:1px}
+.float.mat{color:var(--c,#fff);font-size:15px}
+.endmats{display:flex;justify-content:center;gap:8px;margin:0;font-size:14px}
+.endmats b{color:var(--c)}
 .sbody{flex:1;display:grid;gap:2px}
 .sbody b{font-size:16px}
 .sbody small{color:var(--muted);font-size:12px}
@@ -236,7 +251,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tabs button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:700;color:var(--muted)}
 .tabs button b{font-family:var(--font-display);font-weight:400;margin-left:4px}
 .tabs button.on{background:var(--gold);color:#2a1a00}
-.booklist{flex:1;overflow:auto;display:grid;align-content:start;gap:6px;touch-action:pan-y;padding-bottom:6px}
+.booklist{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;touch-action:pan-y;padding-bottom:6px}
 .booklist .topic{position:relative;margin:10px 0 2px;font-size:14px;display:flex;justify-content:space-between;color:var(--gold);padding-bottom:6px}
 .booklist .topic small{color:var(--muted);font-variant-numeric:tabular-nums}
 .tbar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}

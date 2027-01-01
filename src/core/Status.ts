@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { expToNext } from '../combat/rules';
 import { heroStatsFor, type Profile } from './Progress';
+import { freshForge, withForge, type ForgeState } from './Forge';
 import { gearEffects, type Inventory, type ShopItem } from './Shop';
 
 /**
@@ -50,9 +51,12 @@ export function equipped(items: readonly ShopItem[], inv: Inventory): Record<Slo
 
 const pct = (v: number) => Math.round(v * 100) + '%';
 
-export function statusSummary(p: Profile, inv: Inventory, items: readonly ShopItem[], hp: number): StatusSummary {
+export function statusSummary(p: Profile, inv: Inventory, items: readonly ShopItem[], hp: number, forge: ForgeState = freshForge()): StatusSummary {
   const base = heroStatsFor(p.level, p.exp);
-  const fx = gearEffects(items, inv);
+  const gear = gearEffects(items, inv);
+  const fx = withForge(gear, forge);
+  /** "강철 검 +6 · 강화 +2"처럼 산 것과 강화한 것을 나눠 보여 준다 */
+  const parts = (...x: (string | false | 0 | null | undefined)[]) => x.filter(Boolean).join(' · ');
   const eq = equipped(items, inv);
   const pl = CONFIG.player;
   const quiz = CONFIG.quiz.timeLimit;
@@ -61,13 +65,13 @@ export function statusSummary(p: Profile, inv: Inventory, items: readonly ShopIt
       label: '공격력',
       value: String(base.attack + fx.attack),
       base: `Lv ${p.level} 기본 ${base.attack}`,
-      gear: eq.weapon && fx.attack ? `${eq.weapon.ko} +${fx.attack}` : '',
+      gear: parts(eq.weapon && gear.attack && `${eq.weapon.ko} +${gear.attack}`, forge.weapon && `강화 +${fx.attack - gear.attack}`),
     },
     {
       label: '받는 피해',
       value: fx.guard ? '-' + pct(fx.guard) : '0%',
       base: '기본 0%',
-      gear: eq.armor && fx.guard ? `${eq.armor.ko} -${pct(fx.guard)}` : '',
+      gear: parts(eq.armor && gear.guard && `${eq.armor.ko} -${pct(gear.guard)}`, forge.armor && `강화 ${forge.armor}단계`),
     },
     {
       label: '퀴즈 시간',

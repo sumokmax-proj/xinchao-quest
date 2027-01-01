@@ -2,6 +2,7 @@ import { CONFIG, type EnemyKind } from '../config';
 import stagesJson from '../data/stages.json';
 import wordsJson from '../data/words.json';
 import shopJson from '../data/shop.json';
+import materialsJson from '../data/materials.json';
 import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
@@ -37,8 +38,9 @@ import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { StatusView } from '../ui/StatusView';
-import { statusSummary } from './Status';
-import { ShopView } from '../ui/ShopView';
+import { equipped, statusSummary } from './Status';
+import { addMaterial, materialOf, nextUpgrade, rollDrop, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
+import { ShopView, type ForgeRow } from '../ui/ShopView';
 import { Cartoon, type Panel } from '../ui/Cartoon';
 import { Dialog, type DialogLink } from '../ui/Dialog';
 import { josa } from './korean';
@@ -72,6 +74,7 @@ import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, 
 const STAGES = stagesJson as StageData[];
 const WORDS = wordsJson as Word[];
 const SHOP = shopJson as ShopItem[];
+const MATERIALS = materialsJson as Material[];
 const VILLAGE = villageJson as VillageData;
 const STORY = storyJson as Record<string, Panel[]>;
 const BONUSES = bonusesJson as BonusDef[];
@@ -95,6 +98,7 @@ export interface DebugSnapshot {
   bag: string[];
   trinket: string | null;
   gear: string[];
+  forge: ForgeState & { got: number; streak: number };
   ending: boolean;
   mode: 'field' | 'village';
   cutscene: boolean;
@@ -171,6 +175,8 @@ export class Game {
   private readonly shop = new ShopView((id) => this.buyItem(id), SHOP);
   private fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0, bagSlots: 0 };
   private charmsLeft = 0;
+  private streak = 0; // 이번 판의 연속 정답
+  private matsGot = 0; // 이번 판에 모은 재료
   private ending = false;
   // 음식 효과 (core/Food.ts)
   private regen: Regen | null = null; // 쌀국수: 천천히 회복
@@ -184,7 +190,7 @@ export class Game {
   private npcs: { npc: Npc; group: THREE.Group; label: HTMLDivElement; rig: RiggedModel | null }[] = [];
   private askedThisVisit = new Set<string>(); // 이번 방문에 질문을 한 NPC
   private talkAnswer: 0 | 1 | null = null; // 마을 사람 질문의 정답 쪽 (자동 플레이 점검용)
-  private readonly select = new StageSelect((i) => this.play(i));
+  private readonly select = new StageSelect((i) => this.play(i), MATERIALS);
   private save: SaveData = loadSave();
   private goblins: Goblin[] = [];
   private quiz: QuizRun | null = null;
@@ -201,6 +207,8 @@ export class Game {
   private readonly shockwaves: Shockwaves;
 
   constructor() {
+    this.shop.forgeRows = () => this.forgeRows();
+    this.shop.onUpgrade = (slot) => this.upgradeGear(slot);
     this.particles = new Particles(this.scene);
     this.shockwaves = new Shockwaves(this.scene);
     const hero = makeHero();
@@ -342,7 +350,9 @@ export class Game {
     this.timers.clear();
     this.endQuiz(false); // 지난 판의 결과 알림은 버림
     const pr = this.save.profile;
-    this.fx = gearEffects(SHOP, this.save.inventory);
+    this.fx = this.equippedFx();
+    this.streak = 0;
+    this.matsGot = 0;
     this.charmsLeft = this.fx.charms;
     const base = heroStatsFor(pr.level, pr.exp);
     // HP는 스테이지가 끝나도 이어진다 (마을에서만 가득, 결정 #30)
@@ -456,6 +466,44 @@ export class Game {
     if (this.player) this.player.grid = this.grid;
   }
 
+  /** 산 장비 + 대장간 강화 */
+  private equippedFx(): GearEffects {
+    return withForge(gearEffects(SHOP, this.save.inventory), this.save.forge);
+  }
+
+  private forgeRows(): ForgeRow[] {
+    const eq = equipped(SHOP, this.save.inventory);
+    const c = CONFIG.forge;
+    const row = (slot: ForgeSlot, icon: string, effect: string): ForgeRow => ({ ...nextUpgrade(MATERIALS, this.save.forge, slot, this.save.profile.gold), slot, icon, effect });
+    return [row('weapon', eq.weapon?.id ?? 'sword1', `공격력 +${c.attackPerLevel}`), row('armor', eq.armor?.id ?? 'armor1', `받는 피해 -${Math.round(c.guardPerLevel * 100)}%`)];
+  }
+
+  private upgradeGear(slot: ForgeSlot): void {
+    const r = upgrade(MATERIALS, this.save.forge, slot, this.save.profile.gold);
+    if (!r.ok) return;
+    this.save.forge = r.state;
+    this.save.profile = { ...this.save.profile, gold: r.gold };
+    persist(this.save);
+    sfx.coin();
+    sfx.level();
+    toast(`<b>${slot === 'weapon' ? '무기' : '갑옷'} +${r.state[slot]}</b>`, 'level');
+    this.shop.render(this.save.inventory, r.gold);
+    this.player.stats.gold = r.gold;
+    this.updateHud();
+  }
+
+  /** 정답으로 처치 → 이 스테이지의 재료 (연속 정답이 길수록 잘, 많이) */
+  private dropMaterial(g: Goblin, revived: boolean): void {
+    const mat = materialOf(MATERIALS, this.stage.id);
+    if (!mat) return;
+    const r = rollDrop({ streak: this.streak, sure: g.boss || revived, dry: this.save.forge.dry }, this.rng);
+    this.save.forge = { ...addMaterial(this.save.forge, mat.id, r.n), dry: r.dry };
+    if (!r.n) return;
+    this.matsGot += r.n;
+    this.particles.burst(g.x, g.z, 8 * r.n, mat.color);
+    floatText(this.cam.camera, g.x, 2.1, g.z, `${mat.vi} +${r.n}`, 'mat', mat.color);
+  }
+
   private placeInVillage(): void {
     // 마을에 오면 HP 가득 (결정 #30)
     if (this.save.profile.hpLost) {
@@ -464,7 +512,7 @@ export class Game {
     }
     const pr = this.save.profile;
     const base = heroStatsFor(pr.level, pr.exp);
-    this.fx = gearEffects(SHOP, this.save.inventory);
+    this.fx = this.equippedFx();
     this.player.reset(VILLAGE.start, { ...base, attack: base.attack + this.fx.attack, gold: pr.gold });
     this.cam.snapTo(this.player.x, this.player.z);
     this.goblins.forEach((g) => g.dispose());
@@ -670,9 +718,12 @@ export class Game {
     if (win) this.save.stages = recordClear(this.save.stages, this.stage.id, seconds, stars);
     persist(this.save);
     // 졌고, 마을을 알고, 살 수 있는 장비가 있으면: 그 자리에서만 한 줄로 알려준다
+    const forge = !win && this.seen('village') ? this.forgeRows().find((r) => r.ok) : undefined;
     const help = !win && this.save.stages[STAGES[0].id] ? suggestPurchase(SHOP, this.save.inventory, this.save.profile.gold) : null;
+    const mat = materialOf(MATERIALS, this.stage.id);
     const summary: EndSummary = {
-      tip: help ? `지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
+      material: mat && this.matsGot ? `${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
+      tip: forge ? `지금 강화할 수 있어요: ${forge.slot === 'weapon' ? '무기' : '갑옷'} (${forge.effect}) · 대장간` : help ? `지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
       win,
       stageName: this.stage.name,
       stars,
@@ -875,7 +926,7 @@ export class Game {
   /** 상태창 열기 (보기 전용): 능력치(기본 + 장비), 장비, 가방, 이번 판 보너스, 기록 */
   openStatus(): void {
     const pr = this.save.profile;
-    const s = statusSummary(pr, this.save.inventory, SHOP, this.player.stats.hp);
+    const s = statusSummary(pr, this.save.inventory, SHOP, this.player.stats.hp, this.save.forge);
     const dex = dexProgress(this.save.dex, WORDS);
     const inVillage = this.mode === 'village';
     const min = Math.floor(pr.seconds / 60);
@@ -1576,6 +1627,8 @@ export class Game {
     if (rec.newlyLearned) this.run.learned.set(q.word.vi, q.word.ko);
     const pr = this.save.profile;
     this.save.profile = { ...pr, answered: pr.answered + 1, correct: pr.correct + (ok ? 1 : 0) };
+    this.streak = ok ? this.streak + 1 : 0;
+    const revived = ok && isDue(this.save.review, q.word.vi, dayKey(new Date()));
     if (ok) this.countCorrect();
     this.countReview(q.word.vi, ok);
     if (side !== null) {
@@ -1651,7 +1704,7 @@ export class Game {
       this.run.correct++;
       sfx.good();
       this.quizResult({ ...base, kind: 'kill' });
-      this.timers.after(CONFIG.quiz.finishDelay, () => this.killGoblin(g));
+      this.timers.after(CONFIG.quiz.finishDelay, () => this.killGoblin(g, revived));
     } else {
       this.run.wrong.set(q.word.vi, q.word.ko);
       sfx.bad();
@@ -1681,13 +1734,20 @@ export class Game {
     sfx.coin();
     sfx.level();
     floatText(this.cam.camera, x, 1.2, z, '+' + fmtDong(gold), 'crit');
+    const mat = materialOf(MATERIALS, this.stage.id);
+    if (mat) {
+      const n = Math.max(1, Math.round(CONFIG.forge.chest * share));
+      this.save.forge = addMaterial(this.save.forge, mat.id, n);
+      this.matsGot += n;
+      floatText(this.cam.camera, x, 1.8, z, `${mat.vi} +${n}`, 'mat', mat.color);
+    }
     this.player.stats.gold += gold;
     this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
     persist(this.save);
     this.updateHud();
   }
 
-  private killGoblin(g: Goblin): void {
+  private killGoblin(g: Goblin, revived: boolean): void {
     this.endQuiz();
     this.player.swing();
     sfx.kill();
@@ -1719,6 +1779,7 @@ export class Game {
       toast(`<b>레벨 업!</b> Lv ${u.level} · 공격력 ${u.attack}`, 'level');
       sfx.level();
     }
+    this.dropMaterial(g, revived);
     floatText(this.cam.camera, g.x, 1.6, g.z, `+${exp} EXP · +${fmtDong(gold)}`, '');
     this.save.profile = { ...this.save.profile, level: p.stats.level, exp: p.stats.exp, gold: p.stats.gold, kills: this.save.profile.kills + 1 };
     persist(this.save);
@@ -2009,6 +2070,7 @@ export class Game {
       bag: this.save.inventory.bag.slice(),
       trinket: this.save.inventory.trinket,
       gear: this.save.inventory.gear.slice(),
+      forge: { ...this.save.forge, got: this.matsGot, streak: this.streak },
       ending: this.ending,
       stats: { quiz: this.run.quiz, correct: this.run.correct, kills: this.run.kills, hurt: this.hurtCount, learned: this.run.learned.size },
       profile: { ...this.save.profile, collected: dexProgress(this.save.dex, WORDS).collected },

@@ -66,7 +66,8 @@
         "zone": 2
       }
     ],
-    "hp": 1
+    "hp": 1,
+    "pieces": true
   },
   {
     "id": "bamboo",
@@ -137,7 +138,8 @@
         "zone": 2
       }
     ],
-    "hp": 1.4
+    "hp": 1.4,
+    "pieces": true
   },
   {
     "id": "river",
@@ -207,7 +209,8 @@
         "zone": 2
       }
     ],
-    "hp": 1.4
+    "hp": 1.4,
+    "pieces": true
   },
   {
     "id": "market",

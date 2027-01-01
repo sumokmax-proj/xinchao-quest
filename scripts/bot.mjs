@@ -45,6 +45,7 @@ export function makeBot({ dodge = 0.7, wrongRate = 0.2, human = false, react = 0
   const shieldChoice = new Map();
   const thinkTime = new Map();
   const jarWish = new Map();
+  const phraseWish = new Map();
   let riverWait = 0;
   const once = (map, key, make) => {
     if (!map.has(key)) map.set(key, make());
@@ -117,6 +118,12 @@ export function makeBot({ dodge = 0.7, wrongRate = 0.2, human = false, react = 0
     const pk = s.run?.pickups?.[0];
     if (pk) {
       const d = firstStep(s, p, (n) => n.c === pk.c && n.r === pk.r, avoid);
+      if (d) return d.key;
+    }
+    // 말 조각: 넷 중 셋쯤은 순서대로 주워 본다
+    if (s.phrase && once(phraseWish, s.phrase.vi, () => rng() < 0.75)) {
+      const at = s.phrase.pieces[s.phrase.got];
+      const d = firstStep(s, p, (n) => n.c === at.c && n.r === at.r, avoid);
       if (d) return d.key;
     }
     const objs = (s.objects ?? []).filter((o) => o.zone <= s.zone);

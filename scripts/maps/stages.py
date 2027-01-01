@@ -91,6 +91,8 @@ for s in stages:
     s["power"], s["damage"], s["hp"] = POWER[s["id"]]
     if s["id"] in ("market", "paddy", "fort"): s["related"] = True
     if s["id"] in TONE: s["tone"] = TONE[s["id"]]
+for s in stages:
+    if s["id"] in ("meadow", "bamboo", "river"): s["pieces"] = True  # 말 조각 줍기
 for st in stages:
     if st["id"] not in W: continue
     zones = json.load(open(os.path.join(D, "maps", st["map"] + ".json"), encoding="utf8"))["zones"]

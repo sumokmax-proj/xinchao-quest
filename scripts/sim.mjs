@@ -133,7 +133,7 @@ async function playInPage(o) {
     // 아무 일도 없는 시간: 퀴즈도, 가까운 몬스터(6칸)도, 가까운 장치·함정(4칸)·물건도 없을 때
     else {
       const near = (o2, n) => Math.abs(o2.c - s.player.c) + Math.abs(o2.r - s.player.r) <= n;
-      if (!s.goblins.some((g) => near(g, 6)) && !s.objects.some((x) => near(x, 4)) && !s.hazards.some((x) => near(x, 4)) && !(s.river?.cells ?? []).some((x) => near(x, 3)) && !s.run.pickups.length) idle += 0.09;
+      if (!s.goblins.some((g) => near(g, 6)) && !s.objects.some((x) => near(x, 4)) && !s.hazards.some((x) => near(x, 4)) && !(s.river?.cells ?? []).some((x) => near(x, 3)) && !s.run.pickups.length && !s.phrase) idle += 0.09;
     }
     const key = bot(s, t - t0);
     if (key && keys[key]) {

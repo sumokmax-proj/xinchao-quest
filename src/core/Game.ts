@@ -67,6 +67,7 @@ import { cellsIn, DEVICE_TILES, River, SWITCHED_TILES, zoneAt, zonesOf, type Dev
 import { DeviceView } from '../render/devices';
 import { rollWave, stageMix } from './WaveRoll';
 import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
+import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
@@ -119,6 +120,7 @@ export interface DebugSnapshot {
   music: { track: string | null; playing: boolean; steps: number };
   stats: { quiz: number; correct: number; kills: number; hurt: number; learned: number };
   /** 로그라이트: 이번 판의 웨이브 구성, 주운 보너스, 바닥에 떨어진 물건 */
+  phrase: { vi: string; got: number; pieces: { text: string; c: number; r: number }[] } | null;
   run: { waves: string[][]; bonuses: string[]; pickups: { id: string; c: number; r: number }[]; golden: GoldenState };
   /** 저장된 누적 진행 (판이 끝나도 남음) */
   profile: { level: number; gold: number; kills: number; correct: number; answered: number; runs: number; clears: number; collected: number };
@@ -169,6 +171,9 @@ export class Game {
   private runWaves: WaveData[] = []; // 이번 판의 웨이브 구성 (판마다 섞음)
   private bonusTaken: string[] = []; // 이번 판에 주운 보너스 id
   private bonus: RunEffects = noEffects();
+  /** 바닥에 흩어진 말 조각. list는 말의 순서대로, got은 주운 수 */
+  private phrase: { word: { vi: string; ko: string }; got: number; list: { text: string; c: number; r: number; model: PickupModel; label: HTMLDivElement; bornMs: number }[] } | null = null;
+  private phrasesUsed: string[] = [];
   private pickups: { def: BonusDef; c: number; r: number; model: PickupModel; label: HTMLDivElement; bornMs: number }[] = [];
   private afterPick: (() => void) | null = null; // 물건을 주우면 다음 웨이브
   private goldenWave = -1; // 황금 고블린이 나올 웨이브 (-1이면 이번 판에는 없음)
@@ -1212,6 +1217,8 @@ export class Game {
   /** 판이 새로 시작되거나 마을로 가면 보너스는 사라진다 */
   private clearRunBonus(): void {
     this.clearPickups();
+    this.clearPhrase();
+    this.phrasesUsed = [];
     this.afterPick = null;
     this.bonusTaken = [];
     this.bonus = noEffects();
@@ -1259,8 +1266,94 @@ export class Game {
     return true;
   }
 
+  /* ---------- 말 조각 ---------- */
+
+  private clearPhrase(): void {
+    for (const x of this.phrase?.list ?? []) {
+      disposePickup(this.scene, x.model);
+      x.label.remove();
+    }
+    this.phrase = null;
+    el('phraseGoal').hidden = true;
+  }
+
+  /** 구역을 비웠다: 방금 비운 땅에 말 하나를 음절로 흩어 놓는다 */
+  private dropPhrase(): void {
+    if (!this.stage.pieces || !this.running || this.mode !== 'field' || !this.flow.walking) return;
+    this.clearPhrase();
+    const cfg = CONFIG.pieces;
+    const word = pickPhrase(this.pools.main, this.phrasesUsed, cfg.maxSyllables, this.rng);
+    if (!word) return;
+    const parts = syllables(word.vi);
+    const free = (c: number, r: number) => this.grid.tileAt(c, r) === '.' && zoneAt(this.zones, r) === this.zone && !this.goblinAt(c, r);
+    const cells = pieceCells(this.player.cell, free, parts.length, cfg.maxDist, cfg.gap, this.rng);
+    if (!cells) return;
+    this.phrasesUsed.push(word.vi);
+    const color = '#8fd8ff';
+    const list = parts.map((text, i) => {
+      const { c, r } = cells[i];
+      const model = makePickup(color);
+      model.group.position.set(this.grid.worldX(c), 0, this.grid.worldZ(r));
+      model.group.scale.setScalar(0.001);
+      this.scene.add(model.group);
+      const label = document.createElement('div');
+      label.className = 'pickname piece';
+      label.style.setProperty('--c', color);
+      label.textContent = text;
+      el('labels').appendChild(label);
+      return { text, c, r, model, label, bornMs: this.nowMs };
+    });
+    this.phrase = { word, got: 0, list };
+    this.drawPhraseGoal();
+    sfx.coin();
+  }
+
+  /** 위쪽 알림: 뜻 + 채워 가는 빈칸 */
+  private drawPhraseGoal(): void {
+    const ph = this.phrase;
+    if (!ph) return;
+    el('phraseGoal').innerHTML = `<span>${esc(ph.word.ko)}</span>` + ph.list.map((x, i) => (i < ph.got ? `<b>${esc(x.text)}</b>` : '<i></i>')).join('');
+    el('phraseGoal').hidden = false;
+  }
+
+  /** 조각이 있는 칸을 밟았다. 순서가 아니면 이름표만 도리도리 (손해 없음) */
+  private stepPhrase(cell: Cell): void {
+    const ph = this.phrase;
+    if (!ph) return;
+    const i = ph.list.findIndex((x, n) => n >= ph.got && x.c === cell.c && x.r === cell.r);
+    if (i < 0) return;
+    const piece = ph.list[i];
+    const res = stepOnPiece(i, ph.got, ph.list.length);
+    if (res === 'wrong') {
+      sfx.bump();
+      piece.label.classList.remove('no');
+      void piece.label.offsetWidth; // 흔들림을 처음부터 다시
+      piece.label.classList.add('no');
+      return;
+    }
+    ph.got++;
+    this.particles.spark(piece.model.group.position.x, piece.model.group.position.z, 12, '#8fd8ff');
+    piece.model.group.visible = false;
+    piece.label.hidden = true;
+    this.drawPhraseGoal();
+    if (res === 'next') {
+      sfx.coin();
+      speak(piece.text);
+      return;
+    }
+    const gold = Math.round((CONFIG.pieces.gold * this.stage.power) / 100) * 100;
+    this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
+    this.player.stats.gold += gold;
+    sfx.good();
+    speak(ph.word.vi);
+    toast(`<b>${esc(ph.word.vi)}</b> ${esc(ph.word.ko)} +${fmtDong(gold)}`, 'level');
+    this.updateHud();
+    this.clearPhrase();
+  }
+
   /** 물건이 있는 칸으로 걸어가면 줍는다. 나머지 물건은 사라지고 다음 웨이브 */
   private collectAt(cell: Cell): void {
+    this.stepPhrase(cell);
     const pk = this.pickups.find((x) => x.c === cell.c && x.r === cell.r);
     if (!pk) return;
     const def = pk.def;
@@ -1982,11 +2075,16 @@ export class Game {
         // 구역을 정리했다: 문이 열리고, 걸어 들어가면 다음 싸움이 시작된다
         const from = this.zone;
         const open = () => {
-          if (ev.zoneDone) this.openGates(from);
+          if (!ev.zoneDone) return;
+          this.openGates(from);
+          this.dropPhrase();
         };
         if (this.veteran) this.timers.after(CONFIG.run.pickupDelay, () => this.dropPickups(open) || open());
         else this.timers.after(CONFIG.run.pickupDelay, open);
-      } else if (ev?.kind === 'start') this.spawnWave(ev.index, false);
+      } else if (ev?.kind === 'start') {
+        this.clearPhrase();
+        this.spawnWave(ev.index, false);
+      }
       else if (ev?.kind === 'clear') {
         this.player.cheer();
         this.timers.after(CONFIG.wave.clearDelay, () => this.finish(true));
@@ -1998,6 +2096,7 @@ export class Game {
       else n.group.position.y = Math.abs(Math.sin(nowMs / 400 + n.npc.at.c)) * 0.03;
     }
     this.pickups.forEach((pk, i) => animatePickup(pk.model, nowMs, (nowMs - pk.bornMs) / 350, i * 1.7));
+    this.phrase?.list.forEach((x, i) => animatePickup(x.model, nowMs, (nowMs - x.bornMs) / 350, i * 1.7));
     this.particles.update(anim);
     this.shockwaves.update(anim);
     this.view?.update(dt, nowMs, this.hazards, p);
@@ -2023,7 +2122,7 @@ export class Game {
       const seen = Math.hypot(g.x - this.player.x, g.z - this.player.z) <= fog + 0.5;
       g.hpLabel.update(g.state === 'idle' && seen, s.x, s.y, g.hp / g.maxHp);
     }
-    for (const pk of this.pickups) {
+    for (const pk of [...this.pickups, ...(this.phrase?.list ?? [])]) {
       const s = toScreen(camera, pk.model.group.position.x, 1.05, pk.model.group.position.z);
       pk.label.style.left = s.x + 'px';
       pk.label.style.top = s.y + 'px';
@@ -2149,6 +2248,7 @@ export class Game {
         pickups: this.pickups.map((pk) => ({ id: pk.def.id, c: pk.c, r: pk.r })),
         golden: this.golden,
       },
+      phrase: this.phrase ? { vi: this.phrase.word.vi, got: this.phrase.got, pieces: this.phrase.list.map((x) => ({ text: x.text, c: x.c, r: x.r })) } : null,
     };
   }
 

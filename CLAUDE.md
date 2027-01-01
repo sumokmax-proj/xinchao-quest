@@ -3,6 +3,7 @@
 베트남어 학습 3D 탑뷰 실시간 그리드 액션 RPG. 고블린을 범프 공격으로 때려 HP를 0으로 만들고, 마지막 일격은 머리 위 2지선다 베트남어 퀴즈로 끝낸다.
 
 - 기획: `docs/game-design.md`
+- 스테이지·재미 기획 (재미 정의, 10스테이지, 난이도, 파밍, 반복 플레이): `docs/stage-design.md` — 스테이지·밸런스 작업 전에 먼저 읽는다
 - 지금까지의 결정과 남은 질문: `docs/decisions-log.md`
 - 레퍼런스 조사: `docs/reference-games-research.md`
 - 스토리·컨셉 구상: `docs/story-concept.md` (2026-11-24 반영 허락, 반영 방식은 기획서 "게임 구성")

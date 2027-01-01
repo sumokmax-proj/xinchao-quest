@@ -130,6 +130,23 @@ export const CONFIG = {
       name: '대장 고블린',
       phases: [],
     },
+    /** 마을 앞 풀밭: 느리고 오래 버틴다. 앞 세 칸을 넓게 후려침 → 뒤로 물러서서 피한다 */
+    brawler: {
+      hp: 62,
+      damage: 10,
+      telegraph: 1.1,
+      attackRecover: 1.5,
+      moveDuration: 0.38,
+      chaseStepDelay: 0.8,
+      quizCount: 1,
+      exp: 24,
+      gold: 6000,
+      scale: 1.15,
+      pattern: 'wide',
+      range: 1,
+      name: '덩치 고블린',
+      phases: [],
+    },
     /** 대나무 숲: 빠르고 약함. 예고가 짧다 */
     monkey: {
       hp: 20,

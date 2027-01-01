@@ -14,6 +14,7 @@ import { makeDragon, makeOgre, makeSkeletonShape, makeTroll } from './rpgMonster
 export const MONSTER_COLOR: Record<EnemyKind, string> = {
   goblin: '#6aa83e',
   boss: '#d63b2b',
+  brawler: '#3f8f78',
   monkey: '#9a5f33',
   buffalo: '#5a5e74',
   dog: '#e09a3e',
@@ -31,6 +32,32 @@ export const MONSTER_COLOR: Record<EnemyKind, string> = {
   crab: '#e0603a',
   dragon: '#b8322a',
 };
+
+/** 덩치 고블린: 위에서 보면 옆으로 넓은 청록색 몸 + 어깨에 걸친 통나무 (보통 고블린은 작은 연두 공) */
+function makeBrawler(): GoblinModel {
+  const m = makeGoblin(false, { skin: '#3f8f78', cloth: '#6b4a7a' });
+  const [skin, cloth] = m.mats;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), cloth);
+  belly.position.set(0, 0.4, 0.02);
+  belly.scale.set(1.25, 0.9, 1);
+  m.group.add(belly);
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), skin);
+    arm.position.set(s * 0.46, 0.52, 0.06);
+    m.group.add(arm);
+  }
+  const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 6), mat('#2b2233'));
+  tuft.position.set(0, 1.1, -0.04);
+  m.group.add(tuft);
+  // 몽둥이를 굵은 통나무로
+  m.club.position.set(0.46, 0.5, 0.1);
+  m.club.scale.set(2.3, 1.35, 2.3);
+  m.stars.position.y = 1.35;
+  m.group.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+  });
+  return m;
+}
 
 const flashMat = (color: string) => new THREE.MeshLambertMaterial({ color, emissive: '#000000' });
 
@@ -418,6 +445,8 @@ function buildMonster(kind: EnemyKind): GoblinModel {
       return makeOgre();
     case 'dragon':
       return makeDragon();
+    case 'brawler':
+      return makeBrawler();
     default:
       return makeGoblin(kind === 'boss');
   }

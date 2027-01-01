@@ -8,11 +8,11 @@ stages = json.load(open(P, encoding="utf8"))
 W = {
  "meadow": [
   (0, None, "고블린 3마리", "goblin goblin goblin"),
-  (0, None, "고블린 4마리", "goblin goblin goblin goblin"),
-  (1, 8, "샛길의 고블린", "goblin goblin goblin"),
+  (0, None, "덩치 고블린이 나타났다", "goblin goblin brawler"),
+  (1, 8, "샛길의 고블린", "goblin brawler"),
   (1, 2, "숨어 있던 고블린", "goblin goblin"),
-  (2, 8, "마당의 고블린", "goblin goblin goblin goblin"),
-  (2, None, "대장 고블린 등장", "goblin goblin boss")],
+  (2, 8, "마당의 고블린", "goblin goblin brawler"),
+  (2, None, "대장 고블린 등장", "goblin brawler boss")],
  "bamboo": [
   (0, None, "원숭이가 나타났다", "goblin goblin monkey monkey"),
   (0, None, "원숭이 무리", "monkey monkey monkey goblin goblin"),

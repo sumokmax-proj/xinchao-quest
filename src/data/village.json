@@ -63,7 +63,13 @@
     {"q": "Bạn có bận không?", "ko": "바빠요?", "right": "Không bận lắm.", "rightKo": "별로 안 바빠요.", "wrong": "Màu đỏ.", "wrongKo": "빨간색이요."},
     {"q": "Hôm nay nóng nhỉ?", "ko": "오늘 덥죠?", "right": "Vâng, nóng thật.", "rightKo": "네, 정말 덥네요.", "wrong": "Tôi tên là Minh.", "wrongKo": "제 이름은 민이에요."},
     {"q": "Cuối tuần bạn làm gì?", "ko": "주말에 뭐 해요?", "right": "Tôi ở nhà nghỉ.", "rightKo": "집에서 쉬어요.", "wrong": "Năm mươi nghìn.", "wrongKo": "오만 동."},
-    {"q": "Bạn thích món gì?", "ko": "무슨 음식 좋아해요?", "right": "Tôi thích bún chả.", "rightKo": "분짜 좋아해요.", "wrong": "Tôi đi xe máy.", "wrongKo": "오토바이 타고 가요."}
+    {"q": "Bạn thích món gì?", "ko": "무슨 음식 좋아해요?", "right": "Tôi thích bún chả.", "rightKo": "분짜 좋아해요.", "wrong": "Tôi đi xe máy.", "wrongKo": "오토바이 타고 가요."},
+    {"about": "flowerpot", "who": "guard", "q": "Chậu hoa này bao nhiêu tiền?", "ko": "이 화분 얼마예요?", "right": "Sáu mươi nghìn.", "rightKo": "육만 동이요.", "wrong": "Tôi sống ở Hà Nội.", "wrongKo": "저는 하노이에 살아요."},
+    {"about": "bench", "who": "kid", "q": "Ngồi đây được không?", "ko": "여기 앉아도 돼요?", "right": "Được, mời ngồi.", "rightKo": "네, 앉으세요.", "wrong": "Bây giờ là ba giờ.", "wrongKo": "지금은 세 시예요."},
+    {"about": "cat", "who": "barista", "q": "Con mèo này tên là gì?", "ko": "이 고양이 이름이 뭐예요?", "right": "Tên là Mướp.", "rightKo": "므업이에요.", "wrong": "Năm mươi nghìn.", "wrongKo": "오만 동."},
+    {"about": "dog", "who": "guard", "q": "Con chó này có cắn không?", "ko": "이 강아지 물어요?", "right": "Không, nó hiền lắm.", "rightKo": "아니요, 아주 순해요.", "wrong": "Rẽ trái.", "wrongKo": "왼쪽으로 꺾으세요."},
+    {"about": "scooter", "who": "barista", "q": "Xe máy này của ai?", "ko": "이 오토바이 누구 거예요?", "right": "Của tôi.", "rightKo": "제 거예요.", "wrong": "Ăn rồi, cảm ơn.", "wrongKo": "먹었어요, 고마워요."},
+    {"about": "peach", "who": "kid", "q": "Hoa đào đẹp quá nhỉ?", "ko": "복숭아꽃 정말 예쁘죠?", "right": "Vâng, đẹp thật.", "rightKo": "네, 정말 예쁘네요.", "wrong": "Tôi là người Hàn Quốc.", "wrongKo": "저는 한국 사람이에요."}
   ],
   "errands": [
     {"id": "banhmi", "from": "guard", "to": "baker", "ask": {"vi": "Mua giúp tôi hai cái bánh mì nhé.", "ko": "반미 두 개만 사다 주세요."}, "tell": {"q": "Bạn mua gì?", "ko": "뭐 사세요?", "right": "Cho tôi hai cái bánh mì.", "rightKo": "반미 두 개 주세요.", "wrong": "Cho tôi ba cái bánh mì.", "wrongKo": "반미 세 개 주세요."}, "reply": {"vi": "Có ngay!", "ko": "바로 드릴게요!"}, "back": {"q": "Cảm ơn bạn nhé!", "ko": "고마워요!", "right": "Không có gì.", "rightKo": "천만에요.", "wrong": "Tôi no rồi.", "wrongKo": "배불러요."}},

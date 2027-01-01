@@ -74,7 +74,7 @@ import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { makeDecor } from '../render/decor';
 import { animatePickup, disposeGroundArrow, disposePickup, makeGroundArrow, makePickup, type GroundArrow, type PickupModel } from '../render/pickups';
-import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, freshQuestion, questionsFor, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
@@ -211,6 +211,7 @@ export class Game {
   private readonly dialog = new Dialog();
   private npcs: { npc: Npc; group: THREE.Group; label: HTMLDivElement; rig: RiggedModel | null }[] = [];
   private askedQuestions = new Set<string>(); // 이미 나온 질문 (다 나올 때까지 겹치지 않게)
+  private newDecor = new Set<string>(); // 방금 샀는데 아직 마을 사람이 말을 꺼내지 않은 꾸미기 물건
   private askedThisVisit = new Set<string>(); // 이번 방문에 질문을 한 NPC
   private talkAnswer: 0 | 1 | null = null; // 마을 사람 질문의 정답 쪽 (자동 플레이 점검용)
   private readonly select = new StageSelect((i, hard) => this.play(i, hard), MATERIALS);
@@ -867,18 +868,21 @@ export class Game {
 
   /** 마을 사람 질문: 베트남 사람이 외국인에게 자주 묻는 말. ←/→로 대답 */
   private askVillager(npc: Npc): void {
-    if (this.askedThisVisit.has(npc.id)) {
+    const fresh = freshQuestion(VILLAGE, npc.id, this.newDecor);
+    if (!fresh && this.askedThisVisit.has(npc.id)) {
       this.dialog.say(npc.name, 'Hẹn gặp lại!', '또 봐요!');
       return;
     }
-    if (this.askedQuestions.size >= VILLAGE.questions.length) this.askedQuestions.clear();
-    const q = pickVillageQuestion(VILLAGE.questions, this.askedQuestions, this.rng);
+    const pool = questionsFor(VILLAGE, npc.id, this.save.inventory.gear);
+    if (pool.every((x) => this.askedQuestions.has(x.q))) pool.forEach((x) => this.askedQuestions.delete(x.q));
+    const q = fresh ?? pickVillageQuestion(pool, this.askedQuestions, this.rng);
     this.askedQuestions.add(q.q);
     const { options, answer } = questionOptions(q, this.rng);
     this.talkAnswer = answer;
     speak(q.q);
     this.dialog.ask(npc.name, q.q, q.ko, options, (side) => {
       this.askedThisVisit.add(npc.id);
+      if (q.about) this.newDecor.delete(q.about);
       this.talkAnswer = null;
       this.dialog.mark(answer, side);
       const ok = side === answer;
@@ -912,7 +916,7 @@ export class Game {
     for (const n of this.npcs) {
       n.label.classList.toggle('errand', n.npc.id === next);
       const waiting = !!(e?.find || e?.path) && this.save.errand.step === 1 && e.from === n.npc.id;
-      const fresh = !waiting && (n.npc.role === 'question' || n.npc.role === 'lord') && !this.askedThisVisit.has(n.npc.id);
+      const fresh = !waiting && (n.npc.role === 'question' || n.npc.role === 'lord') && (!this.askedThisVisit.has(n.npc.id) || !!freshQuestion(VILLAGE, n.npc.id, this.newDecor));
       n.label.classList.toggle('new', fresh && n.npc.id !== next);
     }
   }
@@ -1269,7 +1273,11 @@ export class Game {
       this.save.dex = rec.dex;
       if (rec.newlyLearned) toast(`<b>도감에 새 단어!</b> ${esc(item.vi)} = ${esc(item.ko)}`, 'level');
     }
-    if (item.kind === 'decor') this.placeDecor(id);
+    if (item.kind === 'decor') {
+      this.placeDecor(id);
+      this.newDecor.add(id);
+      this.refreshNpcLabels(); // 곁의 사람이 알아본다 (느낌표)
+    }
     persist(this.save);
     sfx.coin();
     speak(item.vi);

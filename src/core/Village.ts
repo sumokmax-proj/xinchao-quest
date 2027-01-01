@@ -33,6 +33,8 @@ export interface VillageQuestion {
   rightKo: string;
   wrong: string;
   wrongKo: string;
+  about?: string; // 이 꾸미기 물건을 샀을 때만 묻는다 (상점 id)
+  who?: string; // 이 사람만 묻는다 (물건 곁에 있는 사람)
   status?: string;
 }
 
@@ -121,6 +123,14 @@ export function touchAt(v: VillageData, npcs: readonly Npc[], c: number, r: numb
   if (b) return { kind: 'building', building: b };
   return { kind: 'none' };
 }
+
+/** 이 사람이 지금 물을 수 있는 질문: 꾸미기 물건 질문은 산 뒤에, 그 곁의 사람만 */
+export const questionsFor = (v: VillageData, npc: string, owned: readonly string[]): VillageQuestion[] =>
+  v.questions.filter((q) => (!q.about || owned.includes(q.about)) && (!q.who || q.who === npc));
+
+/** 방금 산 물건 이야기를 아직 안 꺼냈으면 그 질문. 없으면 null */
+export const freshQuestion = (v: VillageData, npc: string, bought: ReadonlySet<string>): VillageQuestion | null =>
+  v.questions.find((q) => q.about && bought.has(q.about) && q.who === npc) ?? null;
 
 /** 마을 사람 질문: 이번 방문에 아직 안 물은 것 중에서. 다 물었으면 아무거나 */
 export function pickVillageQuestion(questions: readonly VillageQuestion[], asked: ReadonlySet<string>, rng: Rng): VillageQuestion {

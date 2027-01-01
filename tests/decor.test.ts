@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import shopJson from '../src/data/shop.json';
 import villageJson from '../src/data/village.json';
 import { buy, canBuy, emptyInventory, gearEffects, sanitizeInventory, type ShopItem } from '../src/core/Shop';
-import { touchAt, type VillageData } from '../src/core/Village';
+import { freshQuestion, questionsFor, touchAt, type VillageData } from '../src/core/Village';
 import { pathEnd } from '../src/core/Errand';
 import { DECOR_IDS } from '../src/render/decor';
 
@@ -30,6 +30,16 @@ describe('마을 꾸미기', () => {
     const at = V.decor[0].at[0];
     expect(touchAt(V, V.npcs, at.c, at.r).kind).toBe('none');
     expect(touchAt(V, V.npcs, at.c, at.r, ids)).toMatchObject({ kind: 'decor', id: V.decor[0].id });
+  });
+  it('산 물건은 곁의 사람이 알아보고, 안 산 물건 이야기는 아무도 하지 않는다', () => {
+    const askers = V.npcs.filter((n) => n.role === 'question').map((n) => n.id);
+    for (const n of askers) expect(questionsFor(V, n, []).some((q) => q.about)).toBe(false);
+    for (const id of ids) {
+      const who = askers.filter((n) => questionsFor(V, n, [id]).some((q) => q.about === id));
+      expect(who, id).toHaveLength(1);
+      expect(freshQuestion(V, who[0], new Set([id]))?.about).toBe(id);
+      expect(freshQuestion(V, who[0], new Set())).toBeNull();
+    }
   });
   it('다 사도 길이 막히지 않는다: 모든 사람·성문·심부름 칸에 갈 수 있다', () => {
     const solid = new Set([...V.decor.flatMap((d) => d.at), ...V.npcs.map((n) => n.at)].map((a) => key(a.c, a.r)));

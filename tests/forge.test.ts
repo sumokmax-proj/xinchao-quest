@@ -1,8 +1,9 @@
+import heroFile from '../public/models/hero.glb?raw';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import materials from '../src/data/materials.json';
 import stages from '../src/data/stages.json';
-import { addMaterial, freshForge, materialOf, nextUpgrade, rollDrop, sanitizeForge, swingLook, upgrade, withForge } from '../src/core/Forge';
+import { addMaterial, freshForge, materialOf, nextUpgrade, rollDrop, sanitizeForge, shieldLook, swingLook, upgrade, withForge } from '../src/core/Forge';
 import { parseSave } from '../src/core/Save';
 
 const c = CONFIG.forge;
@@ -79,6 +80,15 @@ describe('강화', () => {
       const [r, g] = [1, 3].map((k) => parseInt(l.color.slice(k, k + 2), 16));
       expect(g, l.color).toBeGreaterThan(r * 0.6);
     }
+  });
+  it('갑옷 강화: 강화 전에는 방패가 없고, 단계마다 모양이나 색·크기가 달라진다', () => {
+    expect(shieldLook(0)).toBeNull();
+    const looks = Array.from({ length: c.cost.length }, (_, i) => JSON.stringify(shieldLook(i + 1)));
+    expect(new Set(looks).size).toBe(c.cost.length);
+    expect(shieldLook(4)!.part).toBe('Badge_Shield');
+  });
+  it('방패 부품 이름이 주인공 모델 안에 있다', () => {
+    for (const s of c.shields) expect(heroFile).toContain(`"${s.part}"`);
   });
   it('저장: 예전 저장에는 없고, 깨진 값은 고친다', () => {
     expect(parseSave('{"profile":{"level":5}}').forge).toEqual(freshForge());

@@ -39,7 +39,7 @@ import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
-import { addMaterial, materialOf, nextUpgrade, rollDrop, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
+import { addMaterial, materialOf, nextUpgrade, rollDrop, shieldLook, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
 import { ShopView, type ForgeRow } from '../ui/ShopView';
 import { Cartoon, type Panel } from '../ui/Cartoon';
 import { Dialog, type DialogLink } from '../ui/Dialog';
@@ -390,7 +390,7 @@ export class Game {
     this.endQuiz(false); // 지난 판의 결과 알림은 버림
     const pr = this.save.profile;
     this.fx = this.equippedFx();
-    this.player.setSwingLook(swingLook(this.save.forge.weapon));
+    this.showForge();
     this.mercy = this.hardData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
     this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;
@@ -473,6 +473,7 @@ export class Game {
 
   /** 마을 맵·건물·NPC를 만든다 (복구 상태는 지금 도감 수 기준) */
   private loadVillage(collectedOverride?: number): void {
+    this.showForge(); // 게임을 새로 켜서 마을에 있을 때도
     this.mode = 'village';
     this.clearNpcs();
     this.clearDevices();
@@ -525,10 +526,17 @@ export class Game {
     return [row('weapon', eq.weapon?.id ?? 'sword1', `공격력 +${c.attackPerLevel}`), row('armor', eq.armor?.id ?? 'armor1', `받는 피해 -${Math.round(c.guardPerLevel * 100)}%`)];
   }
 
+  /** 강화 단계를 주인공에게 보이게: 무기는 베기 색, 갑옷은 방패 */
+  private showForge(): void {
+    this.player.setSwingLook(swingLook(this.save.forge.weapon));
+    this.player.setShieldLook(shieldLook(this.save.forge.armor));
+  }
+
   private upgradeGear(slot: ForgeSlot): void {
     const r = upgrade(MATERIALS, this.save.forge, slot, this.save.profile.gold);
     if (!r.ok) return;
     this.save.forge = r.state;
+    this.showForge();
     this.save.profile = { ...this.save.profile, gold: r.gold };
     persist(this.save);
     sfx.coin();

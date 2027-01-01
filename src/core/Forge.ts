@@ -72,6 +72,14 @@ export function swingLook(weapon: number, c = CONFIG.forge): { color: string; sc
   return { color: c.swingColors[Math.max(0, Math.min(last, weapon))], scale: 1 + Math.max(0, weapon - last + 1) * c.swingGrow };
 }
 
+/** 갑옷 강화 단계에 따른 방패 모양·색·크기 (보이는 것만). 강화 전이면 null */
+export function shieldLook(armor: number, c = CONFIG.forge): { part: string; color: string; scale: number } | null {
+  const s = [...c.shields].reverse().find((x) => armor >= x.from);
+  if (!s) return null;
+  const look = swingLook(armor, c);
+  return { part: s.part, color: look.color, scale: 1 + (look.scale - 1) / 2 };
+}
+
 /** 저장소 값 검사 */
 export function sanitizeForge(raw: unknown, c = CONFIG.forge): ForgeState {
   const out = freshForge();

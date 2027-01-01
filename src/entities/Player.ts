@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import type { HeroStats } from '../combat/rules';
 import { easeInOut, lerp, lerpAngle } from '../core/math';
+import * as THREE from 'three';
 import type { HeroModel } from '../render/models';
 import type { RiggedModel } from '../render/Rigged';
 import type { Cell, Grid } from '../world/Grid';
@@ -20,6 +21,8 @@ export class Player {
   private lungeT = 1;
   /** KayKit 검사 모델 (불러오면 임시 도형 대신 보인다) */
   private rig: RiggedModel | null = null;
+  private shield: { part: string; color: string; scale: number } | null = null;
+  private shieldMat: THREE.MeshLambertMaterial | null = null;
   private pose: 'live' | 'hit' | 'dead' | 'cheer' = 'live';
   private poseT = 0;
   stats: HeroStats & { gold: number } = Player.freshStats();
@@ -88,11 +91,30 @@ export class Player {
     this.model.arc.scale.setScalar(look.scale);
   }
 
+  /** 왼손 방패 (갑옷 강화 단계). 모델을 아직 내려받는 중이면 붙을 때 적용한다 */
+  setShieldLook(look: { part: string; color: string; scale: number } | null): void {
+    this.shield = look;
+    if (!this.rig) return;
+    for (const { part } of CONFIG.forge.shields) {
+      const o = this.rig.root.getObjectByName(part) as THREE.Mesh | undefined;
+      if (!o) continue;
+      o.visible = part === look?.part;
+      if (!o.visible || !look) continue;
+      // 몸과 같은 재질을 쓰므로 방패만의 재질로 바꿔서 물들인다
+      if (!this.shieldMat) this.shieldMat = (o.material as THREE.MeshLambertMaterial).clone();
+      this.shieldMat.color.set(look.color);
+      this.shieldMat.emissive.set(look.color).multiplyScalar(0.22); // 나무 무늬에 묻혀 어두워지지 않게
+      o.material = this.shieldMat;
+      o.scale.setScalar(look.scale);
+    }
+  }
+
   /** glTF 모델을 붙이고 임시 도형은 숨긴다 (베기 궤적은 그대로 쓴다) */
   attachRig(rig: RiggedModel): void {
     this.rig = rig;
     for (const child of this.model.group.children) if (child !== this.model.arc) child.visible = false;
     this.model.group.add(rig.root);
+    this.setShieldLook(this.shield);
     rig.play('Idle', { fade: 0 });
   }
 

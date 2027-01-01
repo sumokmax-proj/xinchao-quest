@@ -2248,7 +2248,8 @@ export class Game {
       onRegen: (g: Goblin, healed: number) => {
         if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.6 * g.stats.scale, g.z, '+' + healed, 'heal');
       },
-      hazardCells: this.mode === 'field' ? this.hazards.danger : [],
+      otherRed: (self: Goblin) => [...(this.mode === 'field' ? this.hazards.danger : []), ...this.goblins.filter((g) => g !== self).flatMap((g) => g.telegraphCells)],
+      quizzing: !!this.quiz,
       nowMs,
     };
     this.updatePackSlots();

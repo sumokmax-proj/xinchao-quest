@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type EnemyKind } from '../src/config';
-import { attackCells, canPounce, escapeSteps, hasEscape, telegraphTime, trimAtOccupied, type AttackPattern } from '../src/combat/Telegraph';
+import { attackCells, advanceTelegraph, canPounce, sealsPlayer, escapeSteps, fairAttack, hasEscape, telegraphTime, trimAtOccupied, type AttackPattern } from '../src/combat/Telegraph';
 import type { Cell } from '../src/world/Grid';
 
 /**
@@ -66,6 +66,31 @@ describe('피할 칸 확인 도구', () => {
     const blocked = field([{ c: 0, r: 1 }, { c: 1, r: 0 }]);
     const open = (c: number, r: number) => !blocked(c, r);
     expect(hasEscape([{ c: 0, r: 0 }], { c: 0, r: 0 }, open, 3)).toBe(false);
+  });
+  it('혼자면 피할 수 있어도, 다른 몬스터의 빨간 칸과 합쳐 갇히면 공격하지 않는다', () => {
+    // 가로로 난 골목(위아래 벽): 왼쪽 들개가 앞 칸을, 오른쪽 들개가 반대쪽을 물려고 함
+    const open = (c: number, r: number) => r === 3 && c >= 2 && c <= 4;
+    const player = { c: 3, r: 3 };
+    const mine = [{ c: 3, r: 3 }, { c: 2, r: 3 }];
+    const other = [{ c: 4, r: 3 }];
+    expect(fairAttack(mine, [], player, open, 3)).toBe(true);
+    expect(fairAttack(mine, other, player, open, 3)).toBe(false);
+    expect(fairAttack([], [], player, open, 3)).toBe(false);
+  });
+  it('예고가 뜬 뒤 마지막 퇴로로는 걸어 들어가지 않는다', () => {
+    const open = (c: number, r: number) => r === 3 && c >= 2 && c <= 4;
+    const player = { c: 3, r: 3 };
+    const red = [{ c: 3, r: 3 }, { c: 2, r: 3 }];
+    expect(sealsPlayer({ c: 4, r: 3 }, red, player, open)).toBe(true);
+    expect(sealsPlayer({ c: 2, r: 3 }, red, player, open)).toBe(false); // 다른 길이 남음
+    expect(sealsPlayer({ c: 4, r: 3 }, [], player, open)).toBe(false); // 빨간 칸이 아니면 막아도 됨
+  });
+  it('퀴즈 중에는 예고가 끝나지 않고, 끝난 뒤 피할 시간이 남는다', () => {
+    const grace = CONFIG.quiz.strikeGrace;
+    expect(advanceTelegraph(0.1, 0.1, 0.78, false, grace)).toBeCloseTo(0.2);
+    expect(advanceTelegraph(0.7, 5, 0.78, true, grace)).toBeCloseTo(0.78 - grace);
+    expect(advanceTelegraph(0.1, 0.1, 0.4, true, grace)).toBe(0);
+    expect(escapeSteps(grace, CONFIG.player.moveDuration)).toBeGreaterThanOrEqual(2);
   });
   it('한 걸음 옆이 안전하면 true', () => {
     expect(hasEscape([{ c: 3, r: 3 }], { c: 3, r: 3 }, (c, r) => !field()(c, r), 1)).toBe(true);

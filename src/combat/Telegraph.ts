@@ -145,6 +145,26 @@ export function hasEscape(cells: readonly Cell[], player: Cell, isOpen: (c: numb
   return false;
 }
 
+/**
+ * 이 공격을 지금 시작해도 되나: 내 빨간 칸에 이미 깔린 빨간 칸(다른 몬스터·함정)까지 합쳐도 피할 칸이 남을 때만.
+ * 하나씩은 피할 수 있어도 둘이 겹쳐 갇히는 일을 막는다
+ */
+export const fairAttack = (cells: readonly Cell[], otherRed: readonly Cell[], player: Cell, isOpen: (c: number, r: number) => boolean, steps: number): boolean =>
+  cells.length > 0 && hasEscape(otherRed.length ? [...cells, ...otherRed] : cells, player, isOpen, steps);
+
+/**
+ * 몬스터가 to로 걸어가면 빨간 칸 안의 플레이어가 갇히나. 그러면 걷지 않는다 (예고가 뜬 뒤에 퇴로를 막는 일이 없게).
+ * 플레이어가 안전하거나 이미 길이 없으면 상관없음
+ */
+export function sealsPlayer(to: Cell, red: readonly Cell[], player: Cell, isOpen: (c: number, r: number) => boolean, steps = 3): boolean {
+  if (!red.some((x) => x.c === player.c && x.r === player.r)) return false;
+  return hasEscape(red, player, isOpen, steps) && !hasEscape(red, player, (c, r) => !(c === to.c && r === to.r) && isOpen(c, r), steps);
+}
+
+/** 예고의 다음 시각. hold(퀴즈 중)면 끝나기 grace초 전에서 기다린다: 움직일 수 없는 동안 맞지 않고, 퀴즈가 끝난 뒤 피할 틈이 남게 */
+export const advanceTelegraph = (elapsed: number, dt: number, duration: number, hold: boolean, grace: number): number =>
+  hold ? Math.min(elapsed + dt, Math.max(0, duration - grace)) : elapsed + dt;
+
 /** 예고 시간 안에 플레이어가 걸을 수 있는 걸음 수 (한 칸 0.15초). 반응 시간 0.25초를 빼고 센다 */
 export const escapeSteps = (telegraph: number, moveDuration: number, reaction = 0.25): number =>
   Math.max(0, Math.floor((telegraph - reaction) / moveDuration));

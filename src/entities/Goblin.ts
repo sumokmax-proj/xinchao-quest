@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type EnemyKind, type EnemyStats } from '../config';
 import { faceAngle } from '../combat/BumpAttack';
-import { attackCells, canPounce, canShoot, escapeSteps, hasEscape, telegraphDone, trimAtOccupied, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
+import { attackCells, canPounce, canShoot, escapeSteps, fairAttack, advanceTelegraph, sealsPlayer, telegraphDone, trimAtOccupied, telegraphHits, telegraphProgress, telegraphTime, type AttackPattern, type TelegraphState } from '../combat/Telegraph';
 import { easeInOut, easeOut, lerpAngle } from '../core/math';
 import { rand, type Rng } from '../core/random';
 import { makeTelegraphMesh } from '../render/Effects';
@@ -38,8 +38,10 @@ export interface GoblinContext {
   onPush?: (dir: Step, n: number) => void;
   /** 트롤이 재생한 순간 (초록 숫자) */
   onRegen?: (self: Goblin, healed: number) => void;
-  /** 지금 빨간 함정 칸들. 몬스터는 이것까지 합쳐 피할 칸이 남을 때만 공격한다 */
-  hazardCells?: readonly Cell[];
+  /** 지금 이미 빨간 칸들 (함정 + self가 아닌 다른 몬스터). 이것까지 합쳐 피할 칸이 남을 때만 공격한다 */
+  otherRed?: (self: Goblin) => readonly Cell[];
+  /** 퀴즈 중: 플레이어가 움직일 수 없으니 공격은 떨어지지 않고 기다린다 */
+  quizzing?: boolean;
   nowMs: number;
 }
 
@@ -411,7 +413,7 @@ export class Goblin {
     // 빨간 예고 진행 중
     if (this.tele) {
       const t = this.tele.state;
-      t.elapsed += dt;
+      t.elapsed = advanceTelegraph(t.elapsed, dt, t.duration, !!ctx.quizzing, CONFIG.quiz.strikeGrace);
       const op = 0.18 + 0.5 * telegraphProgress(t) + Math.sin(t.elapsed * 30) * 0.08;
       for (const m of this.tele.meshes) m.material.opacity = op;
       if (telegraphDone(t)) {
@@ -447,7 +449,7 @@ export class Goblin {
         this.attackCooldown = this.stats.attackRecover;
         // 뛰어들기: 사이 칸으로 착지 (그 칸에 플레이어가 들어왔으면 제자리)
         if (landing && ctx.isFree(landing.c, landing.r, this)) {
-          this.walk({ dc: landing.c - this.c, dr: landing.r - this.r });
+          this.tryWalk({ dc: landing.c - this.c, dr: landing.r - this.r }, ctx);
           this.moveT = 0.35;
         }
       }
@@ -471,7 +473,7 @@ export class Goblin {
       if (this.moveCooldown > 0) return;
       const { step, cooldown } = chooseFleeStep(me, ctx.player, this.stats.chaseStepDelay, (c, r) => ctx.isFree(c, r, this), this.rng);
       this.moveCooldown = cooldown;
-      if (step) this.walk(step);
+      if (step) this.tryWalk(step, ctx);
       return;
     }
     if (this.stats.howlEvery && ctx.playerHp > 0) {
@@ -505,7 +507,7 @@ export class Goblin {
       const back = retreatStep(me, ctx.player, CONFIG.skeleton.keepDistance, free);
       if (back) {
         const face = this.face;
-        this.walk(back);
+        this.tryWalk(back, ctx);
         this.face = face; // 뒷걸음질: 플레이어를 본 채로
         this.retreatT = this.stats.moveDuration + 0.1;
         this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
@@ -521,7 +523,7 @@ export class Goblin {
     if (this.stats.ai === 'archer' && this.moveCooldown <= 0 && manhattan(me, ctx.player) <= this.stats.range + 1) {
       const side = lineUpStep(me, ctx.player, (c, r) => ctx.isFree(c, r, this));
       if (side) {
-        this.walk(side);
+        this.tryWalk(side, ctx);
         this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
         return;
       }
@@ -539,7 +541,7 @@ export class Goblin {
         if (this.moveCooldown > 0) return;
         const step = holdDistanceStep(me, ctx.player, 2, free);
         this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
-        if (step) this.walk(step);
+        if (step) this.tryWalk(step, ctx);
         return;
       }
     }
@@ -554,7 +556,7 @@ export class Goblin {
         if (this.moveCooldown > 0) return;
         const sides = [-1, 1].filter((s) => ctx.isFree(me.c + s, me.r, this));
         this.moveCooldown = this.stats.chaseStepDelay * 2;
-        if (sides.length) this.walk({ dc: sides[Math.floor(this.rng() * sides.length)], dr: 0 });
+        if (sides.length) this.tryWalk({ dc: sides[Math.floor(this.rng() * sides.length)], dr: 0 }, ctx);
         return;
       }
     }
@@ -587,14 +589,21 @@ export class Goblin {
         const slot = ctx.packSlot?.(this) ?? null;
         const step = slot ? firstStepTo(me, slot, CONFIG.goblinAi.pathSearchDepth, free) : holdDistanceStep(me, ctx.player, ai.holdDistance, free);
         this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter * 0.5);
-        if (step) this.walk(step);
+        if (step) this.tryWalk(step, ctx);
         return;
       }
     }
     if (this.moveCooldown > 0) return;
     const { step, cooldown } = chooseGoblinStep(me, ctx.player, this.kind, this.wanderDelay, (c, r) => ctx.isFree(c, r, this), this.rng);
     this.moveCooldown = cooldown;
-    if (step) this.walk(step);
+    if (step) this.tryWalk(step, ctx);
+  }
+
+  /** 한 걸음. 빨간 칸 안의 플레이어가 나갈 마지막 길이면 걷지 않고 기다린다 */
+  private tryWalk(step: Step, ctx: GoblinContext): void {
+    const open = (c: number, r: number) => (c === ctx.player.c && r === ctx.player.r) || ctx.isFree(c, r, this);
+    const red = [...(ctx.otherRed?.(this) ?? []), ...this.telegraphCells];
+    if (!sealsPlayer({ c: this.c + step.dc, r: this.r + step.dr }, red, ctx.player, open)) this.walk(step);
   }
 
   private walk(step: Step): void {
@@ -671,7 +680,7 @@ export class Goblin {
     if (this.moveCooldown > 0 || dist <= 1) return;
     const { step, cooldown } = chooseGoblinStep(me, ctx.player, this.kind, this.wanderDelay, free, this.rng);
     this.moveCooldown = cooldown;
-    if (step) this.walk(step);
+    if (step) this.tryWalk(step, ctx);
   }
 
   /** 빨간 예고 시작. 피할 칸이 없으면 시작하지 않고 false (잠깐 뒤 다시 판단) */
@@ -690,8 +699,10 @@ export class Goblin {
       // 오우거 돌진: 다른 몬스터·물건 앞에서 멈추므로 예고 줄도 거기서 끊는다 (닿지 않는 칸을 빨갛게 하지 않음)
       if (pattern === 'charge') cells = trimAtOccupied(cells, ctx.player, (c, r) => ctx.isFree(c, r, this));
       // 핵심 규칙: 피할 칸이 없는 공격은 시작하지 않는다 (예: 세 옆칸이 막힌 플레이어에게 남은 한 칸으로 뛰어들기)
-      const open = (c: number, r: number) => isPlayer(c, r) || ctx.isFree(c, r, this);
-      if (!cells.length || !hasEscape(ctx.hazardCells?.length ? [...cells, ...ctx.hazardCells] : cells, ctx.player, open, escapeSteps(duration, CONFIG.player.moveDuration))) {
+      // (isFree는 내 자리를 빈 칸으로 치므로 따로 뺀다. 플레이어는 나를 지나갈 수 없다)
+      const open = (c: number, r: number) => isPlayer(c, r) || (!(c === this.c && r === this.r) && ctx.isFree(c, r, this));
+      const steps = escapeSteps(duration, CONFIG.player.moveDuration);
+      if (!fairAttack(cells, ctx.otherRed?.(this) ?? [], ctx.player, open, steps)) {
         this.attackCooldown = Math.max(this.attackCooldown, 0.3);
         return false;
       }

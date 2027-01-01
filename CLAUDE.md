@@ -126,4 +126,5 @@ tests/               순수 로직 단위 테스트 (vitest)
 - `npm run typecheck` 타입 검사 · `npm test` 단위 테스트
 - `npm run sim -- --stage 4,5 --runs 12` 빠른 모의 플레이 (화면 없이 클리어율·시간을 많이 잰다. 난이도 조정용)
 - 맵·웨이브는 `scripts/maps/build.py`, `stages.py`의 그림·표를 고치고 실행하면 JSON이 만들어진다
+- `npm run fuzz` 마구 누르기 점검 (아무 버튼이나 누르며 숨은 오류·갇힘 찾기, 1분 안쪽)
 - `npm run playtest` 자동 플레이 점검 (봇이 끝까지 플레이, 리포트·스크린샷은 `playtest-output/`)

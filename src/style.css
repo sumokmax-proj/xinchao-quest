@@ -412,3 +412,6 @@ body.quizzing #quizLayer{z-index:6}
 .shoprow.forge .sbody{flex:1;min-width:0}
 .fbars.many{flex:0 0 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .fbars.many .fbar{margin-top:0}
+/* 낮은 화면에서는 카메라가 가까워 안내문이 주인공을 가린다 → 머리 위로 */
+@media (max-height:700px){.hint{bottom:calc(284px + env(safe-area-inset-bottom))}}
+@media (max-height:600px){.hint{bottom:calc(251px + env(safe-area-inset-bottom))}}

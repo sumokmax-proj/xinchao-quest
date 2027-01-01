@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -67,6 +67,7 @@ import { cellsIn, DEVICE_TILES, River, SWITCHED_TILES, zoneAt, zonesOf, type Dev
 import { DeviceView } from '../render/devices';
 import { rollWave, stageMix } from './WaveRoll';
 import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
+import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
@@ -101,6 +102,7 @@ export interface DebugSnapshot {
   bag: string[];
   trinket: string | null;
   gear: string[];
+  twist: string | null;
   hard: boolean;
   badges: string[];
   forge: ForgeState & { got: number; streak: number };
@@ -282,7 +284,22 @@ export class Game {
   }
 
   private get stage(): StageData {
-    return this.hardData ?? STAGES[this.stageIndex];
+    return this.hardData ?? this.twistData ?? STAGES[this.stageIndex];
+  }
+
+  /** 오늘의 변형으로 하는 중이면 그 스테이지 데이터 */
+  private twistData: StageData | null = null;
+
+  private get mirrored(): boolean {
+    return !!this.hardData || this.twistData?.twist === 'mirror';
+  }
+
+  /** 오늘 바뀌는 스테이지 (깬 것 중에서) */
+  private todayTwist(): { index: number; id: TwistId } | null {
+    return twistOf(dayKey(new Date()), STAGES, this.save.stages, (i) => {
+      const { main, older } = stageWords(WORDS, STAGES, i);
+      return twistsFor(STAGES[i], { foggy: !!getMap(STAGES[i].map).zones?.some((z) => z.fog), tonePairs: paired([...main, ...older]).length, words: main });
+    });
   }
 
   /** 심화 버전으로 하는 중이면 그 스테이지 데이터 */
@@ -311,11 +328,11 @@ export class Game {
       if (rig) preloadModel(rig);
     }
     // 심화는 같은 맵을 좌우로 뒤집어서
-    const mapName = st.map + (this.hardData ? ':mirror' : '');
+    const mapName = st.map + (this.mirrored ? ':mirror' : '');
     if (mapName === this.mapName) return;
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
     this.clearDevices();
-    this.map = this.hardData ? mirrorMap(getMap(st.map)) : getMap(st.map);
+    this.map = this.mirrored ? mirrorMap(getMap(st.map)) : getMap(st.map);
     this.mapName = mapName;
     this.grid = new Grid(this.map.rows);
     this.cam.setBounds(-this.grid.width / 2, this.grid.width / 2, -this.grid.height / 2, this.grid.height / 2);
@@ -340,7 +357,7 @@ export class Game {
     this.clearDevices();
     this.grid = new Grid(this.map.rows);
     this.player.grid = this.grid;
-    this.zones = zonesOf(this.map);
+    this.zones = zonesOf(this.map).map((z) => (this.stage.twist === 'fog' ? { ...z, fog: CONFIG.replay.twistFog } : z));
     this.rivers = (this.map.rivers ?? []).map((d) => new River(d, this.map.rows[d.r]));
     this.hazards = new Hazards(this.zones, this.map.lanes ?? [], this.rng, this.hardData ? CONFIG.replay.hardTrapPace : 1);
     this.view = new DeviceView(this.scene, this.grid, getTheme(this.map.theme), this.rivers);
@@ -416,7 +433,8 @@ export class Game {
   }
 
   openSelect(): void {
-    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong);
+    const today = this.todayTwist();
+    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name });
   }
 
   /** 결과 화면의 큰 버튼: 처음 1스테이지를 깼으면 마을로, 이겼고 다음 스테이지가 있으면 다음, 아니면 같은 스테이지 다시 */
@@ -527,6 +545,7 @@ export class Game {
     if (!mat) return;
     const r = rollDrop({ streak: this.streak, sure: g.boss || revived || g.look !== null, dry: this.save.forge.dry }, this.rng);
     if (this.stage.hard) r.n *= CONFIG.replay.hardDrop;
+    if (this.stage.twist) r.n *= CONFIG.replay.twistDrop;
     this.save.forge = { ...addMaterial(this.save.forge, mat.id, r.n), dry: r.dry };
     if (!r.n) return;
     this.matsGot += r.n;
@@ -707,10 +726,13 @@ export class Game {
   }
 
   /** index번 스테이지를 처음부터 */
-  play(index: number, hard = false): void {
+  play(index: number, hard = false, twist?: TwistId): void {
     if (!isUnlocked(STAGES, this.save.stages, index)) return;
     if (hard && !this.save.stages[STAGES[index].id]?.clears) return;
     this.hardData = hard ? hardStage(STAGES, index, this.save.profile.level) : null;
+    const today = this.todayTwist();
+    const id = twist ?? (today?.index === index ? today.id : undefined);
+    this.twistData = !hard && id ? twistStage(STAGES[index], id, CONFIG.replay.twistTone) : null;
     unlockAudio();
     hideStart();
     hideEnd();
@@ -721,7 +743,7 @@ export class Game {
     this.beginRun();
     Hud.setPlace(null);
     playMusic(STAGES[index].boss ? 'boss' : 'field');
-    banner(this.stage.name + (hard ? ' · 심화' : ''), '웨이브 1 · ' + this.stage.waves[0].label);
+    banner(this.stage.name + (hard ? ' · 심화' : this.stage.twist ? ' · ' + TWISTS[this.stage.twist].name : ''), '웨이브 1 · ' + this.stage.waves[0].label);
     if (this.mercy) toast(`<b>이번엔 덜 아파요</b> 받는 피해 -${Math.round(this.mercy * 100)}%`, 'good');
   }
 
@@ -1151,7 +1173,10 @@ export class Game {
       const g = this.spawnGoblin(k, look);
       if (ghost) this.ghostOf.set(g, ghost);
     });
-    if (index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
+    // 황금 고블린의 날: 마지막 말고 웨이브마다
+    const goldenDay = this.stage.twist === 'golden' && index < this.stage.waves.length - 1 && this.golden !== 'out';
+    if (goldenDay) this.golden = 'planned';
+    if (goldenDay || index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
     Hud.setWave(index, this.stage.waves.length);
     if (!silent) banner('웨이브 ' + (index + 1), w.label);
   }
@@ -2237,6 +2262,7 @@ export class Game {
       trinket: this.save.inventory.trinket,
       gear: this.save.inventory.gear.slice(),
       hard: !!this.hardData,
+      twist: this.stage.twist ?? null,
       badges: this.save.stages[STAGES[this.stageIndex].id]?.badges?.slice() ?? [],
       forge: { ...this.save.forge, got: this.matsGot, streak: this.streak },
       ending: this.ending,
@@ -2253,9 +2279,9 @@ export class Game {
   }
 
   /** 개발용: 저장을 통째로 정하고 그 스테이지를 바로 시작한다 (빠른 모의 플레이, scripts/sim.mjs) */
-  debugStart(stage: number, save: Partial<SaveData>, hard = false): void {
+  debugStart(stage: number, save: Partial<SaveData>, hard = false, twist?: TwistId): void {
     this.save = { ...clearProgress(this.save), ...save };
-    this.play(stage, hard);
+    this.play(stage, hard, twist);
   }
 
   /** 개발용: 몬스터를 치우고 그 칸에 세운다 (구역 첫 화면 스크린샷, scripts/shots.mjs) */

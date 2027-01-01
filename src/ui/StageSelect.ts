@@ -18,7 +18,7 @@ export class StageSelect {
     el('btnStageClose').addEventListener('click', () => this.close());
   }
 
-  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[], wrong: Record<string, number> = {}): void {
+  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[], wrong: Record<string, number> = {}, today: { index: number; name: string } | null = null): void {
     const list = el('stageList');
     list.replaceChildren();
     let focus: HTMLButtonElement | null = null;
@@ -53,6 +53,14 @@ export class StageSelect {
         return;
       }
       // 깬 스테이지: 도전 배지 네 칸 + 유령(틀린 단어) 수 + 옆에 심화 버튼
+      // 오늘의 변형: 이 칸만 다른 색 + 이름
+      if (today?.index === i) {
+        b.classList.add('today');
+        const t = document.createElement('em');
+        t.className = 'twist';
+        t.textContent = `오늘 · ${today.name}`;
+        body.append(t);
+      }
       const extra = document.createElement('span');
       extra.className = 'sbadges';
       extra.append(...BADGES.map((x) => badgeIcon(x.id, !!rec.badges?.includes(x.id))));
@@ -63,7 +71,7 @@ export class StageSelect {
         chip.className = 'smat';
         chip.lang = 'vi';
         chip.style.setProperty('--c', mat.color);
-        chip.textContent = mat.vi;
+        chip.textContent = mat.vi + (today?.index === i ? ' ×2' : '');
         extra.append(chip);
       }
       const ghosts = ghostWords(main, wrong).length;

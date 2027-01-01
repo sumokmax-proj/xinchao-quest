@@ -56,15 +56,18 @@ export function toneSiblings(words: readonly Word[], word: Word): Word[] {
   return words.filter((w) => w !== word && w.vi !== word.vi && toneBase(w.vi) === base);
 }
 
+/** 성조만 다른 짝이 있는 단어 */
+export const paired = (words: readonly Word[]): Word[] => words.filter((w) => toneSiblings(words, w).length > 0);
+
 /**
  * 성조 구별 문제를 하나 만든다. 짝은 지금까지 나온 단어(learned) 전체에서 찾는다
  * (스테이지 주제 안에는 짝이 거의 없다: tôi는 자기소개, tối는 시간). 짝이 하나도 없으면 null.
  * 오답노트에 있는 단어에 짝이 있으면 그것부터
  */
 export function makeToneQuestion(learned: readonly Word[], note: WrongNote, rng: Rng, recent: readonly string[] = []): Question | null {
-  const paired = learned.filter((w) => toneSiblings(learned, w).length > 0);
-  if (!paired.length) return null;
-  const all = rested(paired, recent);
+  const pairs = paired(learned);
+  if (!pairs.length) return null;
+  const all = rested(pairs, recent);
   const weak = all.filter((w) => w.vi in note);
   const word = pick(rng, weak.length && rng() < CONFIG.quiz.reviewChance ? weak : all);
   return makeQuestion(learned, {}, rng, 0, 1, word);

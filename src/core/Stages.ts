@@ -1,5 +1,6 @@
 import { josa } from './korean';
 import type { Rng } from './random';
+import type { TwistId } from './Twist';
 import type { WaveData } from './Waves';
 
 /** 스테이지 하나 (src/data/stages.json) */
@@ -28,6 +29,8 @@ export interface StageData {
   tone?: number;
   /** 구역을 비우면 말 조각이 흩어진다 (core/PhrasePieces.ts) */
   pieces?: boolean;
+  /** 오늘의 변형으로 하는 중 (데이터에는 없고 Twist.twistStage가 붙임) */
+  twist?: TwistId;
   /** 심화 버전으로 하는 중 (데이터에는 없고 Replay.hardStage가 붙임) */
   hard?: boolean;
 }

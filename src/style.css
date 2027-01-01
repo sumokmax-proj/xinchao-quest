@@ -378,6 +378,8 @@ body.quizzing #quizLayer{z-index:6}
 
 /* 반복 플레이: 배지와 심화 */
 .stagerow{display:flex;gap:6px}
+.stage.today{border:2px solid #c9a2ff;background:rgba(150,100,230,.2)}
+.stage .twist{font-style:normal;font-size:13px;font-weight:700;color:#d9bdff}
 .stagerow .stage{flex:1;min-width:0}
 .hard{flex:none;width:52px;border:1px solid #8b3d4a;border-radius:14px;background:linear-gradient(#5a1f2c,#35131c);color:#ffc9b8;font:700 14px var(--font-body)}
 .hard.done{border-color:var(--gold);color:var(--gold)}

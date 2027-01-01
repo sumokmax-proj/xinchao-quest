@@ -5,6 +5,7 @@
  *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
+ *   --twist fog   오늘의 변형으로 (fog·mirror·golden·tone·pieces)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --set waveHpRamp=0,replay.hardDamage=1.5   config 숫자를 이번 측정에서만 바꿔 비교 (적용한 값을 첫 줄에 찍는다)
  * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
@@ -29,6 +30,7 @@ const base = {
   forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
   hard: args.includes('--hard'), // 심화 버전
+  twist: opt('twist', undefined), // 오늘의 변형: fog·mirror·golden·tone·pieces
 };
 
 /** --set: 게임이 쓰는 CONFIG를 페이지 안에서 바꾼다. 없는 이름이면 멈춘다 (조용히 무시되면 비교가 거짓이 됨) */
@@ -93,7 +95,8 @@ async function playInPage(o) {
     forge: { mats: {}, weapon: o.forge[0] ?? 0, armor: o.forge[1] ?? 0, dry: 0 },
     profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
     inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
-  }, o.hard);
+  }, o.hard, o.twist);
+  if (o.twist && game.debugSnapshot().twist !== o.twist) throw new Error('없는 변형: ' + o.twist);
   // 문제로 나온 단어를 적어 둔다 → 바로 앞 세 문제 안에서 겹친 비율
   const asked = [];
   game.__newQuestion ??= game.newQuestion;

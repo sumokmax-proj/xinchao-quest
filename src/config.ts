@@ -47,6 +47,9 @@ export const CONFIG = {
     hardDamage: 1.55, // 심화: 피해
     perLevelOver: 0.05, // 엔딩 레벨을 넘긴 만큼 더 세게
     hardDrop: 2, // 심화: 재료 배율
+    twistDrop: 2, // 오늘의 변형: 재료 배율
+    twistFog: 3, // 안개 낀 날: 보이는 거리(칸)
+    twistTone: 0.6, // 성조의 날: 성조 문제 비율
     hardTone: 0.8, // 심화: 성조 문제 확률
     hardTrapPace: 0.75, // 심화의 함정 간격 (예고 시간은 그대로)
     eliteHp: 1.7, // 심화 정예 몬스터 (웨이브마다 하나): HP

@@ -26,7 +26,7 @@ import { Player } from '../entities/Player';
 import { makeHero } from '../render/models';
 import { Particles, Shockwaves } from '../render/Effects';
 import type { AttackPattern } from '../combat/Telegraph';
-import { applyTheme, buildMap, createScene, disposeMap } from '../render/scene';
+import { applyTheme, buildMap, createScene, disposeMap, followSun } from '../render/scene';
 import { getTheme } from '../render/themes';
 import { MONSTER_COLOR } from '../render/monsters';
 import { el, esc, fmtDong } from '../ui/dom';
@@ -56,7 +56,12 @@ import { dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
 import { answerHeal, canEat, foodUse, hurtRegen, tickRegen, type Regen } from './Food';
 import { clearProgress, loadSave, persist, type SaveData } from './Save';
 import { Timers } from './Timers';
-import { WaveProgress, type WaveData } from './Waves';
+import type { WaveData } from './Waves';
+import { StageFlow } from './StageFlow';
+import { HAZARD, Hazards, type HazardEvent } from '../combat/Hazards';
+import { escapeSteps, hasEscape } from '../combat/Telegraph';
+import { cellsIn, DEVICE_TILES, River, SWITCHED_TILES, zoneAt, zonesOf, type DeviceKind, type ZoneDef } from '../world/devices';
+import { DeviceView } from '../render/devices';
 import { rollWave, stageMix } from './WaveRoll';
 import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
@@ -96,6 +101,13 @@ export interface DebugSnapshot {
   dialog: { open: boolean; asking: boolean; answer: 0 | 1 | null };
   npcs: { id: string; c: number; r: number; role: string }[];
   overlay: string | null;
+  /** 지금 구역, 걸어가야 할 줄 (없으면 null), 아직 남은 장치, 빨간 함정 칸, 강의 통나무, 물에 빠진 횟수, 함정에 맞은 횟수 */
+  zone: number;
+  goal: { row: number } | null;
+  objects: { kind: DeviceKind; c: number; r: number; zone: number }[];
+  hazards: Cell[];
+  river: { cells: Cell[]; leaving: Cell[] } | null;
+  device: { falls: number; trapHits: number; enemyTrapHits: number; jars: number; chests: number; chestTotal: number };
   music: { track: string | null; playing: boolean; steps: number };
   stats: { quiz: number; correct: number; kills: number; hurt: number; learned: number };
   /** 로그라이트: 이번 판의 웨이브 구성, 주운 보너스, 바닥에 떨어진 물건 */
@@ -108,7 +120,8 @@ export interface DebugSnapshot {
 type GoldenState = 'none' | 'planned' | 'out' | 'caught' | 'escaped';
 
 interface QuizRun {
-  goblin: Goblin;
+  goblin: Goblin | null; // 보물상자 퀴즈면 null
+  chest: Cell | null;
   timeLeft: number;
   limit: number; // 제한시간 (모래시계가 있으면 +2초)
   phase: boolean; // 지역 보스의 HP 단계 퀴즈 (맞히면 추가 피해, 처치는 아님)
@@ -131,7 +144,20 @@ export class Game {
   private readonly timers = new Timers();
   private readonly particles: Particles;
   private readonly player: Player;
-  private waves = new WaveProgress(1);
+  private flow = new StageFlow([{}]);
+  // 구역·장치 (world/devices.ts, combat/Hazards.ts)
+  private zones: ZoneDef[] = [];
+  private zone = 0;
+  private hazards = new Hazards([], [], defaultRng);
+  private rivers: River[] = [];
+  private view: DeviceView | null = null;
+  private bambooHits = new Map<string, number>();
+  private switched = new Set<string>(); // 켠 레버·등불
+  private fogCleared = new Set<number>();
+  private chestTries = new Map<string, number>();
+  private ground: Cell = { c: 0, r: 0 }; // 마지막으로 밟은 단단한 땅 (물에 빠지면 여기로)
+  private device = { falls: 0, trapHits: 0, enemyTrapHits: 0, jars: 0, chests: 0, chestTotal: 0 };
+  private nowMs = 0; // 지금 시각(ms). update()가 받은 값 (빠른 모의 플레이에서는 가짜 시계)
   private runWaves: WaveData[] = []; // 이번 판의 웨이브 구성 (판마다 섞음)
   private bonusTaken: string[] = []; // 이번 판에 주운 보너스 id
   private bonus: RunEffects = noEffects();
@@ -258,6 +284,7 @@ export class Game {
     }
     if (st.map === this.mapName) return;
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
+    this.clearDevices();
     this.map = getMap(st.map);
     this.mapName = st.map;
     this.grid = new Grid(this.map.rows);
@@ -268,7 +295,44 @@ export class Game {
     if (this.player) this.player.grid = this.grid;
   }
 
+  private clearDevices(): void {
+    this.view?.dispose();
+    this.view = null;
+    this.hazards.clear();
+    this.rivers = [];
+    this.zones = [];
+    this.zone = 0;
+    el('goArrow').hidden = true;
+  }
+
+  /** 판마다 문·항아리·상자·스위치를 처음 상태로 */
+  private resetDevices(): void {
+    this.clearDevices();
+    this.grid = new Grid(this.map.rows);
+    this.player.grid = this.grid;
+    this.zones = zonesOf(this.map);
+    this.rivers = (this.map.rivers ?? []).map((d) => new River(d, this.map.rows[d.r]));
+    this.hazards = new Hazards(this.zones, this.map.lanes ?? [], this.rng);
+    this.view = new DeviceView(this.scene, this.grid, getTheme(this.map.theme), this.rivers);
+    this.bambooHits.clear();
+    this.switched.clear();
+    this.fogCleared.clear();
+    this.chestTries.clear();
+    this.ground = { ...this.map.start };
+    this.device = { falls: 0, trapHits: 0, enemyTrapHits: 0, jars: 0, chests: 0, chestTotal: this.map.rows.join('').split('C').length - 1 };
+    this.enterZone(0);
+  }
+
+  private enterZone(z: number): void {
+    this.zone = z;
+    this.grid.flooded = false;
+    this.hazards.setZone(z, this.grid.rows);
+    const fog = this.zones[z].fog;
+    this.view?.setFog(fog && !this.fogCleared.has(z) ? fog : null);
+  }
+
   reset(): void {
+    this.resetDevices();
     this.goblins.forEach((g) => g.dispose());
     this.goblins = [];
     this.particles.clear();
@@ -293,7 +357,7 @@ export class Game {
     this.run = { quiz: 0, correct: 0, wrong: new Map(), learned: new Map(), kills: 0, seconds: 0 };
     this.result = null;
     this.hurtCount = 0;
-    this.waves = new WaveProgress(this.stage.waves.length);
+    this.flow = new StageFlow(this.stage.waves);
     this.runWaves = this.rollWaves();
     this.clearRunBonus();
     this.planGolden();
@@ -354,6 +418,7 @@ export class Game {
   private loadVillage(collectedOverride?: number): void {
     this.mode = 'village';
     this.clearNpcs();
+    this.clearDevices();
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
     this.map = VILLAGE;
     this.mapName = VILLAGE_MAP;
@@ -987,7 +1052,7 @@ export class Game {
   private spawnGoblin(kind: EnemyKind): Goblin {
     const occupied: Cell[] = [this.player.cell, ...this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r })), ...this.pickups];
     const ai = CONFIG.goblinAi;
-    const cell = findSpawnCell(this.grid, this.map.spawnArea, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
+    const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
     const stats = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage);
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats);
     this.goblins.push(g);
@@ -1067,7 +1132,7 @@ export class Game {
     const cells = pickupCells(p.cell, (c, r) => isCellFree(this.grid, c, r, occupied));
     const n = Math.min(offer.length, cells.length);
     if (n === 0) return false;
-    const now = performance.now();
+    const now = this.nowMs;
     for (let i = 0; i < n; i++) {
       const def = offer[i];
       const cell = cells[i];
@@ -1165,7 +1230,7 @@ export class Game {
     const d = DIRS[dir];
     p.face = faceAngle(d.dc, d.dr);
     if (this.mode === 'village' && this.villageTouch(dir)) return true;
-    const result = decideBump(p.cell, dir, this.grid, (c, r) => this.goblinAt(c, r), p.attackCooldown <= 0);
+    const result = decideBump(p.cell, dir, { isBlocked: (c, r) => !this.canStep(c, r) }, (c, r) => this.goblinAt(c, r), p.attackCooldown <= 0);
     switch (result.kind) {
       case 'attack':
         this.attack(result.target, dir);
@@ -1176,6 +1241,7 @@ export class Game {
       case 'still':
         return true;
       case 'wall':
+        if (this.touchDevice(p.c + d.dc, p.r + d.dr)) return true;
         p.wallBump();
         sfx.bump();
         return true;
@@ -1184,6 +1250,183 @@ export class Game {
         this.collectAt(result.to);
         return true;
     }
+  }
+
+  /** 플레이어가 밟을 수 있는 칸: 바닥, 그리고 떠내려오는 통나무 위 */
+  private canStep(c: number, r: number): boolean {
+    return !this.grid.isBlocked(c, r) || this.rivers.some((v) => v.def.r === r && v.hasLog(c));
+  }
+
+  /* ---------- 맵 장치 ---------- */
+
+  /** 막힌 칸에 부딪혔을 때 그게 장치면 처리하고 true */
+  private touchDevice(c: number, r: number): boolean {
+    if (this.mode !== 'field') return false;
+    const p = this.player;
+    const kind = DEVICE_TILES[this.grid.tileAt(c, r) ?? ''];
+    const key = c + ',' + r;
+    const x = this.grid.worldX(c);
+    const z = this.grid.worldZ(r);
+    const swing = () => {
+      p.attackCooldown = CONFIG.player.attackCooldown;
+      p.swing();
+      sfx.swing();
+      sfx.hit();
+    };
+    switch (kind) {
+      case 'jar': {
+        swing();
+        this.device.jars++;
+        this.grid.setTile(c, r, '.');
+        this.view?.remove(c, r, 'now');
+        this.particles.burst(x, z, 12, '#c9794a');
+        const d = CONFIG.device;
+        if (this.rng() < d.jarHealChance && p.stats.hp < p.stats.maxHp) {
+          const heal = Math.max(1, Math.round(p.stats.maxHp * d.jarHeal));
+          p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + heal);
+          floatText(this.cam.camera, x, 1, z, '+' + heal, 'heal');
+          this.updateHud();
+        }
+        return true;
+      }
+      case 'bamboo': {
+        swing();
+        const n = (this.bambooHits.get(key) ?? 0) + 1;
+        this.bambooHits.set(key, n);
+        this.particles.spark(x, z, 6, '#c8d65a');
+        if (n < CONFIG.device.bambooHits) this.view?.nudge(c, r);
+        else {
+          this.grid.setTile(c, r, '.');
+          this.view?.remove(c, r, 'fall');
+          this.particles.burst(x, z, 10, '#8fa03a');
+        }
+        return true;
+      }
+      case 'switch':
+      case 'lantern': {
+        if (this.switched.has(key)) return false;
+        p.wallBump();
+        this.switched.add(key);
+        this.view?.turnOn(c, r);
+        this.particles.spark(x, z, 14, '#ffd45e');
+        sfx.clang();
+        this.checkSwitches(zoneAt(this.zones, r));
+        return true;
+      }
+      case 'chest':
+        p.wallBump();
+        this.openQuiz(null, { c, r }, false);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** 구역의 레버·등불을 모두 켰으면 물이 빠지고, 쇠창살이 내려가고, 안개가 걷힌다 */
+  private checkSwitches(zone: number): void {
+    const z = this.zones[zone];
+    if (cellsIn(this.grid.rows, z, 'Li').some((s) => !this.switched.has(s.c + ',' + s.r))) return;
+    for (const s of cellsIn(this.grid.rows, z, SWITCHED_TILES)) {
+      const how = this.grid.tileAt(s.c, s.r) === 'w' ? 'drain' : 'sink';
+      this.grid.setTile(s.c, s.r, '.');
+      this.view?.remove(s.c, s.r, how);
+    }
+    this.fogCleared.add(zone);
+    this.view?.setFog(null);
+    this.shake(CONFIG.feel.shakeKill);
+    sfx.level();
+  }
+
+  /** 이 구역의 문을 연다 */
+  private openGates(zone: number): void {
+    const gates = cellsIn(this.grid.rows, this.zones[zone], '=');
+    for (const g of gates) {
+      this.grid.setTile(g.c, g.r, '.');
+      this.view?.remove(g.c, g.r, 'sink');
+      this.particles.spark(this.grid.worldX(g.c), this.grid.worldZ(g.r), 8, '#ffd45e');
+    }
+    if (gates.length) sfx.clang();
+  }
+
+  /** 함정·강·구역 이동. 퀴즈 중에는 멈춘다 (움직일 수 없는데 맞는 일이 없게) */
+  private updateDevices(dt: number): void {
+    const p = this.player;
+    if (!this.running || this.quiz || p.stats.hp <= 0) return;
+    for (const v of this.rivers) {
+      if (!v.update(dt, CONFIG.device.riverStep) || p.r !== v.def.r) continue;
+      const to = p.c + v.def.dir;
+      if (to < v.minC || to > v.maxC) this.fall();
+      else p.moveTo({ c: to, r: p.r });
+    }
+    const z = zoneAt(this.zones, p.r);
+    if (z !== this.zone) this.enterZone(z);
+    if (this.grid.tileAt(p.c, p.r) === '.') this.ground = p.cell;
+    const taken: Cell[] = this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r }));
+    const red = this.goblins.flatMap((g) => g.telegraphCells);
+    const walkable = (c: number, r: number) => isCellFree(this.grid, c, r, taken);
+    const canWarn = (cells: readonly Cell[], seconds: number) =>
+      hasEscape([...cells, ...red, ...this.hazards.danger], p.cell, walkable, escapeSteps(seconds, CONFIG.player.moveDuration));
+    for (const ev of this.hazards.update(dt, p.cell, walkable, CONFIG.player.moveDuration, canWarn)) this.onHazard(ev);
+  }
+
+  private onHazard(ev: HazardEvent): void {
+    const p = this.player;
+    if (ev.type === 'warn') {
+      if (ev.kind !== 'spike') sfx.warn(0.7);
+      return;
+    }
+    if (ev.type === 'flood' || ev.type === 'ebb') {
+      this.grid.flooded = ev.type === 'flood';
+      return;
+    }
+    const hit = (c: Cell) => ev.cells.some((x) => x.c === c.c && x.r === c.r);
+    if (ev.kind === 'spike') this.view?.strikeSpikes(ev.cells);
+    if (ev.kind === 'rock') {
+      this.shake(CONFIG.feel.shakeHit);
+      for (const c of ev.cells) this.particles.burst(this.grid.worldX(c.c), this.grid.worldZ(c.r), 3, '#a8a29a');
+    }
+    for (const g of this.goblins) if (g.state === 'idle' && !g.stats.phases.length && hit({ c: g.c, r: g.r })) this.hurtByTrap(g);
+    if (!hit(p.cell) || p.stats.hp <= 0) return;
+    if (ev.kind === 'tide') {
+      this.fall();
+      return;
+    }
+    if (ev.roller) {
+      if (ev.roller.hit) return;
+      ev.roller.hit = true;
+    }
+    this.device.trapHits++;
+    this.hurtPlayer(Math.round(HAZARD[ev.kind].damage * this.stage.damage));
+  }
+
+  /** 함정은 몬스터도 다치게 한다. HP 1까지만 (마무리는 늘 말로) */
+  private hurtByTrap(g: Goblin): void {
+    const d = CONFIG.device;
+    const hp = Math.max(1, g.hp - Math.round(g.maxHp * (g.boss ? d.bossHurt : d.enemyHurt)));
+    if (hp === g.hp) return;
+    if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, String(g.hp - hp), 'crit');
+    g.hp = hp;
+    g.takeHit({ dc: 0, dr: 0 });
+    sfx.hit();
+    this.device.enemyTrapHits++;
+  }
+
+  /** 물에 빠짐: HP를 조금 잃고 마지막으로 밟은 땅으로. 이것으로는 쓰러지지 않는다 */
+  private fall(): void {
+    const p = this.player;
+    this.device.falls++;
+    this.particles.burst(p.x, p.z, 14, '#9fd8e8');
+    const lost = Math.min(p.stats.hp - 1, Math.round(p.stats.maxHp * CONFIG.device.fallHurt));
+    p.stats.hp -= lost;
+    const taken = this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r }));
+    const near = [0, 1, 2, 3, 4].flatMap((n) => cellsIn(this.grid.rows, { minR: 0, maxR: this.grid.height - 1 }, '.').filter((c) => Math.abs(c.c - this.ground.c) + Math.abs(c.r - this.ground.r) === n));
+    p.warp(near.find((c) => isCellFree(this.grid, c.c, c.r, taken)) ?? this.ground);
+    p.hurt();
+    if (lost > 0) floatText(this.cam.camera, p.x, 1.3, p.z, '-' + lost, 'hurtn');
+    sfx.hurt();
+    this.held = [];
+    this.queued = null;
+    this.updateHud();
   }
 
   private attack(g: Goblin, dir: Dir): void {
@@ -1250,6 +1493,11 @@ export class Game {
 
   private startQuiz(g: Goblin, phase: boolean): void {
     g.daze();
+    this.openQuiz(g, null, phase);
+  }
+
+  /** 몬스터(g) 또는 보물상자(chest)의 문제를 띄운다 */
+  private openQuiz(g: Goblin | null, chest: Cell | null, phase: boolean): void {
     this.timeFx.cancelSlowMo(); // 퀴즈 중 다른 몬스터 속도는 퀴즈 규칙(0.25배)만 적용
     this.held = [];
     this.queued = null;
@@ -1259,10 +1507,11 @@ export class Game {
     const limit = CONFIG.quiz.timeLimit + this.fx.quizTime + boost;
     this.quiz = {
       goblin: g,
+      chest,
       phase,
       limit,
       timeLeft: limit,
-      armedAt: performance.now() + CONFIG.quiz.inputGuard * 1000,
+      armedAt: this.nowMs + CONFIG.quiz.inputGuard * 1000,
       locked: false,
       question: this.newQuestion(g, phase),
     };
@@ -1273,9 +1522,9 @@ export class Game {
   }
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
-  private newQuestion(g: Goblin, phase: boolean): Question {
+  private newQuestion(g: Goblin | null, phase: boolean): Question {
     const pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
-    const hard = !phase && g.stats.phases.length > 0 && g.need === 1;
+    const hard = !phase && g !== null && g.stats.phases.length > 0 && g.need === 1;
     if (hard) return makeQuestion(WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1);
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
     const due = dueWords(this.save.review, dayKey(new Date()));
@@ -1289,7 +1538,7 @@ export class Game {
     if (!this.quiz) return;
     const revive = isDue(this.save.review, this.quiz.question.word.vi, dayKey(new Date()));
     this.bubble.setHead(this.quiz.phase ? 'phase' : revive ? 'revive' : null);
-    this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : this.quiz.goblin.need, this.quiz.goblin.boss);
+    this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
   }
 
   private nextQuestion(): void {
@@ -1301,7 +1550,7 @@ export class Game {
   }
 
   answer(side: 0 | 1): void {
-    if (!this.quiz || this.quiz.locked || performance.now() < this.quiz.armedAt) return;
+    if (!this.quiz || this.quiz.locked || this.nowMs < this.quiz.armedAt) return;
     this.resolve(side);
   }
 
@@ -1333,6 +1582,24 @@ export class Game {
     }
     persist(this.save);
     speak(q.word.vi);
+    if (!g) {
+      const at = quiz.chest!;
+      const key = at.c + ',' + at.r;
+      if (ok) {
+        this.run.correct++;
+        sfx.good();
+        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.answer, kind: 'chest' });
+        this.timers.after(CONFIG.quiz.finishDelay, () => this.openChest(at));
+      } else {
+        // 틀리면 상자는 닫힌 채로 남는다. 다시 풀 수 있지만 보상은 줄어든다
+        this.run.wrong.set(q.word.vi, q.word.ko);
+        this.chestTries.set(key, (this.chestTries.get(key) ?? 0) + 1);
+        sfx.bad();
+        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : q.word.ko });
+        this.timers.after(CONFIG.quiz.recoverDelay, () => this.endQuiz());
+      }
+      return;
+    }
     const outcome = resolveQuiz(g.need, ok, g.maxHp, g.stats.quizCount);
     const base = { vi: q.word.vi, ko: q.word.ko, answer: q.answer, timeout: side === null };
 
@@ -1393,6 +1660,28 @@ export class Game {
         this.endQuiz();
       });
     }
+  }
+
+  private openChest(at: Cell): void {
+    this.endQuiz();
+    const d = CONFIG.device;
+    const x = this.grid.worldX(at.c);
+    const z = this.grid.worldZ(at.r);
+    const share = Math.max(0.25, Math.pow(d.chestRetry, this.chestTries.get(at.c + ',' + at.r) ?? 0));
+    const gold = Math.round((d.chestGold * Math.sqrt(this.stage.power) * share) / 500) * 500;
+    this.grid.setTile(at.c, at.r, '.');
+    this.view?.remove(at.c, at.r, 'sink');
+    this.device.chests++;
+    this.particles.burst(x, z, 22, '#ffd45e');
+    this.wave(x, z, 2, '#ffd45e');
+    if (this.fxo('zoom')) this.cam.punch(CONFIG.feel.finisherZoom, CONFIG.feel.slowMoTime);
+    sfx.coin();
+    sfx.level();
+    floatText(this.cam.camera, x, 1.2, z, '+' + fmtDong(gold), 'crit');
+    this.player.stats.gold += gold;
+    this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
+    persist(this.save);
+    this.updateHud();
   }
 
   private killGoblin(g: Goblin): void {
@@ -1475,6 +1764,7 @@ export class Game {
   }
 
   update(dt: number, nowMs: number): void {
+    this.nowMs = nowMs;
     this.countPlayTime(nowMs);
     if (this.paused) return;
     this.timers.update(dt);
@@ -1498,6 +1788,8 @@ export class Game {
       if (dir && this.tryAct(dir)) this.queued = null;
     }
 
+    if (this.mode === 'field') this.updateDevices(dt);
+
     // 연출 시간: 히트스톱·슬로 모션은 몬스터와 보이는 동작에만. 위의 플레이어, 아래의 퀴즈 제한시간은 실제 시간
     const { world, anim } = this.timeFx.step(dt);
     const ctx = {
@@ -1514,6 +1806,7 @@ export class Game {
       onRegen: (g: Goblin, healed: number) => {
         if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.6 * g.stats.scale, g.z, '+' + healed, 'heal');
       },
+      hazardCells: this.mode === 'field' ? this.hazards.danger : [],
       nowMs,
     };
     this.updatePackSlots();
@@ -1535,13 +1828,13 @@ export class Game {
 
     if (this.running && this.mode === 'field') {
       // 도망 다니는 황금 고블린은 웨이브 진행에 세지 않는다 (못 잡아도 다음 웨이브로)
-      const ev = this.waves.check(this.goblins.filter((g) => !g.stats.flee).length);
-      if (ev) this.waveAtk = 0; // 분짜 효과는 그 웨이브까지
+      const ev = this.flow.update(this.goblins.filter((g) => !g.stats.flee).length, this.zone, p.r);
+      if (ev && ev.kind !== 'start') this.waveAtk = 0; // 분짜 효과는 그 웨이브까지
       if (ev?.kind === 'next') {
         const next = () =>
           this.timers.after(CONFIG.wave.nextDelay, () => {
             const go = () => {
-              this.waves.advance();
+              this.flow.advance();
               this.spawnWave(ev.index, false);
             };
             const hasKing = this.stage.waves[ev.index].enemies.includes('king');
@@ -1554,7 +1847,16 @@ export class Game {
         // 판 보너스: 바닥에 물건 2개 → 하나를 주우면 다음 웨이브 (1스테이지를 처음 깨기 전에는 없음: 첫 판은 전투만 배운다)
         if (this.veteran) this.timers.after(CONFIG.run.pickupDelay, () => this.dropPickups(next) || next());
         else next();
-      } else if (ev?.kind === 'clear') {
+      } else if (ev?.kind === 'open') {
+        // 구역을 정리했다: 문이 열리고, 걸어 들어가면 다음 싸움이 시작된다
+        const from = this.zone;
+        const open = () => {
+          if (ev.zoneDone) this.openGates(from);
+        };
+        if (this.veteran) this.timers.after(CONFIG.run.pickupDelay, () => this.dropPickups(open) || open());
+        else this.timers.after(CONFIG.run.pickupDelay, open);
+      } else if (ev?.kind === 'start') this.spawnWave(ev.index, false);
+      else if (ev?.kind === 'clear') {
         this.player.cheer();
         this.timers.after(CONFIG.wave.clearDelay, () => this.finish(true));
       }
@@ -1567,7 +1869,10 @@ export class Game {
     this.pickups.forEach((pk, i) => animatePickup(pk.model, nowMs, (nowMs - pk.bornMs) / 350, i * 1.7));
     this.particles.update(anim);
     this.shockwaves.update(anim);
+    this.view?.update(dt, nowMs, this.hazards, p);
+    el('goArrow').hidden = !(this.running && this.mode === 'field' && this.flow.walking && !this.pickups.length && !this.quiz);
     this.cam.update(dt, p);
+    followSun(this.scene, p.z);
   }
 
   /** HTML 라벨(HP 바, 퀴즈 말풍선)을 3D 위치에 맞춘다. 렌더 후에 호출 */
@@ -1582,7 +1887,10 @@ export class Game {
     for (const g of this.goblins) {
       const pos = g.model.group.position;
       const s = toScreen(camera, pos.x, 1.3 * g.stats.scale, pos.z);
-      g.hpLabel.update(g.state === 'idle', s.x, s.y, g.hp / g.maxHp);
+      // 안개 속의 몬스터는 HP 막대도 안 보인다
+      const fog = this.view?.foggy ? (this.zones[this.zone]?.fog ?? 99) : 99;
+      const seen = Math.hypot(g.x - this.player.x, g.z - this.player.z) <= fog + 0.5;
+      g.hpLabel.update(g.state === 'idle' && seen, s.x, s.y, g.hp / g.maxHp);
     }
     for (const pk of this.pickups) {
       const s = toScreen(camera, pk.model.group.position.x, 1.05, pk.model.group.position.z);
@@ -1591,8 +1899,9 @@ export class Game {
     }
     if (this.quiz) {
       const g = this.quiz.goblin;
-      const pos = g.model.group.position;
-      const s = toScreen(camera, pos.x, 1.45 * g.stats.scale, pos.z);
+      const at = this.quiz.chest ?? { c: 0, r: 0 };
+      const pos = g ? g.model.group.position : { x: this.grid.worldX(at.c), z: this.grid.worldZ(at.r) };
+      const s = toScreen(camera, pos.x, g ? 1.45 * g.stats.scale : 0.9, pos.z);
       this.bubble.position(s.x, s.y, screenW);
       this.bubble.setTimeLeft(this.quiz.timeLeft / this.quiz.limit);
     }
@@ -1647,7 +1956,8 @@ export class Game {
     return {
       running: this.running,
       result: this.result,
-      map: this.grid.rows.slice(),
+      // 걸을 수 있는 칸은 모두 '.'으로 (가시·드러난 모래톱·통나무 포함)
+      map: this.mode === 'field' ? this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.canStep(c, r) ? '.' : ch === '.' ? '#' : ch)).join('')) : this.grid.rows.slice(),
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)
@@ -1656,7 +1966,7 @@ export class Game {
         ? {
             revive: isDue(this.save.review, q.question.word.vi, dayKey(new Date())),
             answerSide: q.question.options.indexOf(q.question.answer) as 0 | 1,
-            acceptsInput: !q.locked && performance.now() >= q.armedAt,
+            acceptsInput: !q.locked && this.nowMs >= q.armedAt,
             locked: q.locked,
             timeLeft: q.timeLeft,
             limit: q.limit,
@@ -1665,11 +1975,29 @@ export class Game {
             phase: q.phase,
           }
         : null,
-      wave: { index: this.waves.index, total: this.stage.waves.length },
+      wave: { index: this.flow.index, total: this.stage.waves.length },
       stage: { index: this.stageIndex, id: this.stage.id, total: STAGES.length, unlocked: lastUnlocked(STAGES, this.save.stages) },
       mode: this.mode,
       cutscene: this.cartoon.isOpen,
       dialog: { open: this.dialog.isOpen, asking: this.dialog.asking, answer: this.talkAnswer },
+      zone: this.zone,
+      goal: this.mode === 'field' && this.flow.goal ? { row: this.flow.goal.at ?? this.zones[this.flow.goal.zone].maxR } : null,
+      objects:
+        this.mode === 'field'
+          ? this.zones.flatMap((z, i) =>
+              cellsIn(this.grid.rows, z, 'obCLi')
+                .filter((o) => !this.switched.has(o.c + ',' + o.r))
+                .map((o) => ({ kind: DEVICE_TILES[this.grid.tileAt(o.c, o.r)!], ...o, zone: i })),
+            )
+          : [],
+      hazards: this.hazards.danger,
+      river: this.rivers.length
+        ? {
+            cells: this.rivers.flatMap((v) => Array.from({ length: v.maxC - v.minC + 1 }, (_, i) => ({ c: v.minC + i, r: v.def.r }))),
+            leaving: this.rivers.flatMap((v) => [0, 1].map((i) => ({ c: v.def.dir > 0 ? v.maxC - i : v.minC + i, r: v.def.r }))),
+          }
+        : null,
+      device: { ...this.device },
       npcs: this.npcs.map((n) => ({ id: n.npc.id, c: n.npc.at.c, r: n.npc.at.r, role: n.npc.role })),
       music: musicState(),
       daily: this.dailyNow(),
@@ -1688,6 +2016,20 @@ export class Game {
         golden: this.golden,
       },
     };
+  }
+
+  /** 개발용: 저장을 통째로 정하고 그 스테이지를 바로 시작한다 (빠른 모의 플레이, scripts/sim.mjs) */
+  debugStart(stage: number, save: Partial<SaveData>): void {
+    this.save = { ...clearProgress(this.save), ...save };
+    this.play(stage);
+  }
+
+  /** 개발용: 몬스터를 치우고 그 칸에 세운다 (구역 첫 화면 스크린샷, scripts/shots.mjs) */
+  debugWarp(c: number, r: number): void {
+    this.goblins.forEach((g) => g.dispose());
+    this.goblins = [];
+    this.player.warp({ c, r });
+    this.cam.snapTo(this.player.x, this.player.z);
   }
 
   private updateHud(): void {

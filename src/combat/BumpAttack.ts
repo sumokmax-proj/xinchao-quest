@@ -16,7 +16,7 @@ export type BumpDecision<E> =
 export function decideBump<E extends { dazed: boolean }>(
   from: Cell,
   dir: Dir,
-  grid: Grid,
+  grid: Pick<Grid, 'isBlocked'>,
   enemyAt: (c: number, r: number) => E | undefined,
   attackReady: boolean,
 ): BumpDecision<E> {

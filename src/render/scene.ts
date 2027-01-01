@@ -39,6 +39,15 @@ export function createScene(): THREE.Scene {
   return scene;
 }
 
+/** 긴 맵에서도 그림자가 보이게 햇빛이 플레이어를 따라간다 (3칸 단위로만 옮겨서 그림자가 떨리지 않게) */
+export function followSun(scene: THREE.Scene, z: number): void {
+  const sun = scene.getObjectByName('sun') as THREE.DirectionalLight;
+  const at = Math.round(z / 3) * 3;
+  if (sun.target.position.z === at) return;
+  sun.target.position.z = at;
+  sun.position.z = at + 5;
+}
+
 /** 스테이지 분위기에 맞춰 하늘색·빛 색을 바꾼다 */
 export function applyTheme(scene: THREE.Scene, t: Theme): void {
   (scene.background as THREE.Color).set(t.sky);
@@ -51,7 +60,7 @@ export function applyTheme(scene: THREE.Scene, t: Theme): void {
   sun.intensity = t.sun * LEGACY_LIGHT;
 }
 
-const SUNK = new Set(['W', 'P']); // 물·논은 바닥이 낮다
+const SUNK = new Set(['W', 'P', 'r']); // 물·논은 바닥이 낮다
 const AWNING = ['#d6453a', '#e8b43a', '#3a8fd6', '#4fae6a'];
 const FRUIT = ['#e8732a', '#f2d03a', '#c63a3a', '#7cc04a'];
 
@@ -80,6 +89,8 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
       m.makeTranslation(grid.worldX(c), SUNK.has(ch) ? -0.36 : -0.15, grid.worldZ(r));
       tiles.setMatrixAt(i, m);
       if (SUNK.has(ch)) col.set(theme.water);
+      else if (ch === 't') col.set('#d9c48a');
+      else if (ch === 'w') col.set('#7d6a45');
       else col.set(ch === 'T' || ch === 'X' ? theme.edge : theme.ground[(r + c) % 2]);
       col.offsetHSL(0, 0, (rng() - 0.5) * 0.03);
       tiles.setColorAt(i, col);
@@ -192,7 +203,7 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
         bush.position.set(0, 0.25, 0);
         bush.scale.set(1.1, 0.85, 1.1);
         add(bush, x, z);
-      } else if (ch === 'W' || ch === 'P') {
+      } else if (ch === 'W' || ch === 'P' || ch === 'r') {
         const water = new THREE.Mesh(boxG, waterM);
         water.scale.set(1, 0.02, 1);
         water.position.set(x, -0.08, z);

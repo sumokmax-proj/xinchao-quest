@@ -38,6 +38,8 @@ export interface GoblinContext {
   onPush?: (dir: Step, n: number) => void;
   /** 트롤이 재생한 순간 (초록 숫자) */
   onRegen?: (self: Goblin, healed: number) => void;
+  /** 지금 빨간 함정 칸들. 몬스터는 이것까지 합쳐 피할 칸이 남을 때만 공격한다 */
+  hazardCells?: readonly Cell[];
   nowMs: number;
 }
 
@@ -639,7 +641,7 @@ export class Goblin {
       if (pattern === 'charge') cells = trimAtOccupied(cells, ctx.player, (c, r) => ctx.isFree(c, r, this));
       // 핵심 규칙: 피할 칸이 없는 공격은 시작하지 않는다 (예: 세 옆칸이 막힌 플레이어에게 남은 한 칸으로 뛰어들기)
       const open = (c: number, r: number) => isPlayer(c, r) || ctx.isFree(c, r, this);
-      if (!cells.length || !hasEscape(cells, ctx.player, open, escapeSteps(duration, CONFIG.player.moveDuration))) {
+      if (!cells.length || !hasEscape(ctx.hazardCells?.length ? [...cells, ...ctx.hazardCells] : cells, ctx.player, open, escapeSteps(duration, CONFIG.player.moveDuration))) {
         this.attackCooldown = Math.max(this.attackCooldown, 0.3);
         return false;
       }

@@ -1,44 +1,126 @@
 {
-  "name": "대나무 숲길",
-  "legend": {
-    ".": "걸을 수 있음",
-    "T": "나무",
-    "R": "바위",
-    "B": "덤불",
-    "W": "물",
-    "S": "시장 좌판",
-    "P": "논",
-    "X": "돌벽",
-    "F": "화로"
+ "name": "대나무 숲길",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "R": "바위",
+  "B": "덤불",
+  "=": "구역 문",
+  "o": "항아리",
+  "b": "대나무",
+  "C": "보물상자"
+ },
+ "theme": "bamboo",
+ "rows": [
+  "TTTTTTTTTTT",
+  "T.........T",
+  "T.........T",
+  "T..B...B..T",
+  "T.........T",
+  "T.........T",
+  "T.B.....B.T",
+  "T.........T",
+  "T.........T",
+  "T..T...T..T",
+  "T.........T",
+  "T.........T",
+  "TTT.....TTT",
+  "TTTTTbTTTTT",
+  "T.........T",
+  "T.TT...TT.T",
+  "T.TCb.boT.T",
+  "T.TT...TT.T",
+  "T.........T",
+  "TTTbTTTbTTT",
+  "T...T.T...T",
+  "T.o.T.T.o.T",
+  "T...b.b...T",
+  "TTT.TTT.TTT",
+  "T....b....T",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTT===TTTT",
+  "T.........T",
+  "T.B..T..B.T",
+  "T.........T",
+  "TT..R...TTT",
+  "T.........T",
+  "T...TTT...T",
+  "T.........T",
+  "T.B.....o.T",
+  "T.........T",
+  "T.........T",
+  "T.........T",
+  "TTTTTTTTTTT"
+ ],
+ "start": {
+  "c": 5,
+  "r": 38
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 28,
+  "maxR": 34
+ },
+ "zones": [
+  {
+   "minR": 27,
+   "maxR": 39,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 28,
+    "maxR": 34
+   }
   },
-  "theme": "bamboo",
-  "rows": [
-    "TTTTTTTTTTT",
-    "T....T....T",
-    "T.B..T..B.T",
-    "T.........T",
-    "TT..R...TTT",
-    "T.........T",
-    "T...TTT...T",
-    "T.........T",
-    "T.B.....B.T",
-    "TTT.....R.T",
-    "T.........T",
-    "T..R..T...T",
-    "T.....T...T",
-    "T.B.......T",
-    "T.........T",
-    "T.........T",
-    "TTTTTTTTTTT"
-  ],
-  "start": {
-    "c": 5,
-    "r": 15
+  {
+   "minR": 13,
+   "maxR": 26,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 14,
+    "maxR": 22
+   }
   },
-  "spawnArea": {
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
     "minC": 1,
     "maxC": 9,
     "minR": 1,
-    "maxR": 8
+    "maxR": 7
+   }
   }
+ ],
+ "lanes": [
+  {
+   "from": {
+    "c": 4,
+    "r": 1
+   },
+   "to": {
+    "c": 4,
+    "r": 12
+   },
+   "every": 6,
+   "offset": 2,
+   "kind": "log"
+  },
+  {
+   "from": {
+    "c": 6,
+    "r": 1
+   },
+   "to": {
+    "c": 6,
+    "r": 12
+   },
+   "every": 6,
+   "offset": 5,
+   "kind": "log"
+  }
+ ]
 }

@@ -1,8 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import mapData from '../src/data/maps/field-01.json';
 import { Grid, findSpawnCell, isCellFree, manhattan } from '../src/world/Grid';
 import { seq } from './helpers';
 
+/** 시험용 맵 (실제 맵이 바뀌어도 규칙 시험은 그대로) */
+const mapData = {
+  rows: [
+    'TTTTTTTTTTT',
+    'T.........T',
+    'T..R....B.T',
+    'T.........T',
+    'T.B...R...T',
+    'T.........T',
+    'T....B..R.T',
+    'T.R.......T',
+    'T.........T',
+    'T...R..B..T',
+    'T.........T',
+    'T.B.....R.T',
+    'T.........T',
+    'T...B.R...T',
+    'T.........T',
+    'T.........T',
+    'TTTTTTTTTTT',
+  ],
+  start: { c: 5, r: 15 },
+  spawnArea: {minC: 1, maxC: 9, minR: 1, maxR: 8},
+};
 const grid = new Grid(mapData.rows);
 
 describe('Grid', () => {
@@ -64,5 +87,9 @@ describe('등장 칸 고르기', () => {
     // 첫 후보 (3,2)=바위 → 두 번째 후보 (1,1)
     const cell = findSpawnCell(grid, area, [], { c: 5, r: 15 }, 5, seq(2 / 9, 1 / 8, 0, 0), 200);
     expect(cell).toEqual({ c: 1, r: 1 });
+  });
+  it('자리를 못 찾으면 등장 구역에서 가장 먼 빈 칸 (막힌 칸에는 안 나옴)', () => {
+    const cell = findSpawnCell(grid, area, [], { c: 5, r: 15 }, 99, () => 0.99, 3);
+    expect(grid.isBlocked(cell.c, cell.r)).toBe(false);
   });
 });

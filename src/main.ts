@@ -182,6 +182,7 @@ async function boot(): Promise<void> {
   let last = performance.now();
   function frame(now: number): void {
     requestAnimationFrame(frame);
+    if (import.meta.env.DEV && (window as unknown as { __halt?: boolean }).__halt) return; // 빠른 모의 플레이 중에는 그리지 않음
     const dt = Math.min(0.05, (now - last) / 1000); // 탭을 오래 비웠다 와도 한 프레임 최대 0.05초
     last = now;
     game.update(dt, now);

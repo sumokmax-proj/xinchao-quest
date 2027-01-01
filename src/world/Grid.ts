@@ -1,4 +1,5 @@
 import { type Rng } from '../core/random';
+import { WALK_TILES, type LaneDef, type RiverDef, type ZoneDef } from './devices';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export interface Cell {
@@ -30,22 +31,41 @@ export interface MapData {
   rows: string[];
   start: Cell;
   spawnArea: SpawnArea;
+  /** 구역 (0번이 시작 구역 = 맵 아래쪽). 없으면 맵 전체가 구역 하나 */
+  zones?: ZoneDef[];
+  lanes?: LaneDef[];
+  rivers?: RiverDef[];
 }
 
 export const FLOOR = '.';
 
-/** 타일 격자. 글자 한 개 = 한 칸. '.'만 걸을 수 있다. */
+/** 타일 격자. 글자 한 개 = 한 칸. '.'과 걸을 수 있는 장치(가시·모래톱, devices.ts)만 걸을 수 있다. 부서지거나 열리면 글자가 바뀐다 */
 export class Grid {
   readonly width: number;
   readonly height: number;
 
-  constructor(readonly rows: readonly string[]) {
+  /** 밀물이 들어와 모래톱(t)이 잠겼나 */
+  flooded = false;
+  private readonly tiles: string[];
+
+  constructor(rows: readonly string[]) {
     if (rows.length === 0) throw new Error('맵이 비어 있음');
     this.width = rows[0].length;
     this.height = rows.length;
+    this.tiles = rows.slice();
     rows.forEach((row, i) => {
       if (row.length !== this.width) throw new Error(`맵 ${i}번째 줄 길이가 다름`);
     });
+  }
+
+  get rows(): readonly string[] {
+    return this.tiles;
+  }
+
+  /** 칸의 글자를 바꾼다 (문이 열림, 항아리가 깨짐) */
+  setTile(c: number, r: number, ch: string): void {
+    if (!this.inBounds(c, r)) return;
+    this.tiles[r] = this.tiles[r].slice(0, c) + ch + this.tiles[r].slice(c + 1);
   }
 
   inBounds(c: number, r: number): boolean {
@@ -53,12 +73,13 @@ export class Grid {
   }
 
   tileAt(c: number, r: number): string | null {
-    return this.inBounds(c, r) ? this.rows[r][c] : null;
+    return this.inBounds(c, r) ? this.tiles[r][c] : null;
   }
 
   /** 맵 밖이거나 나무·바위·덤불이면 막힘 */
   isBlocked(c: number, r: number): boolean {
-    return this.tileAt(c, r) !== FLOOR;
+    const ch = this.tileAt(c, r);
+    return ch === null || !WALK_TILES.includes(ch) || (ch === 't' && this.flooded);
   }
 
   /** 칸 번호 → 3D 좌표 (맵 가운데가 0) */
@@ -80,7 +101,7 @@ export function isCellFree(grid: Grid, c: number, r: number, occupied: readonly 
 /**
  * 고블린 등장 칸 고르기 (프로토타입과 같은 방식).
  * 등장 구역 안에서 무작위로 뽑되, 빈 칸이고 플레이어와 minDist 이상 떨어져야 한다.
- * maxTries번 안에 못 찾으면 마지막으로 뽑은 칸을 그대로 쓴다.
+ * maxTries번 안에 못 찾으면 등장 구역의 빈 칸 중 플레이어에게서 가장 먼 칸 (막힌 칸에는 절대 나오지 않게).
  */
 export function findSpawnCell(
   grid: Grid,
@@ -96,7 +117,17 @@ export function findSpawnCell(
   let cell: Cell = { c: area.minC, r: area.minR };
   for (let i = 0; i < maxTries; i++) {
     cell = { c: area.minC + Math.floor(rng() * cols), r: area.minR + Math.floor(rng() * rowsN) };
-    if (isCellFree(grid, cell.c, cell.r, occupied) && manhattan(cell, player) >= minDist) break;
+    if (isCellFree(grid, cell.c, cell.r, occupied) && manhattan(cell, player) >= minDist) return cell;
   }
-  return cell;
+  let best = cell;
+  let far = -1;
+  for (let r = area.minR; r <= area.maxR; r++)
+    for (let c = area.minC; c <= area.maxC; c++) {
+      const d = manhattan({ c, r }, player);
+      if (d > far && isCellFree(grid, c, r, occupied)) {
+        far = d;
+        best = { c, r };
+      }
+    }
+  return best;
 }

@@ -1,0 +1,139 @@
+/**
+ * 빠른 모의 플레이 (npm run sim). 화면을 그리지 않고 가짜 시계로 게임을 돌려, 클리어율·맞은 횟수·시간을 많이 잰다.
+ * 게임 규칙은 진짜 그대로다 (Game.update를 그대로 부른다). 스크린샷·프레임·사람 눈으로 볼 것은 playtest로 본다.
+ *   node scripts/sim.mjs --stage 1,2,3 --runs 20 --dodge 0.7 --wrong-rate 0.2 --react 0.2
+ *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
+ *   --first     처음 하는 사람 (1스테이지를 안 깬 저장. 판 보너스 없음)   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
+ * 시간은 사람 속도(퀴즈 생각 시간 포함)
+ */
+import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+
+const args = process.argv.slice(2);
+const opt = (name, def) => (args.includes('--' + name) ? args[args.indexOf('--' + name) + 1] : def);
+const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
+const LEVELS = [1, 3, 5, 7, 9, 11, 13, 14, 16, 18];
+const list = opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
+const RUNS = Number(opt('runs', 12));
+const base = {
+  dodge: Number(opt('dodge', 0.7)),
+  wrongRate: Number(opt('wrong-rate', 0.2)),
+  react: Number(opt('react', 0.2)),
+  gear: opt('gear', '').split(',').filter(Boolean),
+  bag: opt('bag', '').split(',').filter(Boolean),
+  first: args.includes('--first'),
+  ids: STAGES.map((s) => s.id),
+};
+
+/** 브라우저 안에서 한 판 */
+async function playInPage(o) {
+  const { makeBot, seeded } = await import(/* @vite-ignore */ o.botUrl);
+  window.__halt = true;
+  const game = window.__game;
+  const rng = seeded(o.seed);
+  Math.random = seeded(o.seed * 7919 + 13);
+  const stages = Object.fromEntries(o.ids.slice(0, o.stage).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
+  game.debugStart(o.stage, {
+    answeredQuiz: true, sound: false, music: false, stages, seen: ['village', 'bonus'],
+    profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
+    inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
+  });
+  const bot = makeBot({ dodge: o.dodge, wrongRate: o.wrongRate, human: true, react: o.react, rng });
+  const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const dt = 1 / 30;
+  let t = (window.__simT ?? performance.now() / 1000) + 5;
+  const t0 = t;
+  let next = 0;
+  let quizT = 0;
+  let idle = 0;
+  let minHp = 1;
+  let s = game.debugSnapshot();
+  const hitBy = {};
+  const marks = [];
+  while (t - t0 < 600) {
+    t += dt;
+    game.update(dt, t * 1000);
+    if (t < next) continue;
+    next = t + 0.09; // 사람 손 속도에 가깝게: 1초에 11번쯤 판단
+    const prev = s;
+    s = game.debugSnapshot();
+    if (s.zone !== prev.zone) marks.push(`${s.zone + 1}구역 ${Math.round(t - t0)}초`);
+    if (s.stats.hurt > prev.stats.hurt) {
+      const at = (c) => c.c === prev.player.c && c.r === prev.player.r;
+      const who = s.device.trapHits > prev.device.trapHits ? ['함정'] : prev.goblins.filter((g) => g.telegraph.some(at)).map((g) => g.kind);
+      for (const w of who.length ? who : ['?']) hitBy[w] = (hitBy[w] ?? 0) + 1;
+    }
+    minHp = Math.min(minHp, s.player.hp / s.player.maxHp);
+    if (s.result) break;
+    if (s.quiz) quizT += 0.09;
+    // 아무 일도 없는 시간: 퀴즈도, 가까운 몬스터(6칸)도, 가까운 장치·함정(4칸)·물건도 없을 때
+    else {
+      const near = (o2, n) => Math.abs(o2.c - s.player.c) + Math.abs(o2.r - s.player.r) <= n;
+      if (!s.goblins.some((g) => near(g, 6)) && !s.objects.some((x) => near(x, 4)) && !s.hazards.some((x) => near(x, 4)) && !(s.river?.cells ?? []).some((x) => near(x, 3)) && !s.run.pickups.length) idle += 0.09;
+    }
+    const key = bot(s, t - t0);
+    if (key && keys[key]) {
+      game.press(keys[key]);
+      game.release(keys[key]);
+    } else if (key) game.eat(Number(key) - 1);
+    if (Math.random() < 0.02) document.querySelectorAll('.float,.toast,.banner').forEach((e) => e.remove());
+  }
+  window.__simT = t;
+  const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
+  return { result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+}
+
+const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const botUrl = new URL(url).pathname + 'scripts/bot.mjs';
+const browser = await chromium.launch();
+const t0 = Date.now();
+let bad = 0;
+try {
+  const jobs = list.slice();
+  const out = new Map();
+  // 창 세 개에 스테이지를 나눠서 (가짜 시계라 서로 느려져도 결과는 같다)
+  await Promise.all(
+    [0, 1, 2].slice(0, list.length).map(async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const errors = new Set();
+      page.on('pageerror', (e) => errors.add(String(e.stack ?? e.message).slice(0, 400)));
+      await page.goto(url);
+      await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
+      while (jobs.length) {
+        const i = jobs.shift();
+        const rows = [];
+        for (let n = 0; n < RUNS; n++) rows.push(await page.evaluate(playInPage, { ...base, botUrl, stage: i, seed: 100 + n * 17 + i, level: Number(opt('level', LEVELS[i] ?? 12)) }));
+        out.set(i, { rows, errors: [...errors] });
+        errors.clear();
+      }
+      await page.close();
+    }),
+  );
+  console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
+  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const i of list) {
+    const { rows, errors } = out.get(i);
+    const won = rows.filter((r) => r.result === 'win');
+    const avg = (f, l = rows) => (l.length ? l.reduce((a, r) => a + f(r), 0) / l.length : 0);
+    const pc = (x) => Math.round(x * 100) + '%';
+    const late = rows.filter((r) => r.result === 'timeout');
+    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} |`);
+    const hits = {};
+    rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
+    const waves = {};
+    rows.filter((r) => r.result === 'lose').forEach((r) => (waves[r.wave] = (waves[r.wave] ?? 0) + 1));
+    if (args.includes('--detail')) console.log(`   맞은 공격: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' ')} · 진 웨이브: ${JSON.stringify(waves)} · ${rows[0].marks.join(', ')}`);
+    if (late.length && args.includes('--trace')) console.log(JSON.stringify({ ...late[0].stuck, map: undefined }), '\n' + late[0].stuck.map.map((r, n) => String(n).padStart(2) + ' ' + r).join('\n'));
+    for (const e of errors) console.log('   오류: ' + e);
+    bad += late.length + errors.length;
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+console.log(`\n${Math.round((Date.now() - t0) / 1000)}초 걸림`);
+process.exit(bad ? 1 : 0);

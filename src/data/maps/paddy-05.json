@@ -1,44 +1,98 @@
 {
-  "name": "논두렁 길",
-  "legend": {
-    ".": "걸을 수 있음",
-    "T": "나무",
-    "R": "바위",
-    "B": "덤불",
-    "W": "물",
-    "S": "시장 좌판",
-    "P": "논",
-    "X": "돌벽",
-    "F": "화로"
+ "name": "논두렁 길",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "R": "바위",
+  "B": "덤불",
+  "P": "논",
+  "=": "구역 문",
+  "o": "항아리",
+  "C": "보물상자",
+  "L": "레버·물꼬",
+  "w": "물 댄 길"
+ },
+ "theme": "paddy",
+ "rows": [
+  "TTTTTTTTTTT",
+  "T.........T",
+  "T.PP...PP.T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T.........T",
+  "T....P....T",
+  "T.........T",
+  "T.........T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTTwwwTTTT",
+  "TPPPwwwPPPT",
+  "T.........T",
+  "T.PPP.PPP.T",
+  "TLPCPwPoPLT",
+  "T.PwPwPwP.T",
+  "T.........T",
+  "T.P.PPP.P.T",
+  "T.........T",
+  "TP.PP.PP.PT",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTT===TTTT",
+  "T.........T",
+  "T.PP.P.PP.T",
+  "T.PP.P.PP.T",
+  "T.........T",
+  "T.........T",
+  "T.PP...PP.T",
+  "T.PP.R.PP.T",
+  "T.........T",
+  "T.B..o..B.T",
+  "T.........T",
+  "T.........T",
+  "TTTTTTTTTTT"
+ ],
+ "start": {
+  "c": 5,
+  "r": 36
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 26,
+  "maxR": 32
+ },
+ "zones": [
+  {
+   "minR": 25,
+   "maxR": 37,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 26,
+    "maxR": 32
+   }
   },
-  "theme": "paddy",
-  "rows": [
-    "TTTTTTTTTTT",
-    "T.........T",
-    "T.PP.P.PP.T",
-    "T.PP.P.PP.T",
-    "T.........T",
-    "T.PP...PP.T",
-    "T.PP.R.PP.T",
-    "T.........T",
-    "T.P.PPP.P.T",
-    "T.........T",
-    "T..B...B..T",
-    "T.........T",
-    "T.PP...PP.T",
-    "T.........T",
-    "T.........T",
-    "T.........T",
-    "TTTTTTTTTTT"
-  ],
-  "start": {
-    "c": 5,
-    "r": 15
+  {
+   "minR": 13,
+   "maxR": 24,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 15,
+    "maxR": 21
+   }
   },
-  "spawnArea": {
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
     "minC": 1,
     "maxC": 9,
     "minR": 1,
-    "maxR": 9
+    "maxR": 8
+   }
   }
+ ]
 }

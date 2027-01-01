@@ -59,6 +59,15 @@ export class Player {
     return this.moveT >= 1;
   }
 
+  /** 그 칸에 바로 나타난다 (물에서 나옴) */
+  warp(to: Cell): void {
+    this.c = to.c;
+    this.r = to.r;
+    this.x = this.fromX = this.grid.worldX(to.c);
+    this.z = this.fromZ = this.grid.worldZ(to.r);
+    this.moveT = 1;
+  }
+
   moveTo(to: Cell): void {
     this.fromX = this.x;
     this.fromZ = this.z;

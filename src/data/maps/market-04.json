@@ -1,44 +1,177 @@
 {
-  "name": "시장 골목",
-  "legend": {
-    ".": "걸을 수 있음",
-    "T": "나무",
-    "R": "바위",
-    "B": "덤불",
-    "W": "물",
-    "S": "시장 좌판",
-    "P": "논",
-    "X": "돌벽",
-    "F": "화로"
+ "name": "시장 골목",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "R": "바위",
+  "S": "시장 좌판",
+  "=": "구역 문",
+  "o": "항아리",
+  "C": "보물상자"
+ },
+ "theme": "market",
+ "rows": [
+  "TTTTTTTTTTT",
+  "T.........T",
+  "T.SS...SS.T",
+  "T.........T",
+  "T.........T",
+  "T.........T",
+  "T.SS...SS.T",
+  "T.........T",
+  "T.........T",
+  "T.........T",
+  "T.SS...SS.T",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTToooTTTT",
+  "T.........T",
+  "TSSS...SSST",
+  "T.........T",
+  "T.........T",
+  "TSS.SSS.SST",
+  "T.........T",
+  "TSSSS.SSS.T",
+  "TCo......oT",
+  "TSSSS.SSSST",
+  "T.........T",
+  "TSSS...SSST",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTT===TTTT",
+  "T.........T",
+  "T.SS...SS.T",
+  "T.........T",
+  "T....R....T",
+  "T.SS...SS.T",
+  "T.........T",
+  "T.........T",
+  "T.SS...SS.T",
+  "T.o.....o.T",
+  "T.........T",
+  "T.........T",
+  "TTTTTTTTTTT"
+ ],
+ "start": {
+  "c": 5,
+  "r": 38
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 28,
+  "maxR": 34
+ },
+ "zones": [
+  {
+   "minR": 27,
+   "maxR": 39,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 28,
+    "maxR": 34
+   }
   },
-  "theme": "market",
-  "rows": [
-    "TTTTTTTTTTT",
-    "T.........T",
-    "T.SS...SS.T",
-    "T.........T",
-    "T.SS...SS.T",
-    "T.........T",
-    "T....R....T",
-    "T.SS...SS.T",
-    "T.........T",
-    "T.........T",
-    "T.SS...SS.T",
-    "T.........T",
-    "T....B....T",
-    "T.........T",
-    "T.........T",
-    "T.........T",
-    "TTTTTTTTTTT"
-  ],
-  "start": {
-    "c": 5,
-    "r": 15
+  {
+   "minR": 13,
+   "maxR": 26,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 14,
+    "maxR": 21
+   }
   },
-  "spawnArea": {
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
     "minC": 1,
     "maxC": 9,
     "minR": 1,
-    "maxR": 9
+    "maxR": 8
+   }
   }
+ ],
+ "lanes": [
+  {
+   "from": {
+    "c": 1,
+    "r": 23
+   },
+   "to": {
+    "c": 9,
+    "r": 23
+   },
+   "every": 4.5,
+   "offset": 1.5,
+   "kind": "cart"
+  },
+  {
+   "from": {
+    "c": 9,
+    "r": 19
+   },
+   "to": {
+    "c": 1,
+    "r": 19
+   },
+   "every": 5,
+   "offset": 2,
+   "kind": "cart"
+  },
+  {
+   "from": {
+    "c": 1,
+    "r": 16
+   },
+   "to": {
+    "c": 9,
+    "r": 16
+   },
+   "every": 5,
+   "offset": 1.5,
+   "kind": "cart"
+  },
+  {
+   "from": {
+    "c": 9,
+    "r": 17
+   },
+   "to": {
+    "c": 1,
+    "r": 17
+   },
+   "every": 5,
+   "offset": 4,
+   "kind": "cart"
+  },
+  {
+   "from": {
+    "c": 1,
+    "r": 4
+   },
+   "to": {
+    "c": 9,
+    "r": 4
+   },
+   "every": 7,
+   "offset": 2,
+   "kind": "cart"
+  },
+  {
+   "from": {
+    "c": 9,
+    "r": 8
+   },
+   "to": {
+    "c": 1,
+    "r": 8
+   },
+   "every": 7,
+   "offset": 5.5,
+   "kind": "cart"
+  }
+ ]
 }

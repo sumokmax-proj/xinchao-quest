@@ -404,6 +404,19 @@ export const CONFIG = {
     clearDelay: 1.2, // 마지막 웨이브 후 클리어 화면까지
   },
 
+  /** 맵 장치 (world/devices.ts, combat/Hazards.ts). 함정의 박자는 Hazards.ts의 HAZARD */
+  device: {
+    jarHealChance: 0.35, // 항아리에서 음식 부스러기가 나올 확률 (골드·재료는 안 나옴: 결정 #15)
+    jarHeal: 0.04, // 부스러기: 최대 HP의 4%
+    bambooHits: 2, // 대나무를 베는 횟수
+    chestGold: 12000, // 보물상자 골드 × 스테이지 배율의 제곱근
+    chestRetry: 0.5, // 상자 퀴즈를 틀릴 때마다 보상이 이 비율로 (최소 1/4)
+    fallHurt: 0.05, // 물에 빠지면 최대 HP의 5% (이것으로는 쓰러지지 않음)
+    riverStep: 0.85, // 통나무가 한 칸 흐르는 시간
+    enemyHurt: 0.35, // 함정에 맞은 몬스터는 최대 HP의 35% (1까지만, 마무리는 퀴즈)
+    bossHurt: 0.12, // 대장
+  },
+
   /** 로그라이트: 판마다 바뀌는 것 (core/WaveRoll.ts, core/RunBonus.ts) */
   run: {
     // 웨이브 구성 섞기: 몬스터별 강함 점수. 여기에 없는 몬스터(대장·보스)는 섞지 않고 그대로 나온다

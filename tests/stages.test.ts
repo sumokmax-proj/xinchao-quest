@@ -5,6 +5,7 @@ import { CONFIG } from '../src/config';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, sanitizeStageRecords, starsFor, scaleEnemy, stageWords, type StageData } from '../src/core/Stages';
 import { MAPS } from '../src/world/maps';
 import { Grid } from '../src/world/Grid';
+import { WALK_TILES, zonesOf } from '../src/world/devices';
 import { seq } from './helpers';
 
 const STAGES = stagesJson as StageData[];
@@ -59,26 +60,28 @@ describe('맵 파일 (src/data/maps)', () => {
       for (let c = 0; c < g.width; c++) expect(g.isBlocked(c, 0) && g.isBlocked(c, g.height - 1)).toBe(true);
       for (let r = 0; r < g.height; r++) expect(g.isBlocked(0, r) && g.isBlocked(g.width - 1, r)).toBe(true);
       expect(g.isBlocked(map.start.c, map.start.r)).toBe(false);
-      // 시작 칸에서 너비 우선 탐색으로 갈 수 있는 바닥 수 = 전체 바닥 수
+      // 시작 칸에서 너비 우선 탐색으로 (문·장치를 다 연 상태) 모든 바닥에 갈 수 있다
+      const pass = WALK_TILES + 'obCwg=r';
       const seen = new Set([`${map.start.c},${map.start.r}`]);
       const queue = [map.start];
       while (queue.length) {
         const { c, r } = queue.shift()!;
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const k = `${c + dc},${r + dr}`;
-          if (!seen.has(k) && !g.isBlocked(c + dc, r + dr)) {
+          const ch = g.tileAt(c + dc, r + dr);
+          if (!seen.has(k) && ch !== null && pass.includes(ch)) {
             seen.add(k);
             queue.push({ c: c + dc, r: r + dr });
           }
         }
       }
-      const floors = map.rows.join('').split('').filter((ch) => ch === '.').length;
-      expect(seen.size).toBe(floors);
+      map.rows.forEach((row, r) => [...row].forEach((ch, c) => WALK_TILES.includes(ch) && expect(seen.has(`${c},${r}`), `${c},${r}`).toBe(true)));
       // 등장 구역에 바닥이 충분
-      let spawnFloors = 0;
-      for (let r = map.spawnArea.minR; r <= map.spawnArea.maxR; r++)
-        for (let c = map.spawnArea.minC; c <= map.spawnArea.maxC; c++) if (!g.isBlocked(c, r)) spawnFloors++;
-      expect(spawnFloors).toBeGreaterThanOrEqual(12);
+      for (const z of zonesOf(map)) {
+        let spawnFloors = 0;
+        for (let r = z.spawn.minR; r <= z.spawn.maxR; r++) for (let c = z.spawn.minC; c <= z.spawn.maxC; c++) if (!g.isBlocked(c, r)) spawnFloors++;
+        expect(spawnFloors).toBeGreaterThanOrEqual(12);
+      }
     });
   }
 });

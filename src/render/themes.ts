@@ -18,6 +18,10 @@ export interface Theme {
   hemi: number; // 하늘빛 세기 (옛 three 기준 값, scene.ts에서 π를 곱함)
   sunColor: number;
   sun: number;
+  /** 구역 문이 나무 울타리 대신 쇠창살 */
+  stone?: boolean;
+  /** 가시 대신 불씨가 솟는 바닥 */
+  ember?: boolean;
 }
 
 const meadow: Theme = {
@@ -117,6 +121,7 @@ export const THEMES: Record<string, Theme> = {
     hemi: 0.46,
     sunColor: 0xffb090,
     sun: 0.72,
+    stone: true,
   },
   /** 탕롱 성채 · 용의 둥지: 붉은 하늘, 그을린 회색 돌바닥(빨간 예고가 잘 보이게 바닥은 붉지 않게), 따뜻한 불빛 */
   nest: {
@@ -131,6 +136,8 @@ export const THEMES: Record<string, Theme> = {
     hemi: 0.5,
     sunColor: 0xffc8a0,
     sun: 0.75,
+    stone: true,
+    ember: true,
   },
 };
 

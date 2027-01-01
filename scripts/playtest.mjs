@@ -29,6 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
+import { DIRS, firstStep, makeBot, seeded } from './bot.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -53,123 +54,16 @@ const GOLDEN = args.includes('--golden');
 const WORDS = JSON.parse(readFileSync('src/data/words.json', 'utf8'));
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
 /** --stage로 건너뛸 때 시작 레벨 추정 (캠페인 점검 결과로 맞춤) */
-const LEVEL_GUESS = [1, 3, 5, 7, 9, 11, 13];
+const LEVEL_GUESS = [1, 3, 5, 7, 9, 11, 13, 14, 16, 18];
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const OUT = join('playtest-output', stamp);
 mkdirSync(OUT, { recursive: true });
 
-/* ---------- 봇의 길찾기 (격자 BFS) ---------- */
-const DIRS = [
-  { key: 'ArrowUp', dc: 0, dr: -1 },
-  { key: 'ArrowDown', dc: 0, dr: 1 },
-  { key: 'ArrowLeft', dc: -1, dr: 0 },
-  { key: 'ArrowRight', dc: 1, dr: 0 },
-];
-const k = (c, r) => c + ',' + r;
-
-function firstStep(s, from, goalTest, avoid) {
-  const blocked = new Set([...s.goblins.map((g) => k(g.c, g.r)), ...(s.npcs ?? []).map((n) => k(n.c, n.r))]);
-  const seen = new Set([k(from.c, from.r)]);
-  let layer = [];
-  for (const d of DIRS) layer.push({ c: from.c + d.dc, r: from.r + d.dr, first: d });
-  while (layer.length) {
-    const next = [];
-    for (const n of layer) {
-      const key = k(n.c, n.r);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      if (s.map[n.r]?.[n.c] !== '.' || blocked.has(key) || avoid.has(key)) continue;
-      if (goalTest(n)) return n.first;
-      for (const d of DIRS) next.push({ c: n.c + d.dc, r: n.r + d.dr, first: n.first });
-    }
-    layer = next;
-  }
-  return null;
-}
-
-/** 봇이 이번에 누를 키. 우선순위: 퀴즈 → 빨간 칸 피하기 → 고블린 공격 → 고블린에게 다가가기 → 바닥의 판 보너스 줍기 */
-// 예고 하나마다 "이번엔 피할지"를 한 번만 정한다 (사람처럼 가끔 놓치게)
-const dodgeChoice = new Map();
-function willDodge(key, rng) {
-  if (!dodgeChoice.has(key)) dodgeChoice.set(key, rng() < DODGE);
-  return dodgeChoice.get(key);
-}
-
-const thinkTime = new Map();
-const shieldChoice = new Map();
-function flankChoice(key, rng) {
-  if (!shieldChoice.has(key)) shieldChoice.set(key, rng() < DODGE);
-  return shieldChoice.get(key);
-}
-
-function decide(s, rng) {
-  if (s.quiz) {
-    if (!s.quiz.acceptsInput) return null;
-    // 사람 속도: 문제마다 1.2~2.8초 읽고 생각한 뒤 답한다
-    if (HUMAN) {
-      const key = s.quiz.prompt + '#' + s.stats.quiz;
-      if (!thinkTime.has(key)) thinkTime.set(key, 1.2 + rng() * 1.6);
-      if (s.quiz.limit - s.quiz.timeLeft < thinkTime.get(key)) return null;
-    }
-    const side = rng() < WRONG_RATE ? 1 - s.quiz.answerSide : s.quiz.answerSide;
-    return side === 0 ? 'ArrowLeft' : 'ArrowRight';
-  }
-  if (!s.player.ready) return null;
-  // 음식 가방 (칸마다 숫자 키 1~4): 위급하면 반미 → 쌀국수 → 분짜, 대장이 나오면 분짜, 몬스터가 없을 때 HP가 줄었으면 쌀국수
-  const bag = s.bag ?? [];
-  const slotKey = (id) => (bag.indexOf(id) >= 0 ? String(bag.indexOf(id) + 1) : null);
-  const hpRatio = s.player.hp / s.player.maxHp;
-  if (hpRatio < 0.35) {
-    const k = slotKey('banhmi') ?? slotKey('pho') ?? slotKey('bunCha');
-    if (k) return k;
-  }
-  const idleNow = s.goblins.filter((g) => g.state === 'idle');
-  if (!idleNow.length && hpRatio < 0.7 && slotKey('pho')) return slotKey('pho');
-  if (idleNow.some((g) => g.boss) && slotKey('bunCha')) return slotKey('bunCha');
-  const danger = new Set(s.goblins.flatMap((g) => g.telegraph.map((t) => k(t.c, t.r))));
-  // 예고가 끝나면 기록을 지워서, 같은 칸의 다음 예고는 새로 정함
-  for (const key of [...dodgeChoice.keys()]) if (!danger.has(key.split('#')[0])) dodgeChoice.delete(key);
-  const p = s.player;
-  const here = k(p.c, p.r);
-  if (danger.has(here) && willDodge(here + '#' + s.stats.hurt, rng)) {
-    // 위험 칸을 지나가도 되지만 멈추는 곳은 안전한 칸 (8칸 내려찍기는 두 칸 물러나야 함)
-    const d = firstStep(s, p, (n) => !danger.has(k(n.c, n.r)), new Set());
-    return d ? d.key : null;
-  }
-  // 황금 고블린이 있으면 먼저 쫓는다 (사람도 반짝이는 쪽을 쫓아갈 것이므로)
-  const idle = s.goblins.filter((g) => g.state === 'idle');
-  const golden = idle.filter((g) => g.kind === 'golden');
-  const targets = golden.length ? golden : idle;
-  // 스켈레톤 전사의 방패 앞이면: 방패가 없는 옆·뒤 칸으로 돌아간다 (사람도 "탱" 소리를 듣고 배움)
-  const inFront = (g) => g.shield && p.c === g.c + g.shield.dc && p.r === g.r + g.shield.dr;
-  for (const g of targets) {
-    if (Math.abs(g.c - p.c) + Math.abs(g.r - p.r) !== 1) continue;
-    // 서툰 사람은 가끔 그냥 방패를 때린다 (돌아갈지는 dodge 확률로, 전사의 자리마다 한 번 정함)
-    if (inFront(g) && flankChoice(`${g.c},${g.r}`, rng)) {
-      const flank = (n) => Math.abs(n.c - g.c) + Math.abs(n.r - g.r) === 1 && !(n.c === g.c + g.shield.dc && n.r === g.r + g.shield.dr);
-      const d = firstStep(s, p, flank, danger);
-      if (d) return d.key;
-    }
-    return DIRS.find((d) => p.c + d.dc === g.c && p.r + d.dr === g.r).key;
-  }
-  if (!targets.length) {
-    // 웨이브를 깨면 물건 2개가 떨어진다: 첫 번째 물건(순서는 게임이 섞음)으로 걸어간다
-    const pk = s.run?.pickups?.[0];
-    if (!pk) return null;
-    const d = firstStep(s, p, (n) => n.c === pk.c && n.r === pk.r, danger);
-    return d ? d.key : null;
-  }
-  const d = firstStep(s, p, (n) => targets.some((g) => Math.abs(g.c - n.c) + Math.abs(g.r - n.r) === 1), danger);
-  return d ? d.key : null;
-}
+/* ---------- 봇 (판단은 scripts/bot.mjs, 빠른 모의 플레이와 같은 봇) ---------- */
+let bot = null;
 
 /* ---------- 실행 ---------- */
-function seeded(seed) {
-  let x = seed >>> 0;
-  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
-
 async function launch() {
   try {
     return await chromium.launch({ headless: !HEADED });
@@ -370,6 +264,7 @@ async function playStage(page, rng, shot, flags) {
   let s = await snap(page);
   const stage = s.stage;
   let lastWave = 0;
+  let lastZone = 0;
   let minHp = Infinity;
   const startHpRatio = Math.round((s.player.hp / s.player.maxHp) * 100) + '%';
   if (!flags.stageShots.has(stage.index)) await shot(`s${stage.index + 1}-wave1`);
@@ -411,7 +306,12 @@ async function playStage(page, rng, shot, flags) {
     if (prevSnap && s.stats.hurt > prevSnap.stats.hurt) {
       const pc = prevSnap.player;
       const who = prevSnap.goblins.filter((g) => g.telegraph.some((t) => t.c === pc.c && t.r === pc.r)).map((g) => g.kind);
+      if (s.device.trapHits > prevSnap.device.trapHits) who.splice(0, who.length, '함정');
       for (const k of who.length ? who : ['?']) hitBy[k] = (hitBy[k] ?? 0) + 1;
+    }
+    if (prevSnap && s.zone > lastZone) {
+      lastZone = s.zone;
+      if (!flags.stageShots.has(stage.index)) await shot(`s${stage.index + 1}-zone${lastZone + 1}`);
     }
     prevSnap = s;
     const tele = s.goblins.find((g) => g.telegraph.length > 1);
@@ -470,7 +370,7 @@ async function playStage(page, rng, shot, flags) {
         await shot(`s${stage.index + 1}-wave${lastWave + 1}`);
       }
     }
-    const key = decide(s, rng);
+    const key = bot(s, Date.now() / 1000);
     if (key) await page.keyboard.press(key);
     await page.waitForTimeout(60);
   }
@@ -510,6 +410,7 @@ async function playStage(page, rng, shot, flags) {
     bonuses: (final.run?.bonuses?.join(' ') || '-') + (final.run && final.run.golden !== 'none' ? ` · 황금 고블린 ${goldenLabel[final.run.golden] ?? final.run.golden}` : ''),
     waves: (final.run?.waves ?? []).map((w) => w.join('+')).join(' / '),
     hitBy: Object.entries(hitBy).map(([k, n]) => `${k}×${n}`).join(' ') || '-',
+    device: `상자 ${final.device.chests}/${final.device.chestTotal} 항아리 ${final.device.jars} 함정에 맞음 ${final.device.trapHits} 물에 빠짐 ${final.device.falls} 몬스터가 함정에 ${final.device.enemyTrapHits}`,
     special: Object.entries(special).map(([k, n]) => `${k}×${n}`).join(' ') || '-',
     perf,
   };
@@ -599,6 +500,7 @@ async function playOnce(context, url, run) {
     return { run, rows: [{ result: 'webgl-error' }], errors, shots };
   }
   const rng = seeded(1234 + run);
+  bot = makeBot({ dodge: DODGE, wrongRate: WRONG_RATE, human: HUMAN, react: HUMAN ? 0.2 : 0, rng });
   const flags = { quizSeen: null, quizCount: 0, quizTiming: null, waveShot: false, slowShot: false, quizShot: false, toneShot: false, stageShots: new Set(), cutShots: new Set(), shopShots: new Set(), teleShots: new Set() };
   await page.click('#btnStart');
   await page.waitForTimeout(600);
@@ -734,6 +636,9 @@ const md = [
   '',
   '## 몬스터의 특별한 행동 (M6: 울부짖기·방패·재생 ... 횟수)',
   ...allRows.filter((r) => r.special && r.special !== '-').map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.special}`),
+  '',
+  '## 장치',
+  ...allRows.filter((r) => r.device).map((r) => `- 회차 ${r.run} 스테이지 ${r.stage}: ${r.device}`),
   '',
   '## 회차별',
   ...results.map((r) => `- 회차 ${r.run}: 플레이 ${r.rows.length}번, 총 ${r.totalSeconds ?? '-'}초, FPS ${r.fps ?? '-'}, 오류 ${r.errors.length}` +

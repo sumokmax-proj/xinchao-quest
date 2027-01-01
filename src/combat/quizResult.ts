@@ -2,7 +2,7 @@
  * 퀴즈 결과 한 줄 (순수 함수). 말풍선 안과 알림(toast)에 같은 문장을 쓴다.
  * strong 부분만 굵게: 맞히면 "정답!", 틀리면 정답 단어.
  */
-export type QuizOutcomeKind = 'kill' | 'next' | 'phase' | 'wrong' | 'charm';
+export type QuizOutcomeKind = 'kill' | 'next' | 'phase' | 'wrong' | 'charm' | 'chest';
 
 export interface QuizResultLine {
   good: boolean;
@@ -31,6 +31,8 @@ export function quizResultLine(r: QuizResultInput): QuizResultLine {
     case 'phase':
       // "에게"는 받침과 상관없음
       return { good: true, before: '', strong: '정답!', after: `${pair} · ${r.bossName ?? ''}에게 큰 피해` };
+    case 'chest':
+      return { good: true, before: '', strong: '정답!', after: `${pair} · 보물상자가 열렸어요` };
     case 'charm':
       return { good: false, before: '부적이 지켜줬어요 · 정답은 ', strong: r.answer, after: '' };
     case 'wrong':

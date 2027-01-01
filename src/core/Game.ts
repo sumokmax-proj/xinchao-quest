@@ -37,7 +37,7 @@ import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, 
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
-import { huntGrow, huntMaterial, huntStage, huntTheme } from './Endless';
+import { huntGrow, huntMaterial, huntStage, huntMap, openCell } from './Endless';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
 import { addMaterial, materialOf, nextUpgrade, rollDrop, shieldLook, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
@@ -458,6 +458,7 @@ export class Game {
     this.hardData = null;
     this.twistData = null;
     this.huntData = huntStage(this.rng);
+    this.mapName = ''; // 지난 판에 칸을 비운 마당이 남지 않게 늘 새로 읽는다
     this.huntMat = huntMaterial(MATERIALS, this.save.forge.mats);
     unlockAudio();
     hideStart();
@@ -472,15 +473,23 @@ export class Game {
     banner(this.stage.name, this.save.profile.hunt ? `최고 기록 웨이브 ${this.save.profile.hunt}` : '어디까지 버틸까');
   }
 
-  /** 사냥터의 배경만 바꾼다 (칸 모양은 그대로) */
-  private changeTheme(name: string): void {
-    const key = this.map.theme === name ? this.stage.map : `${this.stage.map}:${name}`;
-    if (key === this.mapName) return;
+  /** 사냥터의 다음 마당으로 바꿔 끼운다 (크기가 같아서 플레이어는 그 자리) */
+  private changeMap(name: string): void {
+    if (name === this.mapName) return;
+    // 남아 있는 것은 도망 다니던 황금 고블린뿐. 함께 사라진다
+    this.goblins.forEach((g) => g.dispose());
+    this.goblins = [];
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
-    const theme = getTheme(name);
+    const map = getMap(name);
+    this.map = { ...map, rows: openCell(map.rows, this.player.cell) };
+    this.mapName = name;
+    const before = this.device;
+    this.resetDevices();
+    this.device = { ...before, chestTotal: this.device.chestTotal };
+    this.ground = { ...this.player.cell };
+    const theme = getTheme(map.theme);
     applyTheme(this.scene, theme);
     this.mapRoot = buildMap(this.scene, this.grid, theme);
-    this.mapName = key;
   }
 
   /** 결과 화면의 큰 버튼: 처음 1스테이지를 깼으면 마을로, 이겼고 다음 스테이지가 있으면 다음, 아니면 같은 스테이지 다시 */
@@ -1241,7 +1250,7 @@ export class Game {
     const goldenDay = this.stage.twist === 'golden' && index < this.stage.waves.length - 1 && this.golden !== 'out';
     if (goldenDay) this.golden = 'planned';
     if (goldenDay || index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
-    if (this.huntData) this.changeTheme(huntTheme(index));
+    if (this.huntData) this.changeMap(huntMap(index));
     Hud.setWave(index, this.huntData ? 0 : this.stage.waves.length);
     if (!silent) banner('웨이브 ' + (index + 1), w.label);
   }

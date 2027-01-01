@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type EnemyKind } from '../src/config';
-import { huntBudget, huntGrow, huntLeg, huntMaterial, huntStage, huntTheme, huntWave } from '../src/core/Endless';
+import { huntBudget, huntGrow, huntLeg, huntMaterial, huntStage, huntMap, huntWave, openCell } from '../src/core/Endless';
 import { sanitizeProfile } from '../src/core/Progress';
 import type { Material } from '../src/core/Forge';
 import { THEMES } from '../src/render/themes';
+import { WALK_TILES } from '../src/world/devices';
 import { MAPS } from '../src/world/maps';
 
 /** 씨앗이 같으면 늘 같은 무작위 수 */
@@ -13,12 +14,37 @@ const score = (l: readonly EnemyKind[]) => l.reduce((a, k) => a + (c.cost[k] ?? 
 
 describe('끝없는 사냥터', () => {
   it('맵·배경·몬스터 이름이 모두 실제로 있고, 나오는 몬스터마다 점수가 있음', () => {
-    expect(MAPS[c.map]).toBeDefined();
     for (const l of c.legs) {
-      expect(THEMES[l.theme], l.theme).toBeDefined();
+      expect(MAPS[l.map], l.map).toBeDefined();
+      expect(THEMES[MAPS[l.map].theme!], l.map).toBeDefined();
       expect(CONFIG.enemies).toHaveProperty(l.boss);
       l.enemies.forEach((k) => expect(c.cost[k], k).toBeGreaterThan(0));
     }
+  });
+  it('마당은 크기·시작 칸이 모두 같고(판 도중에 바꿔 끼움), 막힌 칸을 부수지 않아도 모든 바닥이 이어져 있음', () => {
+    const first = MAPS[c.legs[0].map];
+    for (const l of c.legs) {
+      const m = MAPS[l.map];
+      expect([m.rows.length, m.rows[0].length, m.start]).toEqual([first.rows.length, first.rows[0].length, first.start]);
+      expect(m.zones).toHaveLength(1);
+      const walk = (r: number, q: number) => WALK_TILES.includes(m.rows[r]?.[q] ?? 'T');
+      const seen = new Set([m.start.r + ',' + m.start.c]);
+      const todo = [m.start];
+      while (todo.length) {
+        const p = todo.pop()!;
+        for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const k = p.r + dr + ',' + (p.c + dc);
+          if (!seen.has(k) && walk(p.r + dr, p.c + dc)) seen.add(k), todo.push({ r: p.r + dr, c: p.c + dc });
+        }
+      }
+      const all = m.rows.reduce((n, row, r) => n + [...row].filter((_, q) => walk(r, q)).length, 0);
+      expect(seen.size, l.map).toBe(all);
+    }
+  });
+  it('새 마당에서 플레이어가 선 칸이 막혀 있으면 그 칸만 비운다', () => {
+    expect(openCell(['TTT', 'ToT'], { c: 1, r: 1 })).toEqual(['TTT', 'T.T']);
+    const rows = ['T1T'];
+    expect(openCell(rows, { c: 1, r: 0 })).toBe(rows);
   });
   it('어느 웨이브든 몬스터가 1마리 이상, 정한 수 이하이고 점수를 넘지 않음', () => {
     for (let seed = 1; seed <= 20; seed++)
@@ -31,9 +57,9 @@ describe('끝없는 사냥터', () => {
   });
   it('정한 웨이브마다 대장이 나오고 다음 웨이브에서 배경이 바뀜', () => {
     expect(huntWave(c.every - 1, seeded(1)).enemies.at(-1)).toBe(c.legs[0].boss);
-    expect(huntTheme(c.every - 1)).toBe(c.legs[0].theme);
-    expect(huntTheme(c.every)).toBe(c.legs[1].theme);
-    expect(huntTheme(c.every * c.legs.length)).toBe(c.legs[0].theme); // 한 바퀴 돌면 처음부터
+    expect(huntMap(c.every - 1)).toBe(c.legs[0].map);
+    expect(huntMap(c.every)).toBe(c.legs[1].map);
+    expect(huntMap(c.every * c.legs.length)).toBe(c.legs[0].map); // 한 바퀴 돌면 처음부터
     expect(huntLeg(0)).toBe(0);
   });
   it('웨이브가 지날수록 세지고, 시작은 늘 같음', () => {

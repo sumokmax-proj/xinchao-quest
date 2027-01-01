@@ -1,0 +1,48 @@
+{
+ "name": "끝없는 사냥터 · 논두렁",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "P": "논",
+  "o": "항아리"
+ },
+ "theme": "paddy",
+ "rows": [
+  "TTTTTTTTTTT",
+  "T.........T",
+  "T.PP...PP.T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T....o....T",
+  "T.PP...PP.T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T....o....T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T.........T",
+  "TTTTTTTTTTT"
+ ],
+ "start": {
+  "c": 5,
+  "r": 12
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 1,
+  "maxR": 9
+ },
+ "zones": [
+  {
+   "minR": 0,
+   "maxR": 13,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 1,
+    "maxR": 9
+   }
+  }
+ ]
+}

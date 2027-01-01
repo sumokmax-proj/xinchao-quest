@@ -80,11 +80,10 @@ T.........T
 T.........T""", spawn=(1, 7)),
 ])
 
-# 끝없는 사냥터: 한 구역짜리 마당. 배경은 게임이 3웨이브마다 바꾼다 (core/Endless.ts)
-build("hunt-11", "끝없는 사냥터", "meadow", [
-  dict(rows="""
+# 끝없는 사냥터: 크기가 같은 한 구역짜리 마당들. 3웨이브마다 다음 것으로 (core/Endless.ts). 크기를 바꾸면 안 됨
+build("hunt-meadow", "끝없는 사냥터 · 풀밭", "meadow", [dict(edge="T", rows="""
 T.........T
-T.........T
+T.o.....o.T
 T..R...R..T
 T.........T
 T.........T
@@ -92,10 +91,87 @@ T....B....T
 T.........T
 T.........T
 T..R...R..T
+T.o.....o.T
+T.........T
+T.........T""", spawn=(0, 8))])
+build("hunt-bamboo", "끝없는 사냥터 · 대나무 숲", "bamboo", [dict(edge="T", rows="""
+T.........T
+T.bb...bb.T
+T.b.....b.T
+T....b....T
+T...bbb...T
 T.........T
 T.........T
-T.........T""", spawn=(0, 8)),
-])
+T.b.....b.T
+T.bb...bb.T
+T....b....T
+T.........T
+T.........T""", spawn=(0, 8))])
+build("hunt-paddy", "끝없는 사냥터 · 논두렁", "paddy", [dict(edge="T", rows="""
+T.........T
+T.PP...PP.T
+T.PP...PP.T
+T.........T
+T....o....T
+T.PP...PP.T
+T.PP...PP.T
+T.........T
+T....o....T
+T.PP...PP.T
+T.........T
+T.........T""", spawn=(0, 8))])
+build("hunt-sapa", "끝없는 사냥터 · 안개 고개", "sapa", [dict(edge="T", fog=4, rows="""
+T.........T
+T..T...T..T
+T.........T
+T....T....T
+T.T.....T.T
+T.........T
+T..R.i.R..T
+T.........T
+T.T.....T.T
+T....o....T
+T.........T
+T.........T""", spawn=(0, 8))])
+build("hunt-cave", "끝없는 사냥터 · 동굴", "cave", [dict(edge="X", rocks={"every": 7, "density": 0.15}, rows="""
+X.........X
+X.........X
+X.XX...XX.X
+X.........X
+X....X....X
+X.........X
+X.........X
+X....X....X
+X.........X
+X.XX...XX.X
+X.........X
+X.........X""", spawn=(0, 8))])
+build("hunt-bay", "끝없는 사냥터 · 바닷가", "bay", [dict(edge="T", rows="""
+T.........T
+T.W.....W.T
+T.ttt.ttt.T
+T.ttt.ttt.T
+T.........T
+T....R....T
+T.........T
+T.ttt.ttt.T
+T.ttt.ttt.T
+T.W.....W.T
+T.........T
+T.........T""", spawn=(0, 8))])
+build("hunt-nest", "끝없는 사냥터 · 용의 둥지", "nest", [dict(edge="X", rows="""
+X.........X
+X.F.....F.X
+X...1.1...X
+X..2...2..X
+X.3.....3.X
+X....F....X
+X.3.....3.X
+X..2...2..X
+X...1.1...X
+X.F.....F.X
+X.........X
+X.........X""", spawn=(0, 8))])
 
 # 2. 대나무 숲길: 베어서 길 내기, 늑대 매복, 구르는 통나무
 build("bamboo-02", "대나무 숲길", "bamboo", [

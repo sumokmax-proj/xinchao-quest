@@ -60,7 +60,6 @@ export const CONFIG = {
 
   /** 끝없는 사냥터 (core/Endless.ts). 세기는 고정, 웨이브마다 조금씩 세진다 */
   hunt: {
-    map: 'hunt-11',
     maxWaves: 99,
     every: 3, // 이만큼마다 배경이 바뀌고, 그 마지막 웨이브에 대장
     power: 7, // HP·보상 배율
@@ -76,13 +75,13 @@ export const CONFIG = {
     tone: 0.15,
     cost: { goblin: 1, monkey: 1, wolf: 1, dog: 1.5, frog: 1.5, bat: 1.5, skelArcher: 1.5, goat: 2, skelWarrior: 2, crab: 2, buffalo: 2, brawler: 2, troll: 2.5 } as Partial<Record<string, number>>,
     legs: [
-      { name: '풀밭', theme: 'meadow', enemies: ['goblin', 'monkey', 'brawler'], boss: 'boss' },
-      { name: '대나무 숲', theme: 'bamboo', enemies: ['wolf', 'monkey', 'goblin'], boss: 'alphaWolf' },
-      { name: '논두렁', theme: 'paddy', enemies: ['frog', 'dog', 'buffalo'], boss: 'boss' },
-      { name: '안개 고개', theme: 'sapa', enemies: ['goat', 'wolf', 'troll'], boss: 'ogre' },
-      { name: '동굴', theme: 'cave', enemies: ['bat', 'skelWarrior', 'skelArcher'], boss: 'troll' },
-      { name: '바닷가', theme: 'bay', enemies: ['crab', 'bat', 'frog'], boss: 'ogre' },
-      { name: '용의 둥지', theme: 'nest', enemies: ['skelWarrior', 'goat', 'bat', 'skelArcher'], boss: 'king' },
+      { name: '풀밭', map: 'hunt-meadow', enemies: ['goblin', 'monkey', 'brawler'], boss: 'boss' },
+      { name: '대나무 숲', map: 'hunt-bamboo', enemies: ['wolf', 'monkey', 'goblin'], boss: 'alphaWolf' },
+      { name: '논두렁', map: 'hunt-paddy', enemies: ['frog', 'dog', 'buffalo'], boss: 'boss' },
+      { name: '안개 고개', map: 'hunt-sapa', enemies: ['goat', 'wolf', 'troll'], boss: 'ogre' },
+      { name: '동굴', map: 'hunt-cave', enemies: ['bat', 'skelWarrior', 'skelArcher'], boss: 'troll' },
+      { name: '바닷가', map: 'hunt-bay', enemies: ['crab', 'bat', 'frog'], boss: 'ogre' },
+      { name: '용의 둥지', map: 'hunt-nest', enemies: ['skelWarrior', 'goat', 'bat', 'skelArcher'], boss: 'king' },
     ],
   },
 

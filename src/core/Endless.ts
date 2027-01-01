@@ -1,4 +1,6 @@
 import { CONFIG, type EnemyKind } from '../config';
+import { WALK_TILES } from '../world/devices';
+import type { Cell } from '../world/Grid';
 import type { Material } from './Forge';
 import { pick, type Rng } from './random';
 import type { StageData } from './Stages';
@@ -19,7 +21,7 @@ export const huntGrow = (index: number, c: Cfg = CONFIG.hunt): { hp: number; dam
 
 /** 배경이 바뀌는 묶음 번호 (0부터). every 웨이브마다 하나 */
 export const huntLeg = (index: number, c: Cfg = CONFIG.hunt): number => Math.floor(index / c.every);
-export const huntTheme = (index: number, c: Cfg = CONFIG.hunt): string => c.legs[huntLeg(index, c) % c.legs.length].theme;
+export const huntMap = (index: number, c: Cfg = CONFIG.hunt): string => c.legs[huntLeg(index, c) % c.legs.length].map;
 
 /** 웨이브 하나의 몬스터: 그 배경의 몬스터로 점수만큼. 묶음의 마지막 웨이브는 대장이 함께 */
 export function huntWave(index: number, rng: Rng, c: Cfg = CONFIG.hunt): WaveData {
@@ -43,7 +45,13 @@ export function huntWave(index: number, rng: Rng, c: Cfg = CONFIG.hunt): WaveDat
 
 /** 사냥터를 스테이지 데이터 모양으로 (나머지 게임 규칙은 스테이지와 똑같이 돈다) */
 export function huntStage(rng: Rng, c: Cfg = CONFIG.hunt): StageData {
-  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, c)) };
+  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.legs[0].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, c)) };
+}
+
+/** 그 칸이 걸을 수 없는 칸이면 바닥으로 바꾼 새 줄들 (마당을 바꿔 끼울 때 플레이어가 갇히지 않게) */
+export function openCell(rows: string[], at: Cell): string[] {
+  if (WALK_TILES.includes(rows[at.r][at.c])) return rows;
+  return rows.map((row, r) => (r === at.r ? row.slice(0, at.c) + '.' + row.slice(at.c + 1) : row));
 }
 
 /** 사냥터에서 나오는 재료: 지금 가장 적게 가진 것 */

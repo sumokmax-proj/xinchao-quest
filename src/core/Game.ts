@@ -1499,7 +1499,7 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const def = offer[i];
       const cell = cells[i];
-      const model = makePickup(def.color);
+      const model = makePickup(def.color, def.id);
       model.group.position.set(this.grid.worldX(cell.c), 0, this.grid.worldZ(cell.r));
       model.group.scale.setScalar(0.001);
       this.scene.add(model.group);
@@ -2475,7 +2475,7 @@ export class Game {
       g.hpLabel.update(g.state === 'idle' && seen, s.x, s.y, g.hp / g.maxHp);
     }
     for (const pk of [...this.pickups, ...(this.phrase?.list ?? [])]) {
-      const s = toScreen(camera, pk.model.group.position.x, 1.05, pk.model.group.position.z);
+      const s = toScreen(camera, pk.model.group.position.x, pk.model.flat ? 1.35 : 1.05, pk.model.group.position.z);
       pk.label.style.left = s.x + 'px';
       pk.label.style.top = s.y + 'px';
     }

@@ -76,7 +76,12 @@ async function launch() {
   }
 }
 
-const snap = (page) => page.evaluate(() => window.__game.debugSnapshot());
+/** 상태 읽기. 페이지가 20초 동안 대답하지 않으면(화면이 얼어붙음) 기다리지 않고 알린다 */
+const snap = (page) => {
+  let timer;
+  const late = new Promise((_, no) => (timer = setTimeout(() => no(new Error('페이지가 20초 동안 대답하지 않음 (얼어붙음)')), 20000)));
+  return Promise.race([page.evaluate(() => window.__game.debugSnapshot()), late]).finally(() => clearTimeout(timer));
+};
 
 /* ---------- 마을 ---------- */
 /** 대장간에서 살 순서 (살 수 있는 것만) */
@@ -319,6 +324,7 @@ async function playStage(page, rng, shot, flags) {
   const hitBy = {};
   let prevSnap = null;
   let prevActs = new Set();
+  let moved = { key: '', at: Date.now() };
   while (Date.now() - t0 < TIMEOUT) {
     if (frames++ % 20 === 0) {
       const info = await page.evaluate(() => window.__renderInfo());
@@ -327,6 +333,15 @@ async function playStage(page, rng, shot, flags) {
     s = await snap(page);
     minHp = Math.min(minHp, s.player.hp);
     if (s.result) break;
+    // 30초 동안 웨이브·처치·퀴즈 수·몬스터 HP가 그대로면 갇힌 것 → 상태를 남기고 끝낸다
+    const now = JSON.stringify([s.wave.index, s.zone, s.stats, s.goblins.map((g) => g.hp), s.device]);
+    if (now !== moved.key) moved = { key: now, at: Date.now() };
+    else if (Date.now() - moved.at > 30000) {
+      await shot('stuck');
+      writeFileSync(`${OUT}/stuck.json`, JSON.stringify(s, null, 1));
+      console.log(`  멈춤: 30초 동안 진행 없음, 주인공 ${s.player.c},${s.player.r} 구역 ${s.zone + 1} 웨이브 ${s.wave.index + 1} (${OUT}/stuck.json)`);
+      break;
+    }
     if (await skipCut(page, s, shot, flags)) continue;
     // M6 몬스터의 특별한 행동(울부짖기·방패·재생 ...)을 세고, 종류마다 한 번 스크린샷
     const acts = new Set(s.goblins.filter((g) => g.act).map((g) => g.kind + ':' + g.act));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import villageJson from '../src/data/village.json';
-import { activeNpcs, answerLines, builtSet, rebuiltSentence, newlyBuilt, nextBuilding, rebuildGoal, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
+import { activeNpcs, answerLines, builtSet, rebuiltSentence, newlyBuilt, nextBuilding, rebuildGoal, nextQuestions, pickVillageQuestion, questionOptions, touchAt, type VillageData } from '../src/core/Village';
+import { clearProgress, parseSave } from '../src/core/Save';
 import { Grid } from '../src/world/Grid';
 import { seq } from './helpers';
 import { hasFinal, josa } from '../src/core/korean';
@@ -169,6 +170,21 @@ describe('마을 질문의 틀린 보기', () => {
   it('틀리면 내가 고른 말의 뜻도 보여 준다', () => {
     const q = V.questions[0];
     expect(answerLines(q, true)[2]).toEqual({ vi: q.wrong, ko: q.wrongKo, picked: true });
+  });
+});
+
+describe('대화 수첩', () => {
+  const Q = V.questions.slice(0, 3);
+  const ids = Q.map((q) => q.q);
+  it('아직 못 모은 질문이 먼저, 그다음 안 물은 것, 다 물었으면 전부', () => {
+    expect(nextQuestions(Q, new Set(), [ids[0]]).map((q) => q.q)).toEqual([ids[1], ids[2]]);
+    expect(nextQuestions(Q, new Set([ids[1], ids[2]]), [ids[0]]).map((q) => q.q)).toEqual([ids[0]]);
+    expect(nextQuestions(Q, new Set(ids), ids)).toHaveLength(3);
+  });
+  it('저장: 겹치거나 이상한 값은 버리고, 예전 저장은 빈 수첩, 초기화하면 비운다', () => {
+    expect(parseSave(JSON.stringify({ talks: [ids[0], ids[0], 3] })).talks).toEqual([ids[0]]);
+    expect(parseSave('{}').talks).toEqual([]);
+    expect(clearProgress({ ...parseSave('{}'), talks: ids }).talks).toEqual([]);
   });
 });
 

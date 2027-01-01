@@ -277,6 +277,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .overlay.book{z-index:11;justify-content:flex-start;background:var(--night);padding-top:calc(20px + env(safe-area-inset-top))}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border-radius:14px;padding:4px}
 .tabs button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:700;color:var(--muted)}
+.tabs:has(#tabTalk:not([hidden])){grid-template-columns:1.25fr 1fr 1fr}
+.tabs:has(#tabTalk:not([hidden])) button{padding:0 2px;font-size:13px;white-space:nowrap}
 .tabs button b{font-family:var(--font-display);font-weight:400;margin-left:4px}
 .tabs button.on{background:var(--gold);color:#2a1a00}
 .booklist{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;touch-action:pan-y;padding-bottom:6px}
@@ -289,6 +291,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrow span{color:var(--muted);font-size:13px;text-align:right}
 .wrow:disabled{cursor:default;opacity:1}
 .wrow.locked b{color:rgba(255,255,255,.28);letter-spacing:2px}
+.wrow.talkrow div{flex:1;display:grid}
+.wrow.talkrow span{text-align:left;font-size:12px}
+.wrow.talkrow b:nth-of-type(2){margin-top:5px;color:var(--good)}
 .wrongs li.speak{cursor:pointer}
 .wrongs li.speak>b{flex:1}
 .wrow.speak::after,.wrongs li.speak::after{content:"";width:18px;height:18px;flex:none;background:var(--teal);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -310,7 +315,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tname{margin:0;font-size:12px;font-weight:800;color:#a0602a}
 .ttext{margin:2px 0 0;font-size:20px;font-weight:800;line-height:1.25}
 .tsub{margin:2px 0 0;font-size:13px;color:#5a6a64}
-.ttext{display:flex;align-items:baseline;gap:8px}
+.ttext{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.ttext small,.ttext .tbadge{white-space:nowrap}
 .ttext small{font-size:13px;font-weight:700;color:#5a6a64}
 .tbadge{margin-left:auto;font-style:normal;font-size:14px;font-weight:800;color:#7a4a00;background:#ffd98a;border-radius:10px;padding:2px 8px;align-self:center}
 .ttext [hidden],.tlines[hidden]{display:none}

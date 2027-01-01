@@ -5,7 +5,12 @@ import { toneSiblings } from '../combat/QuizSystem';
 import { el } from './dom';
 import { pairNote } from './Overlays';
 
-type Tab = 'dex' | 'wrong';
+type Tab = 'dex' | 'wrong' | 'talk';
+/** 마을 대화 모음: 모든 질문과, 맞게 대답해 본 질문 */
+export interface TalkBook {
+  all: readonly { q: string; ko: string; right: string; rightKo: string }[];
+  got: readonly string[];
+}
 interface WordLike {
   vi: string;
   ko: string;
@@ -21,22 +26,27 @@ export class WordBook {
   private words: readonly WordLike[] = [];
   private dex: Dex = {};
   private note: Record<string, number> = {};
+  private talks: TalkBook = { all: [], got: [] };
 
   constructor() {
     el('tabDex').addEventListener('click', () => this.show('dex'));
     el('tabWrong').addEventListener('click', () => this.show('wrong'));
+    el('tabTalk').addEventListener('click', () => this.show('talk'));
     el('btnBookClose').addEventListener('click', () => this.close());
   }
 
   /** goal: 도감 위에 띄울 한 줄 (다음 마을 재건까지 남은 수). 없으면 숨김 */
-  open(words: readonly WordLike[], dex: Dex, note: Record<string, number>, tab?: Tab, goal = ''): void {
+  open(words: readonly WordLike[], dex: Dex, note: Record<string, number>, tab?: Tab, goal = '', talks?: TalkBook): void {
+    this.talks = talks ?? { all: [], got: [] };
+    el('tabTalk').hidden = !talks; // 마을 사람과 한 번이라도 이야기해 본 뒤에 나타난다
+    if (!talks && this.tab === 'talk') this.tab = 'dex';
     el('bookGoal').textContent = goal;
     el('bookGoal').hidden = !goal;
     this.words = words;
     this.dex = dex;
     this.note = note;
     el('bookOv').hidden = false;
-    this.show(tab ?? (Object.keys(note).length ? this.tab : 'dex'));
+    this.show(tab ?? (Object.keys(note).length || this.tab === 'talk' ? this.tab : 'dex'));
     // 재건 목표를 보여 줄 때는 아직 비어 있는(? ? ?) 단어가 있는 첫 주제로 내려 준다 → "여기를 채우면 되는구나"
     if (goal && this.tab === 'dex') {
       const list = el('bookList');
@@ -60,6 +70,8 @@ export class WordBook {
     el('tabWrongN').textContent = String(wrong.length);
     el('tabDex').classList.toggle('on', tab === 'dex');
     el('tabWrong').classList.toggle('on', tab === 'wrong');
+    el('tabTalk').classList.toggle('on', tab === 'talk');
+    el('tabTalkN').textContent = `${this.talks.got.length} / ${this.talks.all.length}`;
     const list = el('bookList');
     list.replaceChildren();
     list.scrollTop = 0;
@@ -76,6 +88,9 @@ export class WordBook {
         list.appendChild(h);
         t.entries.forEach((e) => list.appendChild(this.row(e)));
       }
+    } else if (tab === 'talk') {
+      const got = (q: string) => this.talks.got.includes(q);
+      for (const t of [...this.talks.all].sort((a, b) => Number(got(b.q)) - Number(got(a.q)))) list.appendChild(this.talkRow(t, got(t.q)));
     } else if (wrong.length) {
       wrong.forEach((w) => list.appendChild(this.wrongRow(w)));
     } else {
@@ -96,6 +111,26 @@ export class WordBook {
     const ko = document.createElement('span');
     ko.textContent = e.ko;
     b.append(vi, ko);
+    return b;
+  }
+
+  /** 마을 대화 한 줄: 질문과 대답. 누르면 이어서 들려준다. 아직이면 질문의 뜻만 */
+  private talkRow(t: TalkBook['all'][number], got: boolean): HTMLElement {
+    const b = got ? this.speakRow(t.q, t.right) : this.speakRow(null);
+    b.classList.add('talkrow');
+    b.classList.toggle('locked', !got);
+    const body = document.createElement('div');
+    const line = (vi: string, ko: string) => {
+      const v = document.createElement('b');
+      v.lang = 'vi';
+      v.textContent = vi;
+      const k = document.createElement('span');
+      k.textContent = ko;
+      body.append(v, k);
+    };
+    line(got ? t.q : '? ? ?', t.ko);
+    if (got) line(t.right, t.rightKo);
+    b.append(body);
     return b;
   }
 

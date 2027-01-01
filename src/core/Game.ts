@@ -74,7 +74,7 @@ import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { makeDecor } from '../render/decor';
 import { animatePickup, disposeGroundArrow, disposePickup, makeGroundArrow, makePickup, type GroundArrow, type PickupModel } from '../render/pickups';
-import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, freshQuestion, questionsFor, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, freshQuestion, nextQuestions, questionsFor, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
@@ -875,7 +875,7 @@ export class Game {
     }
     const pool = questionsFor(VILLAGE, npc.id, this.save.inventory.gear);
     if (pool.every((x) => this.askedQuestions.has(x.q))) pool.forEach((x) => this.askedQuestions.delete(x.q));
-    const q = fresh ?? pickVillageQuestion(pool, this.askedQuestions, this.rng);
+    const q = fresh ?? pickVillageQuestion(nextQuestions(pool, this.askedQuestions, this.save.talks), this.askedQuestions, this.rng);
     this.askedQuestions.add(q.q);
     const { options, answer } = questionOptions(q, this.rng);
     this.talkAnswer = answer;
@@ -890,14 +890,16 @@ export class Game {
       if (ok) {
         sfx.good();
         sfx.coin();
-        const gold = CONFIG.village.answerGold;
+        const first = !this.save.talks.includes(q.q); // 처음 맞힌 질문은 도감의 대화 탭에 남는다
+        if (first) this.save.talks = [...this.save.talks, q.q];
+        const gold = first ? CONFIG.village.firstTalkGold : CONFIG.village.answerGold;
         this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
         this.player.stats.gold = this.save.profile.gold;
         this.countCorrect();
         persist(this.save);
         this.updateHud();
         this.drawDailyBars();
-        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold), lines: answerLines(q) }), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold) + (first ? ` · 대화 ${this.save.talks.length} / ${VILLAGE.questions.length}` : ''), lines: answerLines(q) }), 700);
       } else {
         sfx.bad();
         setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q, true) }), 700);
@@ -1225,7 +1227,7 @@ export class Game {
   openBook(tab?: 'dex' | 'wrong'): void {
     const goal = this.seen('village') ? rebuildGoal(VILLAGE.buildings, dexProgress(this.save.dex, WORDS).collected) : null;
     const line = goal ? `${goal.name}까지 ${goal.left}개 · 몬스터 퀴즈를 맞히면 채워져요` : '';
-    this.book.open(WORDS, this.save.dex, this.save.wrong, tab, line);
+    this.book.open(WORDS, this.save.dex, this.save.wrong, tab, line, this.save.talks.length ? { all: VILLAGE.questions, got: this.save.talks } : undefined);
   }
 
   /** 결과 화면: 이번 판에 배운 단어로 마을이 어떻게 됐는지 한 마디 (마을을 보기 전이면 '') */

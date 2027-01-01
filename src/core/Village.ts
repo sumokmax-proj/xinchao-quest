@@ -135,6 +135,13 @@ export const questionsFor = (v: VillageData, npc: string, owned: readonly string
 export const freshQuestion = (v: VillageData, npc: string, bought: ReadonlySet<string>): VillageQuestion | null =>
   v.questions.find((q) => q.about && bought.has(q.about) && q.who === npc) ?? null;
 
+/** 물을 차례인 질문들: 아직 안 물은 것 중 수첩에 없는 것이 먼저, 그다음 이미 모은 것. 다 물었으면 전부 */
+export function nextQuestions(pool: readonly VillageQuestion[], asked: ReadonlySet<string>, talks: readonly string[]): VillageQuestion[] {
+  const left = pool.filter((q) => !asked.has(q.q));
+  const fresh = left.filter((q) => !talks.includes(q.q));
+  return fresh.length ? fresh : left.length ? left : pool.slice();
+}
+
 /** 마을 사람 질문: 이번 방문에 아직 안 물은 것 중에서. 다 물었으면 아무거나 */
 export function pickVillageQuestion(questions: readonly VillageQuestion[], asked: ReadonlySet<string>, rng: Rng): VillageQuestion {
   const left = questions.filter((q) => !asked.has(q.q));

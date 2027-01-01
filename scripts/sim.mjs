@@ -6,7 +6,8 @@
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
- *   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
+ *   --set waveHpRamp=0,replay.hardDamage=1.5   config 숫자를 이번 측정에서만 바꿔 비교 (적용한 값을 첫 줄에 찍는다)
+ * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
  */
 import { readFileSync } from 'node:fs';
@@ -29,6 +30,23 @@ const base = {
   ids: STAGES.map((s) => s.id),
   hard: args.includes('--hard'), // 심화 버전
 };
+
+/** --set: 게임이 쓰는 CONFIG를 페이지 안에서 바꾼다. 없는 이름이면 멈춘다 (조용히 무시되면 비교가 거짓이 됨) */
+const SETS = opt('set', '').split(',').filter(Boolean).map((x) => [x.split('=')[0], Number(x.split('=')[1])]);
+if (SETS.length) console.log('바꾼 값:', SETS.map((x) => x.join('=')).join(', '));
+async function applySets(page) {
+  if (!SETS.length) return;
+  await page.evaluate(async (sets) => {
+    const { CONFIG } = await import(/* @vite-ignore */ location.pathname + 'src/config.ts');
+    for (const [path, v] of sets) {
+      const keys = path.split('.');
+      const last = keys.pop();
+      const at = keys.reduce((o, k) => o?.[k], CONFIG);
+      if (typeof at?.[last] !== 'number' || Number.isNaN(v)) throw new Error('config에 없는 숫자: ' + path);
+      at[last] = v;
+    }
+  }, SETS);
+}
 
 /** 마을에 들르기: 장비 → 강화 → 반미 (사람처럼 살 수 있으면 산다). shop=false면 쉬기만 */
 function villageInPage({ save, shop }) {
@@ -137,6 +155,7 @@ try {
       page.on('pageerror', (e) => { bad = 1; console.log('오류:', String(e.stack ?? e.message).slice(0, 400)); });
       await page.goto(url);
       await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
+      await applySets(page);
       while (seeds.length) all.push(await campaign(page, seeds.shift(), { ...base, botUrl }, !args.includes('--no-shop')));
       await page.close();
     }));
@@ -161,6 +180,7 @@ try {
       page.on('pageerror', (e) => errors.add(String(e.stack ?? e.message).slice(0, 400)));
       await page.goto(url);
       await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
+      await applySets(page);
       while (jobs.length) {
         const i = jobs.shift();
         const rows = [];
@@ -186,7 +206,7 @@ try {
     const waves = {};
     rows.filter((r) => r.result === 'lose').forEach((r) => (waves[r.wave] = (waves[r.wave] ?? 0) + 1));
     if (args.includes('--detail')) console.log(`   맞은 공격: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' ')} · 진 웨이브: ${JSON.stringify(waves)} · ${rows[0].marks.join(', ')}`);
-    if (late.length && args.includes('--trace')) console.log(JSON.stringify({ ...late[0].stuck, map: undefined }), '\n' + late[0].stuck.map.map((r, n) => String(n).padStart(2) + ' ' + r).join('\n'));
+    if (late.length) console.log(JSON.stringify({ ...late[0].stuck, map: undefined }), '\n' + late[0].stuck.map.map((r, n) => String(n).padStart(2) + ' ' + r).join('\n'));
     for (const e of errors) console.log('   오류: ' + e);
     bad += late.length + errors.length;
   }

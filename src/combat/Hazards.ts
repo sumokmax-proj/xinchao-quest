@@ -58,6 +58,8 @@ export class Hazards {
     private readonly zones: readonly ZoneDef[],
     private readonly laneDefs: readonly LaneDef[],
     private readonly rng: Rng,
+    /** 함정이 나오는 간격 배율 (심화는 1보다 작게). 예고 시간은 바뀌지 않는다 */
+    private readonly pace = 1,
   ) {}
 
   /** 지금 빨갛거나 부딪힐 칸 (몬스터가 공격을 시작할 때 "피할 칸" 검사, 봇의 피하기) */
@@ -83,8 +85,8 @@ export class Hazards {
     this.tide = cellsIn(rows, z, 't');
     this.lanes = this.laneDefs
       .filter((l) => l.from.r >= z.minR && l.from.r <= z.maxR)
-      .map((def) => ({ def, cells: laneCells(def), left: def.offset ?? def.every / 2 }));
-    this.rockLeft = z.rocks ? z.rocks.every * 0.6 : 0;
+      .map((def) => ({ def, cells: laneCells(def), left: (def.offset ?? def.every / 2) * this.pace }));
+    this.rockLeft = z.rocks ? z.rocks.every * 0.6 * this.pace : 0;
   }
 
   /**
@@ -100,7 +102,7 @@ export class Hazards {
     };
 
     // 가시: 묶음 k는 (k+1)/3 박자에 올라온다
-    const sp = HAZARD.spike;
+    const sp = { ...HAZARD.spike, period: HAZARD.spike.period * this.pace };
     this.spikes.forEach((cells, k) => {
       if (!cells.length) return;
       const beat = this.t + sp.warn - ((k + 1) / SPIKE_TILES.length) * sp.period;
@@ -112,7 +114,7 @@ export class Hazards {
     });
 
     // 밀물
-    const td = HAZARD.tide;
+    const td = { ...HAZARD.tide, period: HAZARD.tide.period * this.pace };
     if (this.tide.length) {
       const phase = this.t % td.period;
       const floodAt = td.period - td.flood;
@@ -129,7 +131,7 @@ export class Hazards {
         l.left = 0.4;
         continue;
       }
-      l.left += l.def.every;
+      l.left += l.def.every * this.pace;
       warn('lane', l.cells, HAZARD.lane.warn);
     }
 
@@ -137,7 +139,7 @@ export class Hazards {
     if (z.rocks) {
       this.rockLeft -= dt;
       if (this.rockLeft <= 0) {
-        this.rockLeft += z.rocks.every;
+        this.rockLeft += z.rocks.every * this.pace;
         const rk = HAZARD.rock;
         const open = (c: number, r: number) => r >= z.minR && r <= z.maxR && ((c === player.c && r === player.r) || walkable(c, r));
         const cells = meteorCells(player, rk.radius, z.rocks.density, escapeSteps(rk.warn, moveDuration), open, this.rng);

@@ -44,10 +44,11 @@ export const CONFIG = {
     /** 처음부터 이어서 했을 때 스테이지마다의 도착 레벨 (모의 플레이로 잼). 마지막 값 = 엔딩 때 레벨 */
     arrival: [1, 4, 5, 7, 9, 11, 13, 14, 16, 17, 19],
     hardHp: 1.3, // 심화: HP
-    hardDamage: 1.7, // 심화: 피해
+    hardDamage: 1.55, // 심화: 피해
     perLevelOver: 0.05, // 엔딩 레벨을 넘긴 만큼 더 세게
     hardDrop: 2, // 심화: 재료 배율
     hardTone: 0.8, // 심화: 성조 문제 확률
+    hardTrapPace: 0.75, // 심화의 함정 간격 (예고 시간은 그대로)
     eliteHp: 1.7, // 심화 정예 몬스터 (웨이브마다 하나): HP
     eliteScale: 1.25, // 정예 크기
     eliteReward: 2, // 정예 EXP·골드

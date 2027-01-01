@@ -4,9 +4,10 @@ import { CONFIG } from '../src/config';
 import { Hazards, HAZARD } from '../src/combat/Hazards';
 import { escapeSteps, hasEscape } from '../src/combat/Telegraph';
 import type { StageData } from '../src/core/Stages';
-import { Grid, type Cell } from '../src/world/Grid';
+import { Grid, type Cell, type MapData } from '../src/world/Grid';
 import { cellsIn, laneCells, River, WALK_TILES, zoneAt, zonesOf } from '../src/world/devices';
 import { MAPS } from '../src/world/maps';
+import { mirrorMap } from '../src/world/mirror';
 
 const key = (c: Cell) => c.c + ',' + c.r;
 function reach(rows: readonly string[], from: Cell, letters: string): Set<string> {
@@ -90,7 +91,9 @@ describe('함정의 약속', () => {
   });
 });
 
-describe.each(Object.entries(MAPS))('맵 %s', (_name, map) => {
+// 본편 맵과, 심화에서 쓰는 뒤집은 맵(함정 간격도 짧게)을 똑같은 약속으로 검사한다
+const ALL_MAPS = Object.entries(MAPS).flatMap(([n, m]) => [[n, m, 1], [n + ' 심화', mirrorMap(m), CONFIG.replay.hardTrapPace]] as [string, MapData, number][]);
+describe.each(ALL_MAPS)('맵 %s', (_name, map, pace) => {
   const zones = zonesOf(map);
   it('구역이 아래에서 위로 빈틈없이 이어지고, 시작 칸은 0번 구역', () => {
     expect(zoneAt(zones, map.start.r)).toBe(0);
@@ -118,7 +121,7 @@ describe.each(Object.entries(MAPS))('맵 %s', (_name, map) => {
     zones.forEach((z, i) => {
       const cells = cellsIn(map.rows, z, WALK_TILES);
       for (const p of cells) {
-        const hz = new Hazards(zones, map.lanes ?? [], rngOf(7 + p.c + p.r * 13));
+        const hz = new Hazards(zones, map.lanes ?? [], rngOf(7 + p.c + p.r * 13), pace);
         hz.setZone(i, map.rows);
         for (let t = 0; t < 24; t += 0.05)
           for (const e of hz.update(0.05, p, open, CONFIG.player.moveDuration)) {
@@ -130,6 +133,39 @@ describe.each(Object.entries(MAPS))('맵 %s', (_name, map) => {
   });
   it('줄 공격은 걸을 수 있는 칸만 지나간다', () => {
     for (const l of map.lanes ?? []) for (const c of laneCells(l)) expect(WALK_TILES, key(c)).toContain(map.rows[c.r][c.c]);
+  });
+});
+
+describe('맵 뒤집기 (심화)', () => {
+  it.each(Object.entries(MAPS))('%s: 두 번 뒤집으면 원래대로, 통나무도 거울처럼 흐른다', (_n, m) => {
+    const x = mirrorMap(m);
+    const back = mirrorMap(x);
+    expect(back.rows).toEqual(m.rows);
+    expect(back.start).toEqual(m.start);
+    expect(back.lanes).toEqual(m.lanes);
+    expect(back.zones).toEqual(m.zones);
+    (m.rivers ?? []).forEach((d, i) => {
+      const a = new River(d, m.rows[d.r]);
+      const b = new River(x.rivers![i], x.rows[d.r]);
+      for (let t = 0; t < 30; t++) {
+        for (let c = 0; c < m.rows[0].length; c++) expect(b.hasLog(m.rows[0].length - 1 - c)).toBe(a.hasLog(c));
+        a.update(1, 1);
+        b.update(1, 1);
+      }
+    });
+  });
+  it('함정 간격이 짧아져도 예고 시간은 그대로', () => {
+    const z = [{ minR: 0, maxR: 2, spawn: { minC: 0, maxC: 4, minR: 0, maxR: 2 } }];
+    const run = (pace: number) => {
+      const hz = new Hazards(z, [], rngOf(1), pace);
+      hz.setZone(0, ['.....', '11111', '.....']);
+      const at: number[] = [];
+      for (let t = 0; t < 12; t += 0.01) for (const e of hz.update(0.01, { c: 0, r: 0 }, () => true, 0.15)) at.push(e.type === 'warn' ? -t : t);
+      return at;
+    };
+    const fast = run(0.75);
+    expect(fast.length).toBeGreaterThan(run(1).length);
+    expect(fast[1] + fast[0]).toBeCloseTo(HAZARD.spike.warn, 1);
   });
 });
 

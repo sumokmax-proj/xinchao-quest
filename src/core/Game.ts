@@ -52,6 +52,7 @@ import { banner, toast } from '../ui/Toasts';
 import { CameraRig } from '../world/CameraRig';
 import { DIRS, Grid, findSpawnCell, isCellFree, type Cell, type Dir, type MapData, type Step } from '../world/Grid';
 import { getMap } from '../world/maps';
+import { mirrorMap } from '../world/mirror';
 import type * as THREE from 'three';
 import { defaultRng, pick } from './random';
 import { countFail, mercyGuard, dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
@@ -302,11 +303,13 @@ export class Game {
       const rig = (CONFIG.enemies[k] as { rig?: string }).rig;
       if (rig) preloadModel(rig);
     }
-    if (st.map === this.mapName) return;
+    // 심화는 같은 맵을 좌우로 뒤집어서
+    const mapName = st.map + (this.hardData ? ':mirror' : '');
+    if (mapName === this.mapName) return;
     if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
     this.clearDevices();
-    this.map = getMap(st.map);
-    this.mapName = st.map;
+    this.map = this.hardData ? mirrorMap(getMap(st.map)) : getMap(st.map);
+    this.mapName = mapName;
     this.grid = new Grid(this.map.rows);
     this.cam.setBounds(-this.grid.width / 2, this.grid.width / 2, -this.grid.height / 2, this.grid.height / 2);
     const theme = getTheme(this.map.theme);
@@ -332,7 +335,7 @@ export class Game {
     this.player.grid = this.grid;
     this.zones = zonesOf(this.map);
     this.rivers = (this.map.rivers ?? []).map((d) => new River(d, this.map.rows[d.r]));
-    this.hazards = new Hazards(this.zones, this.map.lanes ?? [], this.rng);
+    this.hazards = new Hazards(this.zones, this.map.lanes ?? [], this.rng, this.hardData ? CONFIG.replay.hardTrapPace : 1);
     this.view = new DeviceView(this.scene, this.grid, getTheme(this.map.theme), this.rivers);
     this.bambooHits.clear();
     this.switched.clear();
@@ -1150,7 +1153,7 @@ export class Game {
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
     const r = CONFIG.replay;
-    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, CONFIG.waveHpRamp));
+    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, this.hardData ? 0 : CONFIG.waveHpRamp));
     const stats = look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats, look);
     this.goblins.push(g);

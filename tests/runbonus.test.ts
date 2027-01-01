@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import bonusesJson from '../src/data/bonuses.json';
-import { isStruggling, nextMomentum, offerBonuses, pickupCells, runEffects, type BonusDef, type OfferContext } from '../src/core/RunBonus';
+import { burst, isStruggling, nextMomentum, offerBonuses, pickupCells, runEffects, type BonusDef, type OfferContext } from '../src/core/RunBonus';
 import shopJson from '../src/data/shop.json';
 import { Grid, isCellFree } from '../src/world/Grid';
 import { seq } from './helpers';
@@ -20,7 +20,7 @@ describe('판 보너스 데이터', () => {
     expect(DEFS.filter((d) => d.learn).length).toBeGreaterThanOrEqual(2);
   });
   it('상점 물건과 효과가 겹치지 않음 (공격력·피해 감소·회복·퀴즈 시간·오답 보호는 상점 몫)', () => {
-    for (const d of DEFS) expect(['dodgeHeal', 'momentum', 'crit', 'gold', 'freeze', 'review']).toContain(d.effect);
+    for (const d of DEFS) expect(['dodgeHeal', 'momentum', 'crit', 'gold', 'freeze', 'review', 'counter', 'opener', 'chant']).toContain(d.effect);
     expect(shopJson.length).toBeGreaterThan(0);
   });
   it('이름과 효과 한 줄이 짧다 (물건 위 이름표가 화면을 가리지 않게)', () => {
@@ -33,7 +33,16 @@ describe('판 보너스 데이터', () => {
 
 describe('주운 보너스 효과 합계', () => {
   it('아무것도 없으면 0', () => {
-    expect(runEffects(DEFS, [])).toEqual({ dodgeHeal: 0, momentum: 0, crit: 0, gold: 0, freeze: false, review: 0 });
+    expect(runEffects(DEFS, [])).toEqual({ dodgeHeal: 0, momentum: 0, crit: 0, gold: 0, freeze: false, review: 0, counter: 0, opener: 0, chant: 0 });
+  });
+  it('반격은 피한 다음 한 방, 기습은 안 다친 몬스터에게만. 둘이 겹치면 더한다', () => {
+    const fx = runEffects(DEFS, ['counter', 'opener', 'drum']);
+    expect(fx.chant).toBe(1);
+    expect(burst(fx, true, false)).toEqual({ add: 1, label: '반격 ' });
+    expect(burst(fx, false, true)).toEqual({ add: 0.5, label: '기습 ' });
+    expect(burst(fx, true, true).add).toBe(1.5);
+    expect(burst(fx, false, false)).toEqual({ add: 0, label: '' });
+    expect(burst(runEffects(DEFS, []), true, true).add).toBe(0);
   });
   it('여섯 가지가 각각 들어간다', () => {
     const fx = runEffects(DEFS, ['swift', 'momentum', 'feather', 'purse', 'bell', 'scroll']);

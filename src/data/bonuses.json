@@ -4,5 +4,8 @@
   { "id": "feather", "name": "매의 깃털", "short": "크리 +10%", "effect": "crit", "value": 0.1, "color": "#f4f1e8", "learn": false },
   { "id": "purse", "name": "금화 주머니", "short": "골드 +20%", "effect": "gold", "value": 0.2, "color": "#f5c542", "learn": false },
   { "id": "bell", "name": "고요의 종", "short": "퀴즈 중 적 멈춤", "effect": "freeze", "value": 1, "color": "#6ec6ff", "learn": true },
-  { "id": "scroll", "name": "복습 두루마리", "short": "복습 +1,000₫", "effect": "review", "value": 1000, "color": "#c39bff", "learn": true }
+  { "id": "scroll", "name": "복습 두루마리", "short": "복습 +1,000₫", "effect": "review", "value": 1000, "color": "#c39bff", "learn": true },
+  { "id": "counter", "name": "반격", "short": "피하면 한 방 2배", "effect": "counter", "value": 1, "color": "#ff5fa2", "learn": false },
+  { "id": "opener", "name": "기습", "short": "첫 한 방 1.5배", "effect": "opener", "value": 0.5, "color": "#8f9bb3", "learn": false },
+  { "id": "drum", "name": "북소리", "short": "정답 3번에 파동", "effect": "chant", "value": 1, "color": "#7fe3d6", "learn": false }
 ]

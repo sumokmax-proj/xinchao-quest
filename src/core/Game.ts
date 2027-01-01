@@ -69,7 +69,7 @@ import { escapeSteps, hasEscape } from '../combat/Telegraph';
 import { cellsIn, DEVICE_TILES, River, SWITCHED_TILES, zoneAt, zonesOf, type DeviceKind, type ZoneDef } from '../world/devices';
 import { DeviceView } from '../render/devices';
 import { rollWave, stageMix } from './WaveRoll';
-import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
+import { burst, isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { makeDecor } from '../render/decor';
@@ -205,6 +205,7 @@ export class Game {
   private regenAcc = 0; // 천천히 회복의 소수점 모음 (HP는 정수)
   private waveAtk = 0; // 분짜: 이번 웨이브 공격력 +비율
   private quizBoost = { seconds: 0, count: 0 }; // 에그커피: 다음 퀴즈 몇 개 +초
+  private counterReady = false; // 판 보너스 "반격": 빨간 칸을 피해서 다음 한 방이 세다
   private momentum = 0; // 판 보너스 "기세": 정답마다 쌓인 공격력 +비율
   private mode: 'field' | 'village' = 'field';
   private readonly cartoon = new Cartoon();
@@ -432,6 +433,7 @@ export class Game {
     this.waveAtk = 0;
     this.quizBoost = { seconds: 0, count: 0 };
     this.momentum = 0;
+    this.counterReady = false;
     this.cam.snapTo(this.player.x, this.player.z);
     this.run = { quiz: 0, correct: 0, wrong: new Map(), mixedUp: new Map(), learned: new Map(), kills: 0, seconds: 0 };
     this.result = null;
@@ -1315,9 +1317,13 @@ export class Game {
     this.updateHud();
   }
 
-  /** 판 보너스 "날쌘 발": 빨간 칸에 있다가 피하면 회복 */
+  /** 판 보너스 "반격"·"날쌘 발": 빨간 칸에 있다가 피하면 다음 한 방이 세지고, 회복 */
   private dodged(): void {
     const p = this.player;
+    if (this.bonus.counter > 0 && !this.counterReady) {
+      this.counterReady = true;
+      floatText(this.cam.camera, p.x, 1.9, p.z, '반격!', 'crit');
+    }
     if (this.bonus.dodgeHeal <= 0 || p.stats.hp <= 0 || p.stats.hp >= p.stats.maxHp) return;
     const heal = Math.max(1, Math.round(p.stats.maxHp * this.bonus.dodgeHeal));
     p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + heal);
@@ -1468,6 +1474,7 @@ export class Game {
     this.bonusTaken = [];
     this.bonus = noEffects();
     Hud.setBonuses([]);
+    this.setChant(this.chant);
   }
 
   /** 웨이브를 깬 뒤 바닥에 물건을 떨어뜨린다. 놓을 곳이나 고를 게 없으면 false (바로 다음 웨이브) */
@@ -1629,6 +1636,7 @@ export class Game {
     const def = pk.def;
     this.bonusTaken.push(def.id);
     this.bonus = runEffects(BONUSES, this.bonusTaken);
+    this.setChant(Math.min(this.chant, this.chantNeed)); // 북소리: 칸 수가 바로 준다
     for (const other of this.pickups) if (other !== pk) this.particles.burst(other.model.group.position.x, other.model.group.position.z, 6, '#cccccc');
     this.particles.spark(pk.model.group.position.x, pk.model.group.position.z, 14, def.color);
     this.clearPickups();
@@ -1915,7 +1923,8 @@ export class Game {
     p.attackCooldown = CONFIG.player.attackCooldown;
     p.swing();
     sfx.swing();
-    const rolled = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum)), this.rng, CONFIG.player, this.bonus.crit);
+    const extra = burst(this.bonus, this.counterReady, g.hp >= g.maxHp);
+    const rolled = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum + extra.add)), this.rng, CONFIG.player, this.bonus.crit);
     // 스켈레톤 전사의 방패: 앞에서 때리면 "탱" 하고 피해가 크게 준다 (옆·뒤로 돌아가라는 신호)
     if (g.blocks(p.cell)) {
       const dmg = Math.max(1, Math.round(rolled.damage * CONFIG.skeleton.blockRatio));
@@ -1927,11 +1936,12 @@ export class Game {
       if (g.hp <= 0) this.startQuiz(g, false);
       return;
     }
+    this.counterReady = false; // 방패에 막힌 한 방은 세지 않는다 (위에서 끝남)
     const { damage, crit } = rolled;
     const hpBefore = g.hp;
     g.hp = applyDamage(g.hp, damage);
     g.takeHit(DIRS[dir], { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
-    if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, (crit ? '크리티컬 ' : '') + damage, crit ? 'crit' : '');
+    if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, (extra.label || (crit ? '크리티컬 ' : '')) + damage, crit || extra.label ? 'crit' : '');
     if (crit) sfx.crit();
     else sfx.hit();
     if (this.fxo('hitStop')) this.timeFx.hitStop(crit ? CONFIG.feel.hitStopCrit : CONFIG.feel.hitStop);
@@ -2081,7 +2091,7 @@ export class Game {
     const pr = this.save.profile;
     this.save.profile = { ...pr, answered: pr.answered + 1, correct: pr.correct + (ok ? 1 : 0) };
     this.streak = ok ? this.streak + 1 : 0;
-    this.setChant(nextChant(this.chant, ok));
+    this.setChant(nextChant(this.chant, ok, this.chantNeed));
     this.maxStreak = Math.max(this.maxStreak, this.streak);
     const revived = ok && isDue(this.save.review, q.word.vi, dayKey(new Date()));
     if (ok) this.countCorrect();
@@ -2215,7 +2225,12 @@ export class Game {
 
   private setChant(n: number): void {
     this.chant = n;
-    Hud.setChant(n, CONFIG.chant.need);
+    Hud.setChant(n, this.chantNeed);
+  }
+
+  /** 말의 파동에 필요한 연속 정답 (북소리를 주우면 하나 적게) */
+  private get chantNeed(): number {
+    return CONFIG.chant.need - this.bonus.chant;
   }
 
   /** 말의 파동: 연속 정답으로 처치한 순간, 플레이어 둘레의 몬스터가 다치고 준비하던 공격이 끊긴다 */
@@ -2272,7 +2287,7 @@ export class Game {
       sfx.level();
     }
     this.dropMaterial(g, revived);
-    if (this.chant >= CONFIG.chant.need) this.shout();
+    if (this.chant >= this.chantNeed) this.shout();
     floatText(this.cam.camera, g.x, 1.6, g.z, `+${exp} EXP · +${fmtDong(gold)}`, '');
     this.save.profile = { ...this.save.profile, level: p.stats.level, exp: p.stats.exp, gold: p.stats.gold, kills: this.save.profile.kills + 1 };
     persist(this.save);

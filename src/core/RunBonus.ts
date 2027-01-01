@@ -7,7 +7,7 @@ import type { Cell } from '../world/Grid';
  * 판이 끝나거나 쓰러지면 사라진다. 돈으로 살 수 없고 웨이브를 깨야만 나온다 (결정 #15).
  */
 
-export type BonusEffect = 'dodgeHeal' | 'momentum' | 'crit' | 'gold' | 'freeze' | 'review';
+export type BonusEffect = 'dodgeHeal' | 'momentum' | 'crit' | 'gold' | 'freeze' | 'review' | 'counter' | 'opener' | 'chant';
 
 /** src/data/bonuses.json 한 줄 */
 export interface BonusDef {
@@ -22,7 +22,7 @@ export interface BonusDef {
 
 /**
  * 이번 판에 주운 보너스를 합친 효과.
- * 상점 물건(무기·갑옷·음식·장신구)과 겹치지 않는 것만 (결정 #30): 피하기·연속 정답·크리·골드·퀴즈 중 정지·복습
+ * 상점 물건(무기·갑옷·음식·장신구)과 겹치지 않는 것만 (결정 #30): 피하기·연속 정답·크리·골드·퀴즈 중 정지·복습·반격·기습·파동
  */
 export interface RunEffects {
   dodgeHeal: number; // 빨간 칸을 피할 때마다 최대 HP의 이 비율만큼 회복
@@ -31,9 +31,12 @@ export interface RunEffects {
   gold: number; // 처치 골드 +비율
   freeze: boolean; // 퀴즈 중 다른 몬스터가 멈춤
   review: number; // 오답노트 단어를 맞히면 받는 골드 (0이면 효과 없음)
+  counter: number; // 빨간 칸을 피한 다음 한 방의 공격력 +비율
+  opener: number; // 다치지 않은 몬스터를 때리는 첫 한 방의 공격력 +비율
+  chant: number; // 말의 파동에 필요한 연속 정답 −수
 }
 
-export const noEffects = (): RunEffects => ({ dodgeHeal: 0, momentum: 0, crit: 0, gold: 0, freeze: false, review: 0 });
+export const noEffects = (): RunEffects => ({ dodgeHeal: 0, momentum: 0, crit: 0, gold: 0, freeze: false, review: 0, counter: 0, opener: 0, chant: 0 });
 
 /** 주운 보너스 id 목록 → 효과 합계 */
 export function runEffects(defs: readonly BonusDef[], taken: readonly string[]): RunEffects {
@@ -60,6 +63,11 @@ export function runEffects(defs: readonly BonusDef[], taken: readonly string[]):
       case 'review':
         fx.review = Math.max(fx.review, d.value);
         break;
+      case 'counter':
+      case 'opener':
+      case 'chant':
+        fx[d.effect] += d.value;
+        break;
     }
   }
   return fx;
@@ -67,6 +75,13 @@ export function runEffects(defs: readonly BonusDef[], taken: readonly string[]):
 
 /** 기세: 정답이면 한 칸 더 쌓고(최대 max), 틀리면 0 */
 export const nextMomentum = (cur: number, step: number, max: number, correct: boolean): number => (correct ? Math.min(max, cur + step) : 0);
+
+/** 이번 한 방에 붙는 반격·기습. ready: 방금 빨간 칸을 피했나, fresh: 아직 안 다친 몬스터인가 */
+export function burst(fx: RunEffects, ready: boolean, fresh: boolean): { add: number; label: string } {
+  const counter = ready ? fx.counter : 0;
+  const opener = fresh ? fx.opener : 0;
+  return { add: counter + opener, label: counter ? '반격 ' : opener ? '기습 ' : '' };
+}
 
 /** 이번 판 퀴즈가 어려운가: 2문제 이상 풀었고 틀린 비율이 limit 이상 */
 export const isStruggling = (correct: number, total: number, limit: number): boolean => total >= 2 && (total - correct) / total >= limit;

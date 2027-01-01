@@ -47,10 +47,11 @@ export const Hud = {
     el('waveChip').textContent = `웨이브 ${index + 1}` + (total ? ` / ${total}` : '');
   },
   /** 이번 판에 주운 보너스 칩 (판이 끝나면 비움). 새로 주운 것만 톡 튀어나온다 */
+  /** 판 보너스: 방금 주운 것만 글로, 나머지는 색 점으로 (사냥터에서는 아홉 개까지 쌓인다. 전체는 상태 화면에) */
   setBonuses(list: readonly { short: string; color: string }[]): void {
     const row = el('bonusRow');
     const before = row.children.length;
-    row.innerHTML = list.map((b, i) => `<span class="bchip${i >= before ? ' pop' : ''}" style="--c:${b.color}">${b.short}</span>`).join('');
+    row.innerHTML = list.map((b, i) => `<span class="bchip${i >= before ? ' pop' : ''}${i < list.length - 1 ? ' dot' : ''}" style="--c:${b.color}">${i < list.length - 1 ? '' : b.short}</span>`).join('');
   },
   /** 연속 정답 칸. 다 차면 반짝이고, 그 처치에서 말의 파동이 터진다 */
   setChant(n: number, need: number): void {

@@ -352,6 +352,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .bonusrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .bonusrow:empty{display:none}
 .bchip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--panel);border:1px solid var(--c);color:var(--ink);white-space:nowrap}
+.bchip.dot{width:11px;height:11px;padding:0;background:var(--c);align-self:center}
 .bchip.pop{animation:starpop .4s ease-out}
 .npcname.new::after{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--gold);color:#2a1a00;font-weight:900;animation:teach .9s ease-in-out infinite}
 /* 스테이지 목록 위: 찾아 오기 부탁 (베트남어 그대로, 뜻은 안 알려 줌) */

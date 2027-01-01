@@ -14,7 +14,7 @@ export const PRAISE: readonly { vi: string; ko: string }[] = [
 ];
 
 /** 답 하나 뒤의 칸 수. 틀리면 0, 다 차면 그대로 (처치할 때 터짐) */
-export const nextChant = (n: number, ok: boolean, need = CONFIG.chant.need): number => (ok ? Math.min(need, n + 1) : 0);
+export const nextChant = (n: number, ok: boolean, need: number = CONFIG.chant.need): number => (ok ? Math.min(need, n + 1) : 0);
 
 /** 파동이 닿는 칸인가: 정사각형으로 radius칸 */
 export const chantReaches = (from: Cell, to: Cell, radius = CONFIG.chant.radius): boolean => Math.max(Math.abs(from.c - to.c), Math.abs(from.r - to.r)) <= radius;

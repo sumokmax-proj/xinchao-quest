@@ -246,7 +246,7 @@
         "enemies": [
           "dog",
           "dog",
-          "dog",
+          "goblin",
           "monkey"
         ],
         "zone": 0
@@ -274,8 +274,8 @@
         "label": "밤 골목의 해골 궁수",
         "enemies": [
           "dog",
-          "dog",
           "skelArcher",
+          "goblin",
           "goblin",
           "goblin"
         ],
@@ -285,7 +285,6 @@
       {
         "label": "대장 고블린 둘",
         "enemies": [
-          "dog",
           "dog",
           "monkey",
           "boss",

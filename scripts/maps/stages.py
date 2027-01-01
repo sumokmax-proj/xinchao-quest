@@ -29,11 +29,11 @@ W = {
   (2, None, "대장 고블린 등장", "buffalo buffalo monkey boss")],
  "market": [
   (0, None, "들개가 나타났다", "dog dog goblin goblin"),
-  (0, None, "들개 무리", "dog dog dog monkey"),
+  (0, None, "들개 무리", "dog dog goblin monkey"),
   (1, 10, "수레 골목", "dog goblin goblin"),
   (1, 4, "골목의 오우거", "ogre dog"),
-  (2, 8, "밤 골목의 해골 궁수", "dog dog skelArcher goblin goblin"),
-  (2, None, "대장 고블린 둘", "dog dog monkey boss boss")],
+  (2, 8, "밤 골목의 해골 궁수", "dog skelArcher goblin goblin goblin"),
+  (2, None, "대장 고블린 둘", "dog monkey boss boss")],
  "paddy": [
   (0, None, "개구리가 나타났다", "frog frog goblin goblin dog"),
   (0, None, "개구리 합창", "frog frog frog monkey monkey"),

@@ -551,6 +551,8 @@ export const CONFIG = {
 
   village: {
     answerGold: 2000, // 마을 사람 질문에 맞게 대답하면 받는 골드
+    errandGold: 15000, // 심부름을 끝내면 받는 골드
+    errandMats: 3, // 심부름을 끝내면 받는 재료 (깬 스테이지의 재료 중 가장 적게 가진 것)
   },
 
   daily: {

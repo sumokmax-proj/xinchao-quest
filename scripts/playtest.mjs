@@ -117,7 +117,7 @@ async function shopBuy(page, ids, wants) {
  * 결과 화면에서 "마을" 버튼을 누른 직후 부른다.
  */
 async function villageRoutine(page, rng, shot, flags) {
-  const plan = NO_SHOP ? ['gate'] : ['food', 'gear', 'question', 'gate'];
+  const plan = NO_SHOP ? ['gate'] : ['errand', 'food', 'gear', 'question', 'gate'];
   const t0 = Date.now();
   let step = 0;
   while (Date.now() - t0 < 60000 && step < plan.length) {
@@ -128,6 +128,10 @@ async function villageRoutine(page, rng, shot, flags) {
         if (!flags.talkShot) {
           await shot('village-question');
           flags.talkShot = true;
+        }
+        if (s.errand?.target && !flags.errandShot) {
+          await shot('village-errand');
+          flags.errandShot = true;
         }
         const side = rng() < WRONG_RATE ? 1 - s.dialog.answer : s.dialog.answer;
         await page.waitForTimeout(300);
@@ -194,7 +198,8 @@ async function villageRoutine(page, rng, shot, flags) {
       s.map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'G' && !target && s.map[r - 1]?.[c] === '.') target = { c, r }; }));
     } else {
       const want = plan[step];
-      const list = s.npcs.filter((n) => n.role === want);
+      // 심부름: 표시가 있는 사람을 차례로 찾아간다 (끝나면 target이 없어져서 다음 할 일로)
+      const list = s.npcs.filter((n) => (want === 'errand' ? n.id === s.errand?.target : n.role === want));
       target = list.length ? list[Math.floor(rng() * list.length)] : null;
       if (!target) { step++; continue; }
     }

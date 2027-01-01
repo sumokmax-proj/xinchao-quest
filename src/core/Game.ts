@@ -38,6 +38,7 @@ import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { huntGrow, huntMaterial, huntStage, huntMap, openCell } from './Endless';
+import { errandOf, errandTarget, type Errand } from './Errand';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
 import { addMaterial, materialOf, nextUpgrade, rollDrop, shieldLook, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
@@ -71,7 +72,7 @@ import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEf
 import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { animatePickup, disposePickup, makePickup, type PickupModel } from '../render/pickups';
-import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
+import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
@@ -111,6 +112,7 @@ export interface DebugSnapshot {
   mode: 'field' | 'village';
   cutscene: boolean;
   dialog: { open: boolean; asking: boolean; answer: 0 | 1 | null };
+  errand: { day: string; id: string; step: number; target: string | null } | null; // 오늘의 심부름과 지금 말을 걸 사람
   npcs: { id: string; c: number; r: number; role: string }[];
   overlay: string | null;
   /** 지금 구역, 걸어가야 할 줄 (없으면 null), 아직 남은 장치, 빨간 함정 칸, 강의 통나무, 물에 빠진 횟수, 함정에 맞은 횟수 */
@@ -200,6 +202,7 @@ export class Game {
   private readonly cartoon = new Cartoon();
   private readonly dialog = new Dialog();
   private npcs: { npc: Npc; group: THREE.Group; label: HTMLDivElement; rig: RiggedModel | null }[] = [];
+  private askedQuestions = new Set<string>(); // 이미 나온 질문 (다 나올 때까지 겹치지 않게)
   private askedThisVisit = new Set<string>(); // 이번 방문에 질문을 한 NPC
   private talkAnswer: 0 | 1 | null = null; // 마을 사람 질문의 정답 쪽 (자동 플레이 점검용)
   private readonly select = new StageSelect((i, hard) => this.play(i, hard), MATERIALS);
@@ -660,6 +663,7 @@ export class Game {
     this.placeInVillage();
     if (rested) this.timers.after(1.4, () => toast('푹 쉬었어요 · <b>HP 가득</b>', 'good'));
     this.askedThisVisit.clear();
+    this.refreshNpcLabels();
     this.running = true;
     playMusic('village');
     const collected = dexProgress(this.save.dex, WORDS).collected;
@@ -707,6 +711,70 @@ export class Game {
     return true;
   }
 
+  /** 오늘의 심부름 (2스테이지를 깬 뒤부터). 없으면 null */
+  private errandNow(): Errand | null {
+    if (!this.save.stages[STAGES[1].id]?.clears) return null;
+    const now = errandOf(VILLAGE.errands, this.save.errand, dayKey(new Date()), this.npcs.map((n) => n.npc.id));
+    if (!now) return null;
+    this.save.errand = now.state;
+    return now.errand;
+  }
+
+  private errandStep(step: number): void {
+    this.save.errand = { ...this.save.errand, step };
+    persist(this.save);
+    this.refreshNpcLabels();
+  }
+
+  /** 심부름 차례인 사람이면 그 대화를 하고 true */
+  private talkErrand(npc: Npc): boolean {
+    const e = this.errandNow();
+    const step = this.save.errand.step;
+    if (!e || errandTarget(e, step) !== npc.id) return false;
+    if (step === 0) {
+      speak(e.ask.vi);
+      this.dialog.say(npc.name, e.ask.vi, e.ask.ko);
+      this.errandStep(1);
+      return true;
+    }
+    const q = step === 1 ? e.tell : e.back;
+    const { options, answer } = questionOptions(q, this.rng);
+    this.talkAnswer = answer;
+    speak(q.q);
+    this.dialog.ask(npc.name, q.q, q.ko, options, (side) => {
+      this.talkAnswer = null;
+      this.dialog.mark(answer, side);
+      speak(q.right);
+      if (side !== answer) {
+        // 틀리면 부탁받은 말을 다시 보여 준다. 다시 말을 걸면 또 해 볼 수 있다
+        sfx.bad();
+        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요, 다시 해 봐요', lines: step === 1 ? [e.ask, { vi: q.right, ko: q.rightKo, strong: true }] : answerLines(q) }), 700);
+        return;
+      }
+      sfx.good();
+      this.countCorrect();
+      this.errandStep(step + 1);
+      if (step === 1) setTimeout(() => this.dialog.say(npc.name, e.reply.vi, e.reply.ko), 700);
+      else this.rewardErrand(npc, q);
+      this.drawDailyBars();
+    }, () => {
+      this.talkAnswer = null;
+    });
+    return true;
+  }
+
+  private rewardErrand(npc: Npc, q: VillageQuestion): void {
+    sfx.coin();
+    const { errandGold: gold, errandMats } = CONFIG.village;
+    const mat = huntMaterial(MATERIALS.filter((m) => m.stages.some((id) => this.save.stages[id]?.clears)), this.save.forge.mats);
+    if (mat) this.save.forge = addMaterial(this.save.forge, mat.id, errandMats);
+    this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
+    this.player.stats.gold = this.save.profile.gold;
+    persist(this.save);
+    this.updateHud();
+    setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold) + (mat ? ` · ${mat.vi} +${errandMats}` : ''), lines: answerLines(q) }), 700);
+  }
+
   private talk(npc: Npc): void {
     sfx.bump();
     const n = this.npcs.find((x) => x.npc === npc);
@@ -717,6 +785,7 @@ export class Game {
         setTimeout(() => n.rig?.play('Idle', { fade: 0.3 }), 1200);
       }
     }
+    if (this.talkErrand(npc)) return;
     const collected = dexProgress(this.save.dex, WORDS).collected;
     switch (npc.role) {
       case 'lord': {
@@ -751,8 +820,9 @@ export class Game {
       this.dialog.say(npc.name, 'Hẹn gặp lại!', '또 봐요!');
       return;
     }
-    const asked = new Set<string>();
-    const q = pickVillageQuestion(VILLAGE.questions, asked, this.rng);
+    if (this.askedQuestions.size >= VILLAGE.questions.length) this.askedQuestions.clear();
+    const q = pickVillageQuestion(VILLAGE.questions, this.askedQuestions, this.rng);
+    this.askedQuestions.add(q.q);
     const { options, answer } = questionOptions(q, this.rng);
     this.talkAnswer = answer;
     speak(q.q);
@@ -786,9 +856,12 @@ export class Game {
 
   /** 아직 이야기할 게 있는 NPC 이름표에 "!" */
   private refreshNpcLabels(): void {
+    const e = this.errandNow();
+    const next = e ? errandTarget(e, this.save.errand.step) : null;
     for (const n of this.npcs) {
+      n.label.classList.toggle('errand', n.npc.id === next);
       const fresh = (n.npc.role === 'question' || n.npc.role === 'lord') && !this.askedThisVisit.has(n.npc.id);
-      n.label.classList.toggle('new', fresh);
+      n.label.classList.toggle('new', fresh && n.npc.id !== next);
     }
   }
 
@@ -2285,6 +2358,7 @@ export class Game {
   debugSnapshot(): DebugSnapshot {
     const p = this.player;
     const q = this.quiz;
+    const errand = this.mode === 'village' ? VILLAGE.errands.find((x) => x.id === this.save.errand.id) : undefined;
     return {
       running: this.running,
       result: this.result,
@@ -2330,6 +2404,7 @@ export class Game {
           }
         : null,
       device: { ...this.device },
+      errand: !errand ? null : { ...this.save.errand, target: errandTarget(errand, this.save.errand.step) },
       npcs: this.npcs.map((n) => ({ id: n.npc.id, c: n.npc.at.c, r: n.npc.at.r, role: n.npc.role })),
       music: musicState(),
       daily: this.dailyNow(),

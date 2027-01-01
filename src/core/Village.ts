@@ -1,4 +1,5 @@
 import type { Cell } from '../world/Grid';
+import type { Errand } from './Errand';
 import { pick, type Rng } from './random';
 import { josa } from './korean';
 
@@ -44,6 +45,7 @@ export interface VillageData {
   buildings: Building[];
   npcs: Npc[];
   questions: VillageQuestion[];
+  errands: Errand[];
 }
 
 /** 복구된 건물 id들 */

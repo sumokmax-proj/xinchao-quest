@@ -179,7 +179,7 @@ async function playInPage(o) {
   window.__simT = t;
   const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
   const again = asked.filter((w, i) => asked.slice(Math.max(0, i - 3), i).includes(w)).length / (asked.length || 1);
-  return { sounds, again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+  return { chants: s.chant.fired, sounds, again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
 }
 
 const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
@@ -262,6 +262,7 @@ try {
     const waves = {};
     rows.filter((r) => r.result === 'lose').forEach((r) => (waves[r.wave] = (waves[r.wave] ?? 0) + 1));
     if (args.includes('--detail')) console.log(`   맞은 공격: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' ')} · 진 웨이브: ${JSON.stringify(waves)} · ${rows[0].marks.join(', ')}`);
+    if (args.includes('--detail')) console.log(`   말의 파동: 판마다 ${avg((r) => r.chants).toFixed(1)}번`);
     if (args.includes('--sounds')) {
       const n = {};
       rows.forEach((r) => Object.entries(r.sounds).forEach(([k, v]) => (n[k] = (n[k] ?? 0) + v)));

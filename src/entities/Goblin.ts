@@ -225,6 +225,13 @@ export class Goblin {
     this.knockZ = dir.dr * knock;
   }
 
+  /** 말의 파동에 맞음: 준비하던 공격이 끊기고 잠깐 멈칫 (대장은 끊기지 않음) */
+  stagger(seconds: number): void {
+    if (this.boss || this.state !== 'idle') return;
+    this.clearTelegraph();
+    this.attackCooldown = Math.max(this.attackCooldown, seconds);
+  }
+
   /** 우두머리의 울부짖음: 잠깐 빨라짐 (빨간 예고 시간은 그대로) */
   haste(seconds: number): void {
     this.hasteT = Math.max(this.hasteT, seconds);

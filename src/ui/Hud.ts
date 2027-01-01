@@ -52,6 +52,13 @@ export const Hud = {
     const before = row.children.length;
     row.innerHTML = list.map((b, i) => `<span class="bchip${i >= before ? ' pop' : ''}" style="--c:${b.color}">${b.short}</span>`).join('');
   },
+  /** 연속 정답 칸. 다 차면 반짝이고, 그 처치에서 말의 파동이 터진다 */
+  setChant(n: number, need: number): void {
+    const box = el('chantPips');
+    const before = box.querySelectorAll('.on').length;
+    box.innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}${i < n && i >= before ? ' pop' : ''}"></i>`).join('');
+    box.classList.toggle('full', n >= need);
+  },
   setToggles(pixel: boolean, sound: boolean, music: boolean): void {
     el('btnMusic').innerHTML = `배경음 <b>${music ? '켬' : '끔'}</b>`;
     el('btnPixel').innerHTML = `도트 모드 <b>${pixel ? '켬' : '끔'}</b>`;

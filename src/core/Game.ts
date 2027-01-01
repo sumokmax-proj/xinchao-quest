@@ -33,6 +33,7 @@ import { MONSTER_COLOR } from '../render/monsters';
 import { el, esc, fmtDong } from '../ui/dom';
 import { Hud } from '../ui/Hud';
 import { floatText, toScreen } from '../ui/Labels';
+import { chantHp, chantReaches, nextChant, PRAISE } from './Chant';
 import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, type EndSummary } from '../ui/Overlays';
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
@@ -108,6 +109,8 @@ export interface DebugSnapshot {
   hard: boolean;
   badges: string[];
   forge: ForgeState & { got: number; streak: number };
+  /** 말의 파동: 찬 칸, 이번 판에 터진 횟수 */
+  chant: { n: number; fired: number };
   ending: boolean;
   mode: 'field' | 'village';
   cutscene: boolean;
@@ -190,6 +193,8 @@ export class Game {
   private fx: GearEffects = { attack: 0, guard: 0, quizTime: 0, charms: 0, bagSlots: 0 };
   private charmsLeft = 0;
   private streak = 0; // 이번 판의 연속 정답
+  private chant = 0; // 말의 파동까지 찬 칸 (연속 정답, 터지면 0)
+  private chants = 0; // 이번 판에 터진 횟수
   private matsGot = 0; // 이번 판에 모은 재료
   private ending = false;
   // 음식 효과 (core/Food.ts)
@@ -407,6 +412,8 @@ export class Game {
     this.mercy = this.hardData || this.huntData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
     this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;
+    this.setChant(0);
+    this.chants = 0;
     this.maxStreak = 0;
     this.ghostOf.clear();
     this.ghostQueue = ghostWords(this.pools.main, this.save.wrong);
@@ -2006,6 +2013,7 @@ export class Game {
     const pr = this.save.profile;
     this.save.profile = { ...pr, answered: pr.answered + 1, correct: pr.correct + (ok ? 1 : 0) };
     this.streak = ok ? this.streak + 1 : 0;
+    this.setChant(nextChant(this.chant, ok));
     this.maxStreak = Math.max(this.maxStreak, this.streak);
     const revived = ok && isDue(this.save.review, q.word.vi, dayKey(new Date()));
     if (ok) this.countCorrect();
@@ -2136,6 +2144,32 @@ export class Game {
     this.updateHud();
   }
 
+  private setChant(n: number): void {
+    this.chant = n;
+    Hud.setChant(n, CONFIG.chant.need);
+  }
+
+  /** 말의 파동: 연속 정답으로 처치한 순간, 플레이어 둘레의 몬스터가 다치고 준비하던 공격이 끊긴다 */
+  private shout(): void {
+    const p = this.player;
+    const c = CONFIG.chant;
+    this.setChant(0);
+    this.chants++;
+    const word = pick(this.rng, PRAISE);
+    floatText(this.cam.camera, p.x, 3.1, p.z, `${word.vi} ${word.ko}`, 'praise');
+    sfx.chant();
+    this.wave(p.x, p.z, c.radius + 0.5, '#7fe3d6');
+    this.shake(CONFIG.feel.shakeCrit);
+    for (const g of this.goblins) {
+      if (g.state !== 'idle' || g.stats.flee || g.stats.phases.length || !chantReaches(p.cell, g)) continue;
+      const hp = chantHp(g.hp, g.maxHp, g.boss);
+      if (hp < g.hp && this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, String(g.hp - hp), 'crit');
+      g.hp = hp;
+      g.takeHit({ dc: Math.sign(g.c - p.c), dr: Math.sign(g.r - p.r) }, { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
+      g.stagger(c.stagger);
+    }
+  }
+
   private killGoblin(g: Goblin, revived: boolean): void {
     this.endQuiz();
     this.player.swing();
@@ -2169,6 +2203,7 @@ export class Game {
       sfx.level();
     }
     this.dropMaterial(g, revived);
+    if (this.chant >= CONFIG.chant.need) this.shout();
     floatText(this.cam.camera, g.x, 1.6, g.z, `+${exp} EXP · +${fmtDong(gold)}`, '');
     this.save.profile = { ...this.save.profile, level: p.stats.level, exp: p.stats.exp, gold: p.stats.gold, kills: this.save.profile.kills + 1 };
     persist(this.save);
@@ -2472,6 +2507,7 @@ export class Game {
       twist: this.stage.twist ?? null,
       badges: this.save.stages[STAGES[this.stageIndex].id]?.badges?.slice() ?? [],
       forge: { ...this.save.forge, got: this.matsGot, streak: this.streak },
+      chant: { n: this.chant, fired: this.chants },
       ending: this.ending,
       stats: { quiz: this.run.quiz, correct: this.run.correct, kills: this.run.kills, hurt: this.hurtCount, learned: this.run.learned.size },
       profile: { ...this.save.profile, collected: dexProgress(this.save.dex, WORDS).collected },

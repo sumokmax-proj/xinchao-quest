@@ -20,7 +20,7 @@ export function floatText(camera: THREE.Camera, x: number, y: number, z: number,
   s.style.left = p.x + 'px';
   s.style.top = p.y + 'px';
   el('labels').appendChild(s);
-  setTimeout(() => s.remove(), 950);
+  setTimeout(() => s.remove(), cls === 'praise' ? 1750 : 950);
 }
 
 /** 고블린 머리 위 HP 바 */

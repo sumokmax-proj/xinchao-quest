@@ -21,6 +21,7 @@ export interface EndSummary {
   level: number;
   seconds: number;
   wrongWords: Map<string, string>; // 베트남어 → 뜻
+  mixedUp: Map<string, { vi: string; ko: string }>; // 성조 문제를 틀린 단어 → 헷갈린 다른 말
   learnedWords: Map<string, string>; // 이번 판에 처음 맞혀서 도감에 들어간 단어
   /** 새로 배운 단어 옆에 붙는 마을 재건 소식 (예: "분수 광장까지 2개"). 마을을 보기 전이면 '' */
   rebuildNote: string;
@@ -29,7 +30,22 @@ export interface EndSummary {
 }
 
 /** 단어 목록(베트남어 → 뜻)을 <ul>에 채운다. 비어 있으면 empty 문구 한 줄 */
-function fillWords(id: string, words: Map<string, string>, empty: string): void {
+/** "↔ có 있다": 성조만 다른 말을 나란히 보여 주는 작은 줄 */
+export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElement {
+  const n = document.createElement('small');
+  n.className = 'pair';
+  for (const w of words) {
+    const b = document.createElement('b');
+    b.lang = 'vi';
+    b.textContent = w.vi;
+    const one = document.createElement('span');
+    one.append('↔ ', b, ' ' + w.ko);
+    n.append(one);
+  }
+  return n;
+}
+
+function fillWords(id: string, words: Map<string, string>, empty: string, pairs?: EndSummary['mixedUp']): void {
   const ul = el(id);
   ul.replaceChildren();
   words.forEach((ko, vi) => {
@@ -40,6 +56,8 @@ function fillWords(id: string, words: Map<string, string>, empty: string): void 
     const span = document.createElement('span');
     span.textContent = ko;
     li.append(a, span);
+    const pair = pairs?.get(vi);
+    if (pair) li.append(pairNote([pair]));
     ul.appendChild(li);
   });
   if (!words.size) {
@@ -155,7 +173,7 @@ export function showEnd(s: EndSummary): void {
   el('endLearnedHead').textContent = `새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
   fillWords('endLearned', s.learnedWords, '이번 판에 새로 배운 단어가 없어요');
   el('endWrongsHead').textContent = `틀린 단어 ${s.wrongWords.size}개`;
-  fillWords('endWrongs', s.wrongWords, '틀린 단어가 없어요');
+  fillWords('endWrongs', s.wrongWords, '틀린 단어가 없어요', s.mixedUp);
   el('endOv').hidden = false;
   // 목록이 길어 잘리면 아래쪽을 흐리게 → "더 있으니 밀어 보라"는 표시. 끝까지 밀면 사라진다
   for (const id of ['endLearned', 'endWrongs']) {

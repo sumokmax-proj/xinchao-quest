@@ -1,7 +1,9 @@
 import { CONFIG } from '../config';
-import { buildDex, buildWrongList, type BookEntry, type Dex, type WrongEntry } from '../core/Progress';
+import { buildDex, buildWrongList, isCollected, type BookEntry, type Dex, type WrongEntry } from '../core/Progress';
 import { hasVietnameseVoice, speak } from '../audio/Voice';
+import { toneSiblings } from '../combat/QuizSystem';
 import { el } from './dom';
+import { pairNote } from './Overlays';
 
 type Tab = 'dex' | 'wrong';
 interface WordLike {
@@ -110,6 +112,9 @@ export class WordBook {
     dots.className = 'dots';
     dots.textContent = '●'.repeat(w.score - 1) + '○'.repeat(Math.max(0, need - (w.score - 1)));
     b.append(vi, ko, dots);
+    // 이미 배운 말 중 성조만 다른 짝 (아직 못 맞힌 말은 도감에서 가려져 있으므로 보여 주지 않음)
+    const pairs = toneSiblings(this.words, w).filter((x) => isCollected(this.dex, x.vi));
+    if (pairs.length) b.append(pairNote(pairs));
     return b;
   }
 

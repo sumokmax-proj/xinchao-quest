@@ -213,7 +213,7 @@ export class Game {
   private held: Dir[] = []; // 누르고 있는 방향 (마지막이 우선)
   private queued: Dir | null = null; // 한 번 톡 누른 방향 (이동 중이어도 다음 칸에서 실행)
   private hintHidden = false;
-  private run = { quiz: 0, correct: 0, wrong: new Map<string, string>(), learned: new Map<string, string>(), kills: 0, seconds: 0 };
+  private run = { quiz: 0, correct: 0, wrong: new Map<string, string>(), mixedUp: new Map<string, { vi: string; ko: string }>(), learned: new Map<string, string>(), kills: 0, seconds: 0 };
   private result: 'win' | 'lose' | null = null;
   private hurtCount = 0;
   private readonly timeFx = new TimeFx(); // 히트스톱·슬로 모션
@@ -422,7 +422,7 @@ export class Game {
     this.quizBoost = { seconds: 0, count: 0 };
     this.momentum = 0;
     this.cam.snapTo(this.player.x, this.player.z);
-    this.run = { quiz: 0, correct: 0, wrong: new Map(), learned: new Map(), kills: 0, seconds: 0 };
+    this.run = { quiz: 0, correct: 0, wrong: new Map(), mixedUp: new Map(), learned: new Map(), kills: 0, seconds: 0 };
     this.result = null;
     this.hurtCount = 0;
     this.flow = new StageFlow(this.stage.waves);
@@ -976,6 +976,7 @@ export class Game {
       level: this.player.stats.level,
       seconds,
       wrongWords: this.run.wrong,
+      mixedUp: this.run.mixedUp,
       learnedWords: this.run.learned,
       rebuildNote: this.rebuildNote(),
       hp: win && !this.ending && this.seen('village') ? { now: p.hp, max: p.maxHp } : null,
@@ -2101,7 +2102,9 @@ export class Game {
   /** 성조 문제를 틀리면: 헷갈린 두 말을 뜻과 함께 나란히 (퀴즈가 끝난 뒤 알림으로) */
   private comparePair(q: Question): void {
     const pair = tonePair(q, WORDS);
-    if (pair) this.pendingToasts.push([pair.map((w) => `<b lang="vi">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
+    if (!pair) return;
+    this.run.mixedUp.set(pair[0].vi, pair[1]);
+    this.pendingToasts.push([pair.map((w) => `<b lang="vi">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
   }
 
   private openChest(at: Cell): void {

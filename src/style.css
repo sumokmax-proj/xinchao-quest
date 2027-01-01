@@ -271,6 +271,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrow.locked b{color:rgba(255,255,255,.28);letter-spacing:2px}
 .wrow.speak::after{content:"";width:18px;height:18px;flex:none;background:var(--teal);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat}
 .wrow.speak:active{background:rgba(92,200,192,.25)}
+/* 성조만 다른 짝: 단어 줄 아래에 작게 */
+.wrongs li:has(.pair),.wrow:has(.pair){flex-wrap:wrap}
+.pair{order:1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;text-align:left;color:var(--muted)}
+.wrongs li .pair b,.wrow .pair b{flex:none;color:var(--gold,#f3b64a)}
+.wrow .pair span{font-size:12px;text-align:left}
 .wrow .dots{font-style:normal;color:var(--good);font-size:11px;letter-spacing:1px}
 .bookgoal{margin:0;padding:8px 12px;border-radius:12px;background:rgba(92,200,192,.14);color:var(--teal);font-size:13px;font-weight:700;text-align:center}
 .bookgoal[hidden]{display:none}

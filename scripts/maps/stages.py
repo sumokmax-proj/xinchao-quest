@@ -81,6 +81,8 @@ NEW = [
  dict(id="bay", name="하롱베이", map="bay-09", topics=["주문"], power=8.4, damage=3.2, phrases=True)]
 # 스테이지 배율 (stage-design.md 4절의 톱니: 6에서 높고 7에서 낮아졌다가 다시)
 POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 1.8, 1.5), paddy=(5.0, 2.1, 1.5), fort=(6.2, 2.5, 1.5), sapa=(6.0, 2.8, 1.6), cave=(7.6, 3.3, 1.6), bay=(8.4, 3.0, 1.6), nest=(9.0, 3.2, 1.6))
+# 성조 구별 문제를 따로 내는 비율
+TONE = dict(market=0.1, paddy=0.2, fort=0.15)
 have = {s["id"] for s in stages}
 nest = next(s for s in stages if s["id"] == "nest")
 stages = [s for s in stages if s["id"] != "nest"] + [dict(n, waves=[]) for n in NEW if n["id"] not in have] + [nest]
@@ -88,6 +90,7 @@ nest.update(map="citadel-10", topics=["안부", "길 묻기", "주문"], phrases
 for s in stages:
     s["power"], s["damage"], s["hp"] = POWER[s["id"]]
     if s["id"] in ("market", "paddy", "fort"): s["related"] = True
+    if s["id"] in TONE: s["tone"] = TONE[s["id"]]
 for st in stages:
     if st["id"] not in W: continue
     zones = json.load(open(os.path.join(D, "maps", st["map"] + ".json"), encoding="utf8"))["zones"]

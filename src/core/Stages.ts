@@ -24,6 +24,8 @@ export interface StageData {
   phrases?: boolean;
   /** 오답 보기를 같은 주제에서 (4스테이지부터) */
   related?: boolean;
+  /** 이 확률로 성조 구별 문제를 따로 낸다 (4~6스테이지) */
+  tone?: number;
   /** 심화 버전으로 하는 중 (데이터에는 없고 Replay.hardStage가 붙임) */
   hard?: boolean;
 }

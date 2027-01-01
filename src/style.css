@@ -404,3 +404,5 @@ body.quizzing #quizLayer{z-index:6}
   #endOv .wordcols{gap:4px}
   #endOv .wordcols .wrongs{max-height:64px}
 }
+/* 퀴즈 글은 띄어쓰기에서만 줄바꿈 (5초 안에 읽어야 하므로). 한 낱말이 칸보다 길 때만 끊는다 */
+.quiz{word-break:keep-all;overflow-wrap:anywhere}

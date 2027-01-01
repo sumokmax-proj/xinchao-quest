@@ -153,7 +153,9 @@ export function makeBot({ dodge = 0.7, wrongRate = 0.2, human = false, react = 0
       return null;
     }
     // 길이 막혔으면 대나무·남은 항아리를 부순다
-    const wall = bump(objs.filter((o) => o.kind === 'bamboo')) ?? bump(objs.filter((o) => o.kind === 'jar'));
+    // (지난 구역으로 되돌아와 있으면 막은 것이 앞 구역 것일 수 있으므로 구역을 가리지 않는다)
+    const all = s.objects ?? [];
+    const wall = bump(all.filter((o) => o.kind === 'bamboo')) ?? bump(all.filter((o) => o.kind === 'jar'));
     if (wall) return wall;
     if (!targets.length && s.goal && river?.cells.length) {
       // 강가까지 가서 기다렸다가 통나무가 오면 올라탄다

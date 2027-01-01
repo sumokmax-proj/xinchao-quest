@@ -34,19 +34,39 @@ export type WrongNote = Record<string, number>;
  * 이 값이 같은 단어끼리는 "소리가 비슷해서 헷갈리는 짝"이다.
  */
 export function toneBase(vi: string): string {
-  return vi
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim();
+  let base = baseCache.get(vi);
+  if (base === undefined) {
+    base = vi
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+    baseCache.set(vi, base);
+  }
+  return base;
 }
+/** 단어마다 한 번만 계산 (짝을 찾을 때 모든 단어끼리 비교하므로 매번 하면 퀴즈가 뜰 때 멈칫한다) */
+const baseCache = new Map<string, string>();
 
 /** word와 기본 글자가 같은 다른 단어들 (성조 구별 문제의 오답 보기 후보) */
 export function toneSiblings(words: readonly Word[], word: Word): Word[] {
   const base = toneBase(word.vi);
   return words.filter((w) => w !== word && w.vi !== word.vi && toneBase(w.vi) === base);
+}
+
+/**
+ * 성조 구별 문제를 하나 만든다. 짝은 지금까지 나온 단어(learned) 전체에서 찾는다
+ * (스테이지 주제 안에는 짝이 거의 없다: tôi는 자기소개, tối는 시간). 짝이 하나도 없으면 null.
+ * 오답노트에 있는 단어에 짝이 있으면 그것부터
+ */
+export function makeToneQuestion(learned: readonly Word[], note: WrongNote, rng: Rng): Question | null {
+  const all = learned.filter((w) => toneSiblings(learned, w).length > 0);
+  if (!all.length) return null;
+  const weak = all.filter((w) => w.vi in note);
+  const word = pick(rng, weak.length && rng() < CONFIG.quiz.reviewChance ? weak : all);
+  return makeQuestion(learned, {}, rng, 0, 1, word);
 }
 
 /**

@@ -111,5 +111,13 @@
   {"vi": "Đắt quá!", "ko": "너무 비싸요!", "topic": "주문", "pair": "Bớt một chút đi"},
   {"vi": "Bớt một chút đi", "ko": "조금만 깎아 주세요", "topic": "주문", "pair": "Đắt quá!"},
   {"vi": "Cái này bao nhiêu?", "ko": "이거 얼마예요?", "topic": "주문", "pair": "Tôi lấy cái này"},
-  {"vi": "Tôi lấy cái này", "ko": "이걸로 살게요", "topic": "주문", "pair": "Cái này bao nhiêu?"}
+  {"vi": "Tôi lấy cái này", "ko": "이걸로 살게요", "topic": "주문", "pair": "Cái này bao nhiêu?"},
+  {"vi": "Cá này tươi không?", "ko": "이 생선 싱싱해요?", "topic": "시장", "pair": "Quả này ngọt không?"},
+  {"vi": "Quả này ngọt không?", "ko": "이 과일 달아요?", "topic": "시장", "pair": "Cá này tươi không?"},
+  {"vi": "Cho tôi một bát phở", "ko": "쌀국수 한 그릇 주세요", "topic": "음식", "pair": "Cho tôi một cốc nước"},
+  {"vi": "Cho tôi một cốc nước", "ko": "물 한 컵 주세요", "topic": "음식", "pair": "Cho tôi một bát phở"},
+  {"vi": "Đi thẳng rồi rẽ trái", "ko": "쭉 가서 왼쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ phải"},
+  {"vi": "Đi thẳng rồi rẽ phải", "ko": "쭉 가서 오른쪽이요", "topic": "길", "pair": "Đi thẳng rồi rẽ trái"},
+  {"vi": "Hôm nay tôi bận", "ko": "오늘은 바빠요", "topic": "시간", "pair": "Ngày mai tôi rảnh"},
+  {"vi": "Ngày mai tôi rảnh", "ko": "내일은 시간 있어요", "topic": "시간", "pair": "Hôm nay tôi bận"}
 ]

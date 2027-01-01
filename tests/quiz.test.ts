@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import words from '../src/data/words.json';
-import { isCorrect, makeQuestion, resolveQuiz, toneBase, toneSiblings, updateWrongNote, type Word } from '../src/combat/QuizSystem';
+import stagesJson from '../src/data/stages.json';
+import { stageWords, type StageData } from '../src/core/Stages';
+import { isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, toneBase, toneSiblings, updateWrongNote, type Word } from '../src/combat/QuizSystem';
 import { seq } from './helpers';
 
 const W: Word[] = [
@@ -165,5 +167,33 @@ describe('오답노트', () => {
     const note = { tôi: 1 };
     updateWrongNote(note, 'tôi', true);
     expect(note).toEqual({ tôi: 1 });
+  });
+});
+
+describe('4~6스테이지의 성조 문제', () => {
+  const S = stagesJson as StageData[];
+  const learnedAt = (i: number) => {
+    const p = stageWords(words as Word[], S, i);
+    return [...p.main, ...p.older];
+  };
+  it('지금까지 나온 단어에서 짝을 찾아, 늘 성조 문제를 만든다', () => {
+    S.forEach((st, i) => {
+      if (!st.tone) return;
+      const learned = learnedAt(i);
+      const seen = new Set<string>();
+      for (let n = 0; n < 200; n++) {
+        const q = makeToneQuestion(learned, {}, Math.random)!;
+        expect(q.kind, st.id).toBe('tone');
+        expect(toneBase(q.options[0])).toBe(toneBase(q.options[1]));
+        expect(q.options[0]).not.toBe(q.options[1]);
+        for (const o of q.options) expect(learned.some((w) => w.vi === o)).toBe(true);
+        seen.add(q.answer);
+      }
+      expect(seen.size, st.id + ' 성조 문제 종류').toBeGreaterThanOrEqual(6);
+    });
+  });
+  it('짝이 없으면 null', () => expect(makeToneQuestion([{ vi: 'hai', ko: '둘' }, { vi: 'mẹ', ko: '엄마' }], {}, Math.random)).toBeNull());
+  it('4~6에는 짧은 표현이 섞여 있다 (7스테이지 회화로 가는 다리)', () => {
+    for (const i of [3, 4]) expect(stageWords(words as Word[], S, i).main.filter((w) => w.pair).length, S[i].id).toBeGreaterThanOrEqual(4);
   });
 });

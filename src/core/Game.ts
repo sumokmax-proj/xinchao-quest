@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { isCorrect, makeQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -1635,6 +1635,10 @@ export class Game {
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
     const due = dueWords(this.save.review, dayKey(new Date()));
     const force = due.length && this.rng() < CONFIG.review.dueChance ? WORDS.find((w) => w.vi === pick(this.rng, due)) : undefined;
+    if (!force && st.tone && this.rng() < st.tone) {
+      const q = makeToneQuestion([...this.pools.main, ...this.pools.older], this.save.wrong, this.rng);
+      if (q) return q;
+    }
     // 복습 두루마리 > 스테이지의 복습 비율(용의 둥지) > 기본
     const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : (this.stage.review ?? CONFIG.quiz.reviewChance);
     return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, st.hard ? CONFIG.replay.hardTone : CONFIG.quiz.toneChance, force, st.related || st.phrases);

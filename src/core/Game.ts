@@ -37,6 +37,7 @@ import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, 
 import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
+import { huntGrow, huntMaterial, huntStage, huntTheme } from './Endless';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
 import { addMaterial, materialOf, nextUpgrade, rollDrop, shieldLook, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
@@ -284,7 +285,16 @@ export class Game {
   }
 
   private get stage(): StageData {
-    return this.hardData ?? this.twistData ?? STAGES[this.stageIndex];
+    return this.huntData ?? this.hardData ?? this.twistData ?? STAGES[this.stageIndex];
+  }
+
+  /** 끝없는 사냥터를 하는 중이면 그 데이터와 이번에 나올 재료 */
+  private huntData: StageData | null = null;
+  private huntMat: Material | undefined;
+
+  /** 지금 스테이지에서 나오는 재료 */
+  private get material(): Material | undefined {
+    return this.huntData ? this.huntMat : (materialOf(MATERIALS, this.stage.id) ?? undefined);
   }
 
   /** 오늘의 변형으로 하는 중이면 그 스테이지 데이터 */
@@ -319,7 +329,7 @@ export class Game {
   private loadStage(index: number): void {
     this.stageIndex = index;
     const st = this.stage;
-    this.pools = stageWords(WORDS, STAGES, index);
+    this.pools = this.huntData ? { main: WORDS.slice(), older: [] } : stageWords(WORDS, STAGES, index);
     this.mode = 'field';
     this.clearNpcs();
     // 뼈대 모델(스켈레톤)을 쓰는 스테이지면 미리 내려받는다 (등장 순간 도형 모양이 보이지 않게)
@@ -391,7 +401,7 @@ export class Game {
     const pr = this.save.profile;
     this.fx = this.equippedFx();
     this.showForge();
-    this.mercy = this.hardData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
+    this.mercy = this.hardData || this.huntData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
     this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;
     this.maxStreak = 0;
@@ -434,11 +444,51 @@ export class Game {
 
   openSelect(): void {
     const today = this.todayTwist();
-    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name });
+    this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name }, this.huntOpen ? { best: this.save.profile.hunt, material: huntMaterial(MATERIALS, this.save.forge.mats), pick: () => this.playHunt() } : null);
+  }
+
+  /** 끝없는 사냥터는 마지막 스테이지를 깬 뒤에 열린다 */
+  private get huntOpen(): boolean {
+    return (this.save.stages[STAGES[STAGES.length - 1].id]?.clears ?? 0) > 0;
+  }
+
+  /** 끝없는 사냥터 시작 */
+  playHunt(): void {
+    if (!this.huntOpen) return;
+    this.hardData = null;
+    this.twistData = null;
+    this.huntData = huntStage(this.rng);
+    this.huntMat = huntMaterial(MATERIALS, this.save.forge.mats);
+    unlockAudio();
+    hideStart();
+    hideEnd();
+    this.select.close();
+    this.shop.close();
+    this.loadStage(STAGES.length - 1);
+    this.reset();
+    this.beginRun();
+    Hud.setPlace(null);
+    playMusic('field');
+    banner(this.stage.name, this.save.profile.hunt ? `최고 기록 웨이브 ${this.save.profile.hunt}` : '어디까지 버틸까');
+  }
+
+  /** 사냥터의 배경만 바꾼다 (칸 모양은 그대로) */
+  private changeTheme(name: string): void {
+    const key = this.map.theme === name ? this.stage.map : `${this.stage.map}:${name}`;
+    if (key === this.mapName) return;
+    if (this.mapRoot) disposeMap(this.scene, this.mapRoot);
+    const theme = getTheme(name);
+    applyTheme(this.scene, theme);
+    this.mapRoot = buildMap(this.scene, this.grid, theme);
+    this.mapName = key;
   }
 
   /** 결과 화면의 큰 버튼: 처음 1스테이지를 깼으면 마을로, 이겼고 다음 스테이지가 있으면 다음, 아니면 같은 스테이지 다시 */
   retry(): void {
+    if (this.huntData) {
+      this.playHunt();
+      return;
+    }
     // 졌으면 마을에서 쉬고 다시 (HP 가득). 마을을 알기 전(1스테이지 첫 도전)이면 그 자리에서 다시
     if (this.result === 'lose' && this.veteran) {
       this.enterVillage();
@@ -549,7 +599,7 @@ export class Game {
 
   /** 정답으로 처치 → 이 스테이지의 재료 (연속 정답이 길수록 잘, 많이) */
   private dropMaterial(g: Goblin, revived: boolean): void {
-    const mat = materialOf(MATERIALS, this.stage.id);
+    const mat = this.material;
     if (!mat) return;
     const r = rollDrop({ streak: this.streak, sure: g.boss || revived || g.look !== null, dry: this.save.forge.dry }, this.rng);
     if (this.stage.hard) r.n *= CONFIG.replay.hardDrop;
@@ -737,6 +787,7 @@ export class Game {
   play(index: number, hard = false, twist?: TwistId): void {
     if (!isUnlocked(STAGES, this.save.stages, index)) return;
     if (hard && !this.save.stages[STAGES[index].id]?.clears) return;
+    this.huntData = null;
     this.hardData = hard ? hardStage(STAGES, index, this.save.profile.level) : null;
     const today = this.todayTwist();
     const id = twist ?? (today?.index === index ? today.id : undefined);
@@ -777,7 +828,10 @@ export class Game {
       // 이기면 남은 HP가 다음 스테이지로 이어진다. 지면 마을에서 깨어나므로 가득
       hpLost: win ? Math.max(0, p.maxHp - p.hp) : 0,
     };
-    if (!this.hardData) this.save.profile = countFail(this.save.profile, this.stageIndex, win);
+    const wave = this.flow.index + 1;
+    const freshHunt = !!this.huntData && wave > this.save.profile.hunt;
+    if (freshHunt) this.save.profile = { ...this.save.profile, hunt: wave };
+    if (!this.hardData && !this.huntData) this.save.profile = countFail(this.save.profile, this.stageIndex, win);
     const stars = starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
     const got = badgesFor({ win, hurt: this.hurtCount, maxStreak: this.maxStreak, chests: this.device.chests, chestTotal: this.device.chestTotal, seconds });
     let fresh: BadgeId[] = [];
@@ -786,7 +840,7 @@ export class Game {
       this.save.stages = rec.records;
       fresh = rec.fresh;
       // 퀴즈로 얻는 배지만 재료를 준다 (결정 #15)
-      const gift = materialOf(MATERIALS, this.stage.id);
+      const gift = this.material;
       const n = BADGES.filter((b) => b.learn && fresh.includes(b.id)).length * CONFIG.replay.badgeMats;
       if (gift && n) {
         this.save.forge = addMaterial(this.save.forge, gift.id, n);
@@ -797,7 +851,7 @@ export class Game {
     // 졌고, 마을을 알고, 살 수 있는 장비가 있으면: 그 자리에서만 한 줄로 알려준다
     const forge = !win && this.seen('village') ? this.forgeRows().find((r) => r.ok) : undefined;
     const help = !win && this.save.stages[STAGES[0].id] ? suggestPurchase(SHOP, this.save.inventory, this.save.profile.gold) : null;
-    const mat = materialOf(MATERIALS, this.stage.id);
+    const mat = this.material;
     const summary: EndSummary = {
       material: mat && this.matsGot ? `${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
       tip: forge ? `지금 강화할 수 있어요: ${forge.slot === 'weapon' ? '무기' : '갑옷'} (${forge.effect}) · 대장간` : help ? `지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
@@ -809,6 +863,7 @@ export class Game {
         stars === 1 ? `퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? `퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
       hasNext: win && !this.hardData && this.stageIndex + 1 < STAGES.length,
       isLast,
+      hunt: this.huntData ? { wave, best: this.save.profile.hunt, fresh: freshHunt } : null,
       ending: this.ending
         ? {
             ...finaleText(STAGES, (k) => CONFIG.enemies[k as EnemyKind]?.name ?? k),
@@ -834,7 +889,7 @@ export class Game {
       showEnd(summary);
       if (win && !this.seen('village')) el('btnRetry').textContent = '마을로 ▶';
       if (this.ending) el('btnRetry').textContent = '마을로 돌아가기';
-      const loseToVillage = !win && this.veteran;
+      const loseToVillage = !win && this.veteran && !this.huntData;
       if (loseToVillage) el('btnRetry').textContent = '마을에서 쉬고 다시';
       el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? '마을' : '처음';
       // 큰 버튼이 이미 마을로 가면 "마을" 버튼을 또 보여주지 않는다
@@ -1165,6 +1220,7 @@ export class Game {
 
   /** 이번 판의 웨이브 구성: 대장·보스와 종류마다 한 마리는 그대로, 나머지는 같은 강함 점수로 섞는다 */
   private rollWaves(): WaveData[] {
+    if (this.huntData) return this.huntData.waves; // 사냥터는 이미 무작위로 만든 것
     const cost = CONFIG.run.enemyCost;
     const mix = stageMix(this.stage.waves, cost);
     return this.stage.waves.map((w) => ({ ...w, enemies: rollWave(w.enemies, mix, cost, this.rng, CONFIG.run.waveMaxExtra) }));
@@ -1185,7 +1241,8 @@ export class Game {
     const goldenDay = this.stage.twist === 'golden' && index < this.stage.waves.length - 1 && this.golden !== 'out';
     if (goldenDay) this.golden = 'planned';
     if (goldenDay || index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
-    Hud.setWave(index, this.stage.waves.length);
+    if (this.huntData) this.changeTheme(huntTheme(index));
+    Hud.setWave(index, this.huntData ? 0 : this.stage.waves.length);
     if (!silent) banner('웨이브 ' + (index + 1), w.label);
   }
 
@@ -1194,7 +1251,10 @@ export class Game {
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
     const r = CONFIG.replay;
-    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, this.hardData ? 0 : CONFIG.waveHpRamp));
+    const grow = huntGrow(this.flow.index);
+    const base = this.huntData
+      ? scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage * grow.damage, (this.stage.hp ?? 1) * grow.hp)
+      : scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, this.hardData ? 0 : CONFIG.waveHpRamp));
     const stats = look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats, look);
     this.goblins.push(g);
@@ -1207,7 +1267,7 @@ export class Game {
   private planGolden(): void {
     this.golden = 'none';
     this.goldenWave = -1;
-    const n = this.runWaves.length;
+    const n = this.huntData ? CONFIG.hunt.every * 3 : this.runWaves.length; // 사냥터는 앞쪽 웨이브에서만
     if (!this.veteran || n < 2 || this.rng() >= CONFIG.run.goldenChance) return;
     this.goldenWave = Math.floor(this.rng() * (n - 1));
     this.golden = 'planned';
@@ -2120,7 +2180,7 @@ export class Game {
       }
       else if (ev?.kind === 'clear') {
         this.player.cheer();
-        this.timers.after(CONFIG.wave.clearDelay, () => this.finish(true));
+        this.timers.after(CONFIG.wave.clearDelay, () => this.finish(!this.huntData)); // 사냥터는 끝까지 가도 기록으로 끝난다
       }
     }
 
@@ -2290,6 +2350,12 @@ export class Game {
   debugStart(stage: number, save: Partial<SaveData>, hard = false, twist?: TwistId): void {
     this.save = { ...clearProgress(this.save), ...save };
     this.play(stage, hard, twist);
+  }
+
+  /** 개발용: 저장을 통째로 정하고 끝없는 사냥터를 시작한다 */
+  debugHunt(save: Partial<SaveData>): void {
+    this.save = { ...clearProgress(this.save), ...save };
+    this.playHunt();
   }
 
   /** 개발용: 몬스터를 치우고 그 칸에 세운다 (구역 첫 화면 스크린샷, scripts/shots.mjs) */

@@ -6,6 +6,7 @@
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --twist fog   오늘의 변형으로 (fog·mirror·golden·tone·pieces)
+ *   --hunt       끝없는 사냥터 (몇 웨이브까지 가나)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --set waveHpRamp=0,replay.hardDamage=1.5   config 숫자를 이번 측정에서만 바꿔 비교 (적용한 값을 첫 줄에 찍는다)
  * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
@@ -19,7 +20,8 @@ const args = process.argv.slice(2);
 const opt = (name, def) => (args.includes('--' + name) ? args[args.indexOf('--' + name) + 1] : def);
 const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
 const LEVELS = [1, 4, 5, 7, 9, 11, 13, 14, 16, 17]; // 캠페인 모의 플레이에서 잰 도착 레벨
-const list = opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
+const HUNT = args.includes('--hunt');
+const list = HUNT ? [0, 1, 2] : opt('stage', 'all') === 'all' ? STAGES.map((_, i) => i) : opt('stage').split(',').map((n) => Number(n) - 1);
 const RUNS = Number(opt('runs', 12));
 const base = {
   dodge: Number(opt('dodge', 0.7)),
@@ -29,6 +31,7 @@ const base = {
   bag: opt('bag', '').split(',').filter(Boolean),
   forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
+  hunt: HUNT,
   hard: args.includes('--hard'), // 심화 버전
   twist: opt('twist', undefined), // 오늘의 변형: fog·mirror·golden·tone·pieces
 };
@@ -89,13 +92,15 @@ async function playInPage(o) {
   const game = window.__game;
   const rng = seeded(o.seed);
   Math.random = seeded(o.seed * 7919 + 13);
-  const stages = Object.fromEntries(o.ids.slice(0, o.stage + (o.hard ? 1 : 0)).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
-  game.debugStart(o.stage, o.save ?? {
+  const stages = Object.fromEntries(o.ids.slice(0, o.hunt ? o.ids.length : o.stage + (o.hard ? 1 : 0)).map((id) => [id, { clears: 1, best: 0, stars: 1 }]));
+  const save = o.save ?? {
     answeredQuiz: true, sound: false, music: false, stages, seen: ['village', 'bonus'],
     forge: { mats: {}, weapon: o.forge[0] ?? 0, armor: o.forge[1] ?? 0, dry: 0 },
     profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
     inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
-  }, o.hard, o.twist);
+  };
+  if (o.hunt) game.debugHunt(save);
+  else game.debugStart(o.stage, save, o.hard, o.twist);
   if (o.twist && game.debugSnapshot().twist !== o.twist) throw new Error('없는 변형: ' + o.twist);
   // 문제로 나온 단어를 적어 둔다 → 바로 앞 세 문제 안에서 겹친 비율
   const asked = [];
@@ -117,7 +122,7 @@ async function playInPage(o) {
   let s = game.debugSnapshot();
   const hitBy = {};
   const marks = [];
-  while (t - t0 < 600) {
+  while (t - t0 < (o.hunt ? 2400 : 600)) {
     t += dt;
     game.update(dt, t * 1000);
     if (t < next) continue;
@@ -196,7 +201,7 @@ try {
       while (jobs.length) {
         const i = jobs.shift();
         const rows = [];
-        for (let n = 0; n < RUNS; n++) rows.push(await page.evaluate(playInPage, { ...base, botUrl, stage: i, seed: 100 + n * 17 + i, level: Number(opt('level', LEVELS[i] ?? 12)) }));
+        for (let n = 0; n < RUNS; n++) rows.push(await page.evaluate(playInPage, { ...base, botUrl, stage: i, seed: 100 + n * 17 + i, level: Number(opt('level', HUNT ? 19 : (LEVELS[i] ?? 12))) }));
         out.set(i, { rows, errors: [...errors] });
         errors.clear();
       }
@@ -204,6 +209,19 @@ try {
     }),
   );
   console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
+  if (HUNT) {
+    const rows = list.flatMap((i) => out.get(i).rows).sort((a, b) => a.wave - b.wave);
+    const avg = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+    const hits = {};
+    rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
+    console.log(`끝없는 사냥터 ${rows.length}판: 웨이브 평균 ${avg((r) => r.wave).toFixed(1)} (가장 낮음 ${rows[0].wave} · 가운데 ${rows[rows.length >> 1].wave} · 가장 높음 ${rows.at(-1).wave}) · ${Math.round(avg((r) => r.seconds))}초 · 퀴즈 비중 ${Math.round(avg((r) => r.quizT / r.seconds) * 100)}% · 재료 ${avg((r) => r.mats).toFixed(0)} · 서로 다른 말 ${avg((r) => r.uniq).toFixed(0)} · 퀴즈 ${avg((r) => r.quiz).toFixed(0)} · 끝 레벨 ${avg((r) => r.level).toFixed(1)} · 골드 ${Math.round(avg((r) => r.gold))}`);
+    console.log('맞은 공격: ' + Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' '));
+    const late = rows.filter((r) => r.result === 'timeout');
+    if (late.length) console.log('멈춤 ' + late.length, JSON.stringify(late[0].stuck));
+    for (const i of list) for (const e of out.get(i).errors) console.log('오류: ' + e), bad++;
+    bad += late.length;
+    throw 'done';
+  }
   console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 | 재료 | 잇달아 겹침 | 서로 다른 말 |');
   console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const i of list) {

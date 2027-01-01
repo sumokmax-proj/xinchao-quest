@@ -42,8 +42,9 @@ export const Hud = {
     if (name) el('waveChip').textContent = name;
     el('bag').classList.toggle('away', !!name);
   },
+  /** total이 0이면 끝이 없는 판 (끝없는 사냥터) */
   setWave(index: number, total: number): void {
-    el('waveChip').textContent = `웨이브 ${index + 1} / ${total}`;
+    el('waveChip').textContent = `웨이브 ${index + 1}` + (total ? ` / ${total}` : '');
   },
   /** 이번 판에 주운 보너스 칩 (판이 끝나면 비움). 새로 주운 것만 톡 튀어나온다 */
   setBonuses(list: readonly { short: string; color: string }[]): void {

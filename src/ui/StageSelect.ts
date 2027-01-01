@@ -18,7 +18,7 @@ export class StageSelect {
     el('btnStageClose').addEventListener('click', () => this.close());
   }
 
-  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[], wrong: Record<string, number> = {}, today: { index: number; name: string } | null = null): void {
+  open(stages: readonly StageData[], records: StageRecords, dex: Dex, words: readonly { vi: string; topic?: string }[], wrong: Record<string, number> = {}, today: { index: number; name: string } | null = null, hunt: { best: number; material: Material | undefined; pick: () => void } | null = null): void {
     const list = el('stageList');
     list.replaceChildren();
     let focus: HTMLButtonElement | null = null;
@@ -92,6 +92,28 @@ export class StageSelect {
       row.append(b, h);
       list.appendChild(row);
     });
+    // 끝없는 사냥터: 엔딩을 본 뒤에만 나타난다
+    if (hunt) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stage hunt';
+      b.innerHTML = '<span class="num">∞</span><span class="body"><b>끝없는 사냥터</b><small></small></span>';
+      b.querySelector('small')!.textContent = hunt.best ? `최고 기록 웨이브 ${hunt.best}` : '어디까지 버틸까';
+      if (hunt.material) {
+        const chip = document.createElement('small');
+        chip.className = 'smat';
+        chip.lang = 'vi';
+        chip.style.setProperty('--c', hunt.material.color);
+        chip.textContent = hunt.material.vi;
+        const extra = document.createElement('span');
+        extra.className = 'sbadges';
+        extra.append(chip);
+        b.querySelector('.body')!.append(extra);
+      }
+      b.addEventListener('click', hunt.pick);
+      list.appendChild(b);
+      focus = b;
+    }
     el('stageOv').hidden = false;
     // 가장 뒤의 열린 스테이지가 보이게
     (focus as HTMLButtonElement | null)?.scrollIntoView({ block: 'nearest' });

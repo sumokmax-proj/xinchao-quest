@@ -12,6 +12,7 @@ export interface EndSummary {
   tip: string; // 쓰러졌을 때만: 마을에서 할 수 있는 것 한 줄. 있으면 "마을" 버튼이 깜빡임
   hasNext: boolean; // 이겼고 다음 스테이지가 있음 → 큰 버튼이 "다음 스테이지"
   isLast: boolean;
+  hunt: { wave: number; best: number; fresh: boolean } | null; // 끝없는 사냥터: 이번에 간 웨이브, 지금까지 최고
   /** 마지막 스테이지를 깼을 때: 지금까지의 전체 기록 */
   ending: { title: string; sub: string; totalSeconds: number; collected: number; totalWords: number; accuracy: number; kills: number } | null;
   correct: number;
@@ -96,6 +97,12 @@ export function showEnd(s: EndSummary): void {
     el('endTitle').textContent = s.ending.title;
     el('endSub').textContent = s.ending.sub;
   }
+  if (s.hunt) {
+    el('endTitle').textContent = `웨이브 ${s.hunt.wave}까지!`;
+    el('endSub').textContent = s.hunt.fresh ? '새 최고 기록' : `최고 기록은 웨이브 ${s.hunt.best}`;
+    el('btnRetry').textContent = '한 번 더';
+  }
+  el('endOv').classList.toggle('record', !!s.hunt?.fresh);
   el('endTip').hidden = !s.tip;
   el('endTip').textContent = s.tip;
   el('btnMenu').classList.toggle('urge', !!s.tip);

@@ -225,6 +225,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .endstars small{font-size:12px;color:var(--muted)}
 @keyframes starpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 .stage.cleared .num{background:var(--gold);color:#2a1a00}
+.stage.hunt{border-color:var(--gold);background:linear-gradient(90deg,#3a2c12,var(--panel))}
+.stage.hunt .num{background:var(--gold);color:#2a1a00;font-size:24px}
+#endOv.record #endSub{color:var(--gold);font-weight:800}
 .stage.locked{opacity:.4;cursor:default}
 .stage.locked .num{background:rgba(255,255,255,.12)}
 .stage.locked .num::before{content:"";width:14px;height:16px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V7a6 6 0 1 1 12 0v3h1v12H5V10h1zm2 0h8V7a4 4 0 0 0-8 0v3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V7a6 6 0 1 1 12 0v3h1v12H5V10h1zm2 0h8V7a4 4 0 0 0-8 0v3z'/%3E%3C/svg%3E") center/contain no-repeat}

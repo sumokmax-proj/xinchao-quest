@@ -1,0 +1,51 @@
+import { CONFIG, type EnemyKind } from '../config';
+import type { Material } from './Forge';
+import { pick, type Rng } from './random';
+import type { StageData } from './Stages';
+import type { WaveData } from './Waves';
+
+/**
+ * 끝없는 사냥터 (순수 로직, stage-design.md 7절). 엔딩을 본 뒤에 열리고, 쓰러질 때까지 몇 웨이브를 버티나.
+ * 시작할 때의 세기는 레벨과 상관없이 늘 같다 → 강해지고 말을 많이 알수록 기록이 늘어난다.
+ */
+export const HUNT_ID = 'hunt';
+type Cfg = typeof CONFIG.hunt;
+
+/** 웨이브 번호(0부터)에 쓸 강함 점수 */
+export const huntBudget = (index: number, c: Cfg = CONFIG.hunt): number => c.budget + index * c.budgetPerWave;
+
+/** 웨이브가 지날수록 커지는 배율 (HP, 피해) */
+export const huntGrow = (index: number, c: Cfg = CONFIG.hunt): { hp: number; damage: number } => ({ hp: 1 + index * c.hpPerWave, damage: 1 + index * c.damagePerWave });
+
+/** 배경이 바뀌는 묶음 번호 (0부터). every 웨이브마다 하나 */
+export const huntLeg = (index: number, c: Cfg = CONFIG.hunt): number => Math.floor(index / c.every);
+export const huntTheme = (index: number, c: Cfg = CONFIG.hunt): string => c.legs[huntLeg(index, c) % c.legs.length].theme;
+
+/** 웨이브 하나의 몬스터: 그 배경의 몬스터로 점수만큼. 묶음의 마지막 웨이브는 대장이 함께 */
+export function huntWave(index: number, rng: Rng, c: Cfg = CONFIG.hunt): WaveData {
+  const leg = c.legs[huntLeg(index, c) % c.legs.length];
+  const last = index % c.every === c.every - 1;
+  const enemies: EnemyKind[] = [];
+  let left = huntBudget(index, c);
+  if (last) left = Math.max(0, left - c.bossCost);
+  const room = last ? c.maxEnemies - 2 : c.maxEnemies;
+  while (enemies.length < room) {
+    const fits = (leg.enemies as readonly EnemyKind[]).filter((k) => c.cost[k]! <= left + 1e-9);
+    if (!fits.length) break;
+    const k = pick(rng, fits);
+    enemies.push(k);
+    left -= c.cost[k]!;
+  }
+  if (last) enemies.push(leg.boss as EnemyKind);
+  if (!enemies.length) enemies.push(leg.enemies[0] as EnemyKind);
+  return { label: last ? `${leg.name}의 대장` : leg.name, enemies };
+}
+
+/** 사냥터를 스테이지 데이터 모양으로 (나머지 게임 규칙은 스테이지와 똑같이 돈다) */
+export function huntStage(rng: Rng, c: Cfg = CONFIG.hunt): StageData {
+  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, c)) };
+}
+
+/** 사냥터에서 나오는 재료: 지금 가장 적게 가진 것 */
+export const huntMaterial = (materials: readonly Material[], have: Record<string, number>): Material | undefined =>
+  materials.reduce<Material | undefined>((a, m) => (!a || (have[m.id] ?? 0) < (have[a.id] ?? 0) ? m : a), undefined);

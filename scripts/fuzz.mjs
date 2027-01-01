@@ -2,6 +2,7 @@
  * 마구 누르기 점검 (npm run fuzz). 사람이 절대 안 할 순서까지 아무렇게나 눌러 보며 숨은 오류를 찾는다.
  * 화면을 그리지 않고 가짜 시계로 돌린다 (sim과 같은 방식). 같은 씨앗이면 같은 순서라 다시 볼 수 있다.
  *   node scripts/fuzz.mjs --runs 40 --seed 1 --seconds 240
+ *   --hunt       끝없는 사냥터를 주로
  *   --stage 10   그 스테이지를 처음 깨는 저장으로, 강한 장비로 (엔딩까지 가 보기)
  * 매 순간 지켜야 할 약속(체력 범위, 칸 겹침, 퀴즈 보기, 남은 이름표, 저장 왕복 등)을 검사하고, 어긴 것을 종류별로 모아 찍는다.
  * 어긴 것이 하나라도 있으면 종료 코드 1
@@ -17,7 +18,7 @@ const SEED = opt('seed', 1);
 const SECONDS = opt('seconds', 240);
 const ids = JSON.parse(readFileSync('src/data/stages.json', 'utf8')).map((s) => s.id);
 
-async function fuzzInPage({ seed, seconds, ids, botUrl, only }) {
+async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
   const { makeBot, seeded } = await import(/* @vite-ignore */ botUrl);
   const { parseSave } = await import(/* @vite-ignore */ location.pathname + 'src/core/Save.ts');
   window.__halt = true;
@@ -41,20 +42,22 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only }) {
     }
   };
   // 시작 상태도 아무렇게나: 어디까지 깼는지, 장비, 강화, 오답노트
-  const cleared = only ? only - 1 : int(ids.length + 1);
+  const cleared = only ? only - 1 : hunted ? ids.length : int(ids.length + 1);
   const twist = rng() < 0.3 ? some(['fog', 'mirror', 'golden', 'tone', 'pieces']) : undefined;
   const stage = only ? only - 1 : Math.min(ids.length - 1, int(cleared + 1));
   const hard = stage < cleared && rng() < 0.3;
   const fresh = cleared === 0 && rng() < 0.5;
-  act(`시작 ${ids[stage]}${hard ? ' 심화' : ''} ${twist ?? ''}`, () =>
-    g.debugStart(stage, {
+  const hunt = !only && cleared === ids.length && rng() < 0.7;
+  const start = (save) => (hunt ? g.debugHunt(save) : g.debugStart(stage, save, hard, twist));
+  act(`시작 ${hunt ? '사냥터' : ids[stage]}${hard ? ' 심화' : ''} ${twist ?? ''}`, () =>
+    start({
       answeredQuiz: !fresh, sound: false, music: false, seen: fresh ? [] : ['village', 'bonus', 'intro', 'king', 'kingFall', 'dragon', 'finale'].filter(() => rng() < 0.8),
       stages: Object.fromEntries(ids.slice(0, cleared).map((id) => [id, { clears: 1, best: 0, stars: 1 + int(3) }])),
       wrong: rng() < 0.5 ? { 'xin chào': 1, 'cảm ơn': 1, mẹ: 1 } : {},
       forge: { mats: Object.fromEntries(['tre', 'vayca', 'thep', 'phale', 'ngoctrai', 'vayrong'].map((m) => [m, int(80)])), weapon: only ? 10 : int(11), armor: only ? 10 : int(11), dry: 0 },
       profile: { ...g.settings.profile, level: only ? 25 : 1 + int(22), exp: 0, gold: int(3e6), runs: fresh ? 0 : 3, hpLost: int(60) },
       inventory: { bag: ['banhmi', 'pho'].slice(0, int(3)), gear: ['sword1', 'armor1', 'armor2'].slice(0, int(4)), trinket: null },
-    }, hard, twist));
+    }));
   const bot = makeBot({ dodge: 0.6, wrongRate: 0.3, human: false, react: 0.1, rng });
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const visible = (e) => e.getClientRects().length > 0 && !e.disabled;
@@ -77,7 +80,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only }) {
     if (t < next) continue;
     next = t + 0.05 + rng() * 0.12;
     const s = g.debugSnapshot();
-    modes.add(s.mode + (s.hard ? '·심화' : '') + (s.twist ? '·' + s.twist : ''));
+    modes.add(s.mode + (s.stage.id === 'hunt' ? '·사냥터' : '') + (s.hard ? '·심화' : '') + (s.twist ? '·' + s.twist : ''));
 
     did.판단++;
     if (g.paused) did.멈춰있음++;
@@ -200,7 +203,7 @@ try {
     await page.waitForFunction(() => window.__game);
     const mine = [];
     while (todo.length) {
-      const r = await page.evaluate(fuzzInPage, { seed: todo.shift(), seconds: SECONDS, only: opt('stage', 0), ids, botUrl: new URL(url).pathname + 'scripts/bot.mjs' });
+      const r = await page.evaluate(fuzzInPage, { seed: todo.shift(), seconds: SECONDS, only: opt('stage', 0), hunted: args.includes('--hunt'), ids, botUrl: new URL(url).pathname + 'scripts/bot.mjs' });
       for (const [k, v] of r.bad) all.set(k, all.has(k) ? { ...all.get(k), n: all.get(k).n + v.n } : v);
       for (const [k, n] of Object.entries(r.did)) did[k] = (did[k] ?? 0) + n;
       r.modes.forEach((m) => modes.add(m));

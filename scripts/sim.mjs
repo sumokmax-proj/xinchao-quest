@@ -10,6 +10,7 @@
  *   --sounds     한 판에 어떤 효과음이 몇 번 났는지도 찍는다 (안 들리는 거리의 함정 소리는 빼고)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --set waveHpRamp=0,replay.hardDamage=1.5   config 숫자를 이번 측정에서만 바꿔 비교 (적용한 값을 첫 줄에 찍는다)
+ *   --damage 1.2   스테이지의 몬스터·함정 피해를 이번 측정에서만 1.2배로
  * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
  */
@@ -43,7 +44,18 @@ const base = {
 /** --set: 게임이 쓰는 CONFIG를 페이지 안에서 바꾼다. 없는 이름이면 멈춘다 (조용히 무시되면 비교가 거짓이 됨) */
 const SETS = opt('set', '').split(',').filter(Boolean).map((x) => [x.split('=')[0], Number(x.split('=')[1])]);
 if (SETS.length) console.log('바꾼 값:', SETS.map((x) => x.join('=')).join(', '));
+const DAMAGE = Number(opt('damage', 1));
+if (DAMAGE !== 1) console.log('스테이지 피해 배율:', DAMAGE);
 async function applySets(page) {
+  if (DAMAGE !== 1) {
+    // 게임이 불러온 것과 같은 JSON(?import까지 같은 주소)을 바꾸고, 게임에 정말 적용됐는지 확인한다
+    const [want, got] = await page.evaluate(async (k) => {
+      const { default: list } = await import(/* @vite-ignore */ location.pathname + 'src/data/stages.json?import');
+      for (const s of list) s.damage *= k;
+      return [list[0].damage, window.__game.stage.damage];
+    }, DAMAGE);
+    if (want !== got) throw new Error(`피해 배율이 적용되지 않음: ${want} ≠ ${got}`);
+  }
   if (!SETS.length) return;
   await page.evaluate(async (sets) => {
     const { CONFIG } = await import(/* @vite-ignore */ location.pathname + 'src/config.ts');

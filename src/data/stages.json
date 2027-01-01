@@ -442,7 +442,7 @@
       "안부"
     ],
     "power": 6.0,
-    "damage": 3.1,
+    "damage": 4.0,
     "phrases": true,
     "waves": [
       {
@@ -515,7 +515,7 @@
       "길 묻기"
     ],
     "power": 7.6,
-    "damage": 4.0,
+    "damage": 4.7,
     "phrases": true,
     "waves": [
       {
@@ -587,7 +587,7 @@
       "주문"
     ],
     "power": 8.4,
-    "damage": 3.7,
+    "damage": 4.5,
     "phrases": true,
     "waves": [
       {
@@ -661,7 +661,7 @@
       "주문"
     ],
     "power": 9.0,
-    "damage": 3.9,
+    "damage": 4.8,
     "boss": true,
     "review": 0.6,
     "waves": [

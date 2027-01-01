@@ -56,11 +56,11 @@ W["sapa"] = [
   (2, 8, "고갯마루의 짐승들", "goat goat alphaWolf wolf"),
   (2, None, "대장 고블린과 산염소", "goat goat boss boss")]
 W["cave"] = [
-  (0, None, "동굴 박쥐", "bat bat bat"),
-  (0, None, "어둠 속의 해골", "skelWarrior bat bat skelArcher"),
-  (1, 6, "나루터의 박쥐", "bat bat"),
-  (2, 8, "해골 부대", "skelWarrior skelWarrior skelArcher bat"),
-  (2, None, "동굴의 대장", "boss bat bat skelArcher"),
+  (0, None, "동굴 박쥐", "bat bat goblin goblin"),
+  (0, None, "어둠 속의 해골", "skelWarrior bat skelArcher"),
+  (1, 6, "나루터의 박쥐", "bat goblin"),
+  (2, 8, "해골 부대", "skelWarrior skelWarrior skelArcher goblin"),
+  (2, None, "동굴의 대장", "boss bat skelArcher"),
   (2, None, "종유석 아래 트롤 둘", "troll troll boss bat")]
 W["bay"] = [
   (0, None, "집게 게", "crab crab monkey"),

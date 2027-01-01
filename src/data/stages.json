@@ -531,7 +531,8 @@
         "enemies": [
           "bat",
           "bat",
-          "bat"
+          "goblin",
+          "goblin"
         ],
         "zone": 0
       },
@@ -539,7 +540,6 @@
         "label": "어둠 속의 해골",
         "enemies": [
           "skelWarrior",
-          "bat",
           "bat",
           "skelArcher"
         ],
@@ -549,7 +549,7 @@
         "label": "나루터의 박쥐",
         "enemies": [
           "bat",
-          "bat"
+          "goblin"
         ],
         "zone": 1,
         "at": 19
@@ -560,7 +560,7 @@
           "skelWarrior",
           "skelWarrior",
           "skelArcher",
-          "bat"
+          "goblin"
         ],
         "zone": 2,
         "at": 9
@@ -569,7 +569,6 @@
         "label": "동굴의 대장",
         "enemies": [
           "boss",
-          "bat",
           "bat",
           "skelArcher"
         ],

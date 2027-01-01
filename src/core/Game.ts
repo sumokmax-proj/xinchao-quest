@@ -38,7 +38,7 @@ import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { huntGrow, huntMaterial, huntStage, huntMap, openCell } from './Endless';
-import { errandOf, errandTarget, type Errand } from './Errand';
+import { errandFind, errandOf, errandTarget, type Errand } from './Errand';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
 import { addMaterial, materialOf, nextUpgrade, rollDrop, shieldLook, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
@@ -177,7 +177,7 @@ export class Game {
   private bonusTaken: string[] = []; // 이번 판에 주운 보너스 id
   private bonus: RunEffects = noEffects();
   /** 바닥에 흩어진 말 조각. list는 말의 순서대로, got은 주운 수 */
-  private phrase: { word: { vi: string; ko: string }; got: number; list: { text: string; c: number; r: number; model: PickupModel; label: HTMLDivElement; bornMs: number }[] } | null = null;
+  private phrase: { word: { vi: string; ko: string }; got: number; lost?: boolean; list: { text: string; c: number; r: number; model: PickupModel; label: HTMLDivElement; bornMs: number }[] } | null = null;
   private phrasesUsed: string[] = [];
   private pickups: { def: BonusDef; c: number; r: number; model: PickupModel; label: HTMLDivElement; bornMs: number }[] = [];
   private afterPick: (() => void) | null = null; // 물건을 주우면 다음 웨이브
@@ -714,7 +714,7 @@ export class Game {
   /** 오늘의 심부름 (2스테이지를 깬 뒤부터). 없으면 null */
   private errandNow(): Errand | null {
     if (!this.save.stages[STAGES[1].id]?.clears) return null;
-    const now = errandOf(VILLAGE.errands, this.save.errand, dayKey(new Date()), this.npcs.map((n) => n.npc.id));
+    const now = errandOf(VILLAGE.errands, this.save.errand, dayKey(new Date()), this.npcs.map((n) => n.npc.id), (id) => !!this.save.stages[id]?.clears);
     if (!now) return null;
     this.save.errand = now.state;
     return now.errand;
@@ -730,6 +730,12 @@ export class Game {
   private talkErrand(npc: Npc): boolean {
     const e = this.errandNow();
     const step = this.save.errand.step;
+    if (e?.find && step === 1 && npc.id === e.from) {
+      // 아직 못 찾았다: 부탁을 한 번 더 들려준다
+      speak(e.ask.vi);
+      this.dialog.say(npc.name, e.ask.vi, e.ask.ko);
+      return true;
+    }
     if (!e || errandTarget(e, step) !== npc.id) return false;
     if (step === 0) {
       speak(e.ask.vi);
@@ -738,6 +744,7 @@ export class Game {
       return true;
     }
     const q = step === 1 ? e.tell : e.back;
+    if (!q) return false;
     const { options, answer } = questionOptions(q, this.rng);
     this.talkAnswer = answer;
     speak(q.q);
@@ -754,7 +761,8 @@ export class Game {
       sfx.good();
       this.countCorrect();
       this.errandStep(step + 1);
-      if (step === 1) setTimeout(() => this.dialog.say(npc.name, e.reply.vi, e.reply.ko), 700);
+      const reply = e.reply;
+      if (step === 1) setTimeout(() => reply && this.dialog.say(npc.name, reply.vi, reply.ko), 700);
       else this.rewardErrand(npc, q);
       this.drawDailyBars();
     }, () => {
@@ -860,7 +868,8 @@ export class Game {
     const next = e ? errandTarget(e, this.save.errand.step) : null;
     for (const n of this.npcs) {
       n.label.classList.toggle('errand', n.npc.id === next);
-      const fresh = (n.npc.role === 'question' || n.npc.role === 'lord') && !this.askedThisVisit.has(n.npc.id);
+      const waiting = !!e?.find && this.save.errand.step === 1 && e.from === n.npc.id;
+      const fresh = !waiting && (n.npc.role === 'question' || n.npc.role === 'lord') && !this.askedThisVisit.has(n.npc.id);
       n.label.classList.toggle('new', fresh && n.npc.id !== next);
     }
   }
@@ -1454,17 +1463,19 @@ export class Game {
 
   /** 구역을 비웠다: 방금 비운 땅에 말 하나를 음절로 흩어 놓는다 */
   private dropPhrase(): void {
-    if (!this.stage.pieces || !this.running || this.mode !== 'field' || !this.flow.walking) return;
+    // 심부름으로 찾는 물건이 이 스테이지에 있으면 그것부터: 맞는 것과 다른 것 하나씩, 베트남어 이름만
+    const find = errandFind(VILLAGE.errands.find((x) => x.id === this.save.errand.id) ?? null, this.save.errand.step, this.stage.id);
+    if ((!find && !this.stage.pieces) || !this.running || this.mode !== 'field' || !this.flow.walking) return;
     this.clearPhrase();
     const cfg = CONFIG.pieces;
-    const word = pickPhrase(this.pools.main, this.phrasesUsed, cfg.maxSyllables, this.rng);
+    const word = find ? find.item : pickPhrase(this.pools.main, this.phrasesUsed, cfg.maxSyllables, this.rng);
     if (!word) return;
-    const parts = syllables(word.vi);
+    const parts = find ? [find.item.vi, find.decoy.vi] : syllables(word.vi);
     const free = (c: number, r: number) => this.grid.tileAt(c, r) === '.' && zoneAt(this.zones, r) === this.zone && !this.goblinAt(c, r);
     const cells = pieceCells(this.player.cell, free, parts.length, cfg.maxDist, cfg.gap, this.rng);
     if (!cells) return;
-    this.phrasesUsed.push(word.vi);
-    const color = '#8fd8ff';
+    if (!find) this.phrasesUsed.push(word.vi);
+    const color = find ? '#ffd84a' : '#8fd8ff';
     const list = parts.map((text, i) => {
       const { c, r } = cells[i];
       const model = makePickup(color);
@@ -1478,7 +1489,7 @@ export class Game {
       el('labels').appendChild(label);
       return { text, c, r, model, label, bornMs: this.nowMs };
     });
-    this.phrase = { word, got: 0, list };
+    this.phrase = { word, got: 0, list, lost: !!find };
     this.drawPhraseGoal();
     sfx.coin();
   }
@@ -1486,7 +1497,7 @@ export class Game {
   /** 위쪽 알림: 뜻 + 채워 가는 빈칸 */
   private drawPhraseGoal(): void {
     const ph = this.phrase;
-    if (!ph) return;
+    if (!ph || ph.lost) return; // 찾는 물건은 알려 주지 않는다 (부탁을 기억해서)
     el('phraseGoal').innerHTML = `<span>${esc(ph.word.ko)}</span>` + ph.list.map((x, i) => (i < ph.got ? `<b>${esc(x.text)}</b>` : '<i></i>')).join('');
     el('phraseGoal').hidden = false;
   }
@@ -1498,7 +1509,7 @@ export class Game {
     const i = ph.list.findIndex((x, n) => n >= ph.got && x.c === cell.c && x.r === cell.r);
     if (i < 0) return;
     const piece = ph.list[i];
-    const res = stepOnPiece(i, ph.got, ph.list.length);
+    const res = stepOnPiece(i, ph.got, ph.lost ? 1 : ph.list.length);
     if (res === 'wrong') {
       sfx.bump();
       piece.label.classList.remove('no');
@@ -1514,6 +1525,15 @@ export class Game {
     if (res === 'next') {
       sfx.coin();
       speak(piece.text);
+      return;
+    }
+    if (ph.lost) {
+      sfx.good();
+      speak(ph.word.vi);
+      toast(`<b>${esc(ph.word.vi)}</b> ${esc(ph.word.ko)}`, 'level');
+      this.save.errand = { ...this.save.errand, step: 2 };
+      persist(this.save);
+      this.clearPhrase();
       return;
     }
     const gold = Math.round((CONFIG.pieces.gold * this.stage.power) / 100) * 100;

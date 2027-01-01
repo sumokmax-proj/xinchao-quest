@@ -83,7 +83,6 @@
         "label": "원숭이가 나타났다",
         "enemies": [
           "goblin",
-          "goblin",
           "monkey",
           "monkey"
         ],
@@ -95,8 +94,7 @@
           "monkey",
           "monkey",
           "monkey",
-          "goblin",
-          "goblin"
+          "brawler"
         ],
         "zone": 0
       },
@@ -124,8 +122,7 @@
         "enemies": [
           "monkey",
           "monkey",
-          "monkey",
-          "goblin"
+          "brawler"
         ],
         "zone": 2,
         "at": 9
@@ -133,8 +130,7 @@
       {
         "label": "대장 고블린 등장",
         "enemies": [
-          "goblin",
-          "monkey",
+          "brawler",
           "monkey",
           "boss"
         ],
@@ -159,7 +155,6 @@
         "enemies": [
           "buffalo",
           "goblin",
-          "goblin",
           "monkey"
         ],
         "zone": 0
@@ -169,7 +164,6 @@
         "enemies": [
           "buffalo",
           "buffalo",
-          "monkey",
           "monkey"
         ],
         "zone": 0
@@ -197,8 +191,7 @@
         "label": "다리 밑 트롤",
         "enemies": [
           "troll",
-          "goblin",
-          "monkey",
+          "brawler",
           "monkey"
         ],
         "zone": 2,
@@ -208,8 +201,7 @@
         "label": "대장 고블린 등장",
         "enemies": [
           "buffalo",
-          "buffalo",
-          "monkey",
+          "brawler",
           "boss"
         ],
         "zone": 2

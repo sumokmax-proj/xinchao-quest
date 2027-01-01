@@ -65,7 +65,7 @@ export const CONFIG = {
     pity: 3, // 이만큼 연속으로 안 나오면 다음은 반드시
     attackPerLevel: 3, // 무기 강화 한 단계
     guardPerLevel: 0.03, // 갑옷 강화 한 단계 (남은 피해에 곱함)
-    /** 단계별 비용. 재료 종류는 data/materials.json 순서 */
+    /** 단계별 비용. 재료 종류는 data/materials.json 순서로 하나씩. kinds가 있으면 그 번호의 재료들을 각각 mats개 (단련, 용을 만난 뒤의 목표) */
     cost: [
       { mats: 12, gold: 40000 },
       { mats: 13, gold: 80000 },
@@ -73,7 +73,11 @@ export const CONFIG = {
       { mats: 15, gold: 200000 },
       { mats: 16, gold: 300000 },
       { mats: 16, gold: 400000 },
-    ],
+      { mats: 40, gold: 500000, kinds: [0, 1] },
+      { mats: 40, gold: 600000, kinds: [2, 3] },
+      { mats: 40, gold: 700000, kinds: [4, 5] },
+      { mats: 30, gold: 900000, kinds: [0, 1, 2, 3, 4, 5] },
+    ] as { mats: number; gold: number; kinds?: number[] }[],
   },
 
   /** 음식 가방 (core/Food.ts, 결정 #30). HP는 스테이지가 끝나도 이어지고 마을에서만 가득 찬다 */

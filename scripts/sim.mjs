@@ -160,7 +160,7 @@ try {
       await page.close();
     }));
     console.log(`처음부터 엔딩까지 ${all.length}번 · 피하기 ${base.dodge}, 오답 ${base.wrongRate}${args.includes('--no-shop') ? ', 상점·강화 안 함' : ''}`);
-    console.log('| 스테이지 | 도착 | 평균 도전 | 첫 시도 클리어 | 레벨 | 장비 | 강화(무기/갑옷) | 골드 | 아슬(25%↓) | 재료/판 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    console.log('| 스테이지 | 도착 | 평균 도전 | 첫 시도 클리어 | 레벨 | 장비 | 강화(무기/갑옷) | 골드 | 아슬(25%↓) | 재료/판 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     STAGES.forEach((st, i) => {
       const l = all.map((r) => r[i]).filter(Boolean);
       const a = (f) => (l.length ? (l.reduce((x, r) => x + f(r), 0) / l.length).toFixed(1) : '-');
@@ -192,7 +192,7 @@ try {
     }),
   );
   console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
-  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 |');
+  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 | 재료 |');
   console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const i of list) {
     const { rows, errors } = out.get(i);
@@ -200,7 +200,7 @@ try {
     const avg = (f, l = rows) => (l.length ? l.reduce((a, r) => a + f(r), 0) / l.length : 0);
     const pc = (x) => Math.round(x * 100) + '%';
     const late = rows.filter((r) => r.result === 'timeout');
-    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} | ${avg((r) => r.correct).toFixed(1)}/${avg((r) => r.quiz).toFixed(1)} |`);
+    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} | ${avg((r) => r.correct).toFixed(1)}/${avg((r) => r.quiz).toFixed(1)} | ${avg((r) => r.mats, won).toFixed(0)} |`);
     const hits = {};
     rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
     const waves = {};

@@ -58,36 +58,41 @@ export class ShopView {
       badge.textContent = '+' + r.level;
       wrap.append(badge);
     }
+    const many = r.parts.length > 1; // 단련 (+7부터): 재료 여러 가지
     const body = document.createElement('span');
     body.className = 'sbody';
     const name = document.createElement('b');
-    name.textContent = r.slot === 'weapon' ? '무기 강화' : '갑옷 강화';
+    name.textContent = (r.slot === 'weapon' ? '무기 ' : '갑옷 ') + (many ? '단련' : '강화');
     body.append(name);
     const small = document.createElement('small');
     small.textContent = r.max ? '끝까지 강화했어요' : r.effect;
     body.append(small);
-    if (r.mat) {
+    const bars = document.createElement('span');
+    bars.className = 'fbars' + (many ? ' many' : '');
+    for (const p of r.parts) {
       const bar = document.createElement('span');
-      bar.className = 'fbar' + (r.have >= r.need ? ' full' : '');
-      bar.style.setProperty('--c', r.mat.color);
-      bar.style.setProperty('--p', String(Math.min(1, r.have / r.need)));
+      bar.className = 'fbar' + (p.have >= p.need ? ' full' : '');
+      bar.style.setProperty('--c', p.mat.color);
+      bar.style.setProperty('--p', String(Math.min(1, p.have / p.need)));
       const label = document.createElement('em');
       label.innerHTML = '<span lang="vi"></span><small></small><b></b>';
-      label.querySelector('span')!.textContent = r.mat.vi;
-      label.querySelector('small')!.textContent = r.mat.ko;
-      label.querySelector('b')!.textContent = `${r.have}/${r.need}`;
+      label.querySelector('span')!.textContent = p.mat.vi;
+      label.querySelector('small')!.textContent = many ? '' : p.mat.ko; // 여러 줄이면 이름과 수만
+      label.querySelector('b')!.textContent = `${p.have}/${p.need}`;
       bar.append(label);
-      body.append(bar);
+      bars.append(bar);
     }
+    if (r.parts.length && !many) body.append(bars);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'buy';
     btn.dataset.up = r.slot;
     btn.disabled = !r.ok;
-    if (!r.max && !r.ok && r.have >= r.need) btn.classList.add('poor'); // 재료는 됐고 골드만 모자람
+    if (!r.max && !r.ok && r.parts.every((p) => p.have >= p.need)) btn.classList.add('poor'); // 재료는 됐고 골드만 모자람
     btn.textContent = r.max ? '최고' : fmtDong(r.gold);
     btn.addEventListener('click', () => this.onUpgrade(r.slot));
     row.append(wrap, body, btn);
+    if (many) row.append(bars); // 여러 줄은 글·버튼 아래에 줄 전체 너비로
     return row;
   }
 

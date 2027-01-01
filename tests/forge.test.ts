@@ -31,10 +31,12 @@ describe('재료 드롭', () => {
 });
 
 describe('강화', () => {
-  it('모든 스테이지에 재료가 하나씩 있고, 재료 수 = 강화 단계 수', () => {
+  it('모든 스테이지에 재료가 하나씩 있고, 단계마다 드는 재료가 실제로 있다', () => {
     for (const s of stages) expect(materials.filter((m) => m.stages.includes(s.id)), s.id).toHaveLength(1);
     expect(materialOf(materials, 'nowhere')).toBeNull();
-    expect(materials).toHaveLength(c.cost.length);
+    c.cost.forEach((step, i) => (step.kinds ?? [i]).forEach((k) => expect(materials[k], `+${i + 1}`).toBeDefined()));
+    // 처음 지나가는 길(+1~+6)은 재료 하나씩, 단련부터는 여러 스테이지를 다시 가야 한다
+    expect(c.cost.findIndex((s) => s.kinds)).toBe(materials.length);
   });
   it('재료와 골드가 모두 있어야 되고, 쓴 만큼 줄어든다', () => {
     const s = addMaterial(freshForge(), 'tre', c.cost[0].mats + 1);
@@ -43,6 +45,19 @@ describe('강화', () => {
     const r = upgrade(materials, s, 'weapon', c.cost[0].gold + 5);
     expect(r).toEqual({ ok: true, gold: 5, state: { mats: { tre: 1 }, weapon: 1, armor: 0, dry: 0 } });
     expect(s.weapon).toBe(0); // 원본은 그대로
+  });
+  it('단련: 재료가 모두 있어야 하고, 모두에서 빠진다', () => {
+    const at = materials.length;
+    const step = c.cost[at];
+    const ids = step.kinds!.map((k) => materials[k].id);
+    let s = { ...freshForge(), weapon: at };
+    for (const id of ids.slice(1)) s = addMaterial(s, id, step.mats);
+    expect(upgrade(materials, s, 'weapon', 1e9).ok).toBe(false);
+    s = addMaterial(s, ids[0], step.mats + 3);
+    const r = upgrade(materials, s, 'weapon', 1e9);
+    expect(r.ok).toBe(true);
+    expect(r.state.weapon).toBe(at + 1);
+    expect(ids.map((id) => r.state.mats[id])).toEqual([3, ...ids.slice(1).map(() => 0)]);
   });
   it('끝 단계에서는 더 올릴 수 없다', () => {
     const s = { ...freshForge(), armor: c.cost.length };

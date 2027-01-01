@@ -39,28 +39,26 @@ export const addMaterial = (s: ForgeState, id: string, n: number): ForgeState =>
 export interface UpgradeView {
   level: number; // 지금 단계
   max: boolean;
-  mat: Material | null; // 다음 단계에 드는 재료
-  need: number;
-  have: number;
+  parts: { mat: Material; need: number; have: number }[]; // 다음 단계에 드는 재료 (단련은 여러 가지)
   gold: number;
   ok: boolean;
 }
 
-/** 다음 단계에 드는 것. 재료 순서 = 단계 순서 */
+/** 다음 단계에 드는 것. 재료 순서 = 단계 순서, 단련은 kinds에 적힌 여러 재료 */
 export function nextUpgrade(all: readonly Material[], s: ForgeState, slot: ForgeSlot, gold: number, c = CONFIG.forge): UpgradeView {
   const level = s[slot];
-  const mat = all[level] ?? null;
   const step = c.cost[level];
-  if (!mat || !step) return { level, max: true, mat: null, need: 0, have: 0, gold: 0, ok: false };
-  const have = s.mats[mat.id] ?? 0;
-  return { level, max: false, mat, need: step.mats, have, gold: step.gold, ok: have >= step.mats && gold >= step.gold };
+  if (!step) return { level, max: true, parts: [], gold: 0, ok: false };
+  const parts = (step.kinds ?? [level]).map((k) => ({ mat: all[k], need: step.mats, have: s.mats[all[k].id] ?? 0 }));
+  return { level, max: false, parts, gold: step.gold, ok: gold >= step.gold && parts.every((p) => p.have >= p.need) };
 }
 
 /** 강화하기. 모자라면 그대로 */
 export function upgrade(all: readonly Material[], s: ForgeState, slot: ForgeSlot, gold: number): { state: ForgeState; gold: number; ok: boolean } {
   const u = nextUpgrade(all, s, slot, gold);
-  if (!u.ok || !u.mat) return { state: s, gold, ok: false };
-  return { state: { ...addMaterial(s, u.mat.id, -u.need), [slot]: s[slot] + 1 }, gold: gold - u.gold, ok: true };
+  if (!u.ok) return { state: s, gold, ok: false };
+  const paid = u.parts.reduce((st, p) => addMaterial(st, p.mat.id, -p.need), s);
+  return { state: { ...paid, [slot]: s[slot] + 1 }, gold: gold - u.gold, ok: true };
 }
 
 /** 강화 효과를 장비 효과에 더한다. 방어는 겹쳐도 100%가 되지 않게 남은 피해에 곱한다 */

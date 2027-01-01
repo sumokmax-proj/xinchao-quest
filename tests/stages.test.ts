@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import stagesJson from '../src/data/stages.json';
 import words from '../src/data/words.json';
 import { CONFIG } from '../src/config';
-import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, sanitizeStageRecords, starsFor, scaleEnemy, stageWords, type StageData } from '../src/core/Stages';
+import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, sanitizeStageRecords, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from '../src/core/Stages';
 import { MAPS } from '../src/world/maps';
 import { Grid } from '../src/world/Grid';
 import { WALK_TILES, zonesOf } from '../src/world/devices';
@@ -117,6 +117,11 @@ describe('스테이지 해금', () => {
     const last = STAGES.length - 1;
     expect(isUnlocked(STAGES, recordClear({}, STAGES[last].id, 99), last)).toBe(true);
     expect(isUnlocked(STAGES, recordClear({}, STAGES[last].id, 99), last - 1)).toBe(false);
+  });
+  it('웨이브가 지날수록 HP 배율이 커지고, 첫 웨이브는 그대로 (1스테이지 고블린 HP 30 유지)', () => {
+    expect(waveHp(undefined, 0, 0.15)).toBe(1);
+    expect(scaleEnemy(CONFIG.enemies.goblin, 1, 1, waveHp(STAGES[0].hp, 0, CONFIG.waveHpRamp)).hp).toBe(30);
+    expect(waveHp(1.4, 2, 0.15)).toBeCloseTo(1.82);
   });
   it('깨진 저장 값은 고침', () => {
     expect(sanitizeStageRecords({ a: { clears: -1, best: 'x' }, b: 5 })).toEqual({ a: { clears: 0, best: 0, stars: 0 } });

@@ -80,7 +80,7 @@ NEW = [
  dict(id="cave", name="짱안 동굴 뱃길", map="cave-08", topics=["길 묻기"], power=7.6, damage=3.0, phrases=True),
  dict(id="bay", name="하롱베이", map="bay-09", topics=["주문"], power=8.4, damage=3.2, phrases=True)]
 # 스테이지 배율 (stage-design.md 4절의 톱니: 6에서 높고 7에서 낮아졌다가 다시)
-POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 1.9, 1.5), paddy=(5.0, 2.1, 1.5), fort=(6.2, 2.5, 1.5), sapa=(6.0, 2.8, 1.6), cave=(7.6, 3.3, 1.6), bay=(8.4, 3.0, 1.6), nest=(9.0, 3.2, 1.6))
+POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 1.8, 1.5), paddy=(5.0, 2.1, 1.5), fort=(6.2, 2.5, 1.5), sapa=(6.0, 2.8, 1.6), cave=(7.6, 3.3, 1.6), bay=(8.4, 3.0, 1.6), nest=(9.0, 3.2, 1.6))
 have = {s["id"] for s in stages}
 nest = next(s for s in stages if s["id"] == "nest")
 stages = [s for s in stages if s["id"] != "nest"] + [dict(n, waves=[]) for n in NEW if n["id"] not in have] + [nest]

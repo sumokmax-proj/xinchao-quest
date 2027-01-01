@@ -54,7 +54,7 @@ import { DIRS, Grid, findSpawnCell, isCellFree, type Cell, type Dir, type MapDat
 import { getMap } from '../world/maps';
 import type * as THREE from 'three';
 import { defaultRng, pick } from './random';
-import { dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
+import { countFail, mercyGuard, dexProgress, heroStatsFor, recordAnswer, startHp } from './Progress';
 import { answerHeal, canEat, foodUse, hurtRegen, tickRegen, type Regen } from './Food';
 import { clearProgress, loadSave, persist, type SaveData } from './Save';
 import { Timers } from './Timers';
@@ -70,7 +70,7 @@ import { animatePickup, disposePickup, makePickup, type PickupModel } from '../r
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
-import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, stageWords, type StageData } from './Stages';
+import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
 
 const STAGES = stagesJson as StageData[];
 const WORDS = wordsJson as Word[];
@@ -285,6 +285,8 @@ export class Game {
   private ghostQueue: Word[] = [];
   private ghostOf = new Map<Goblin, Word>();
   private maxStreak = 0;
+  /** 거듭 져서 받는 도움 (받는 피해 감소 비율) */
+  private mercy = 0;
 
   /* ---------- 판 시작·끝 ---------- */
 
@@ -361,6 +363,8 @@ export class Game {
     this.endQuiz(false); // 지난 판의 결과 알림은 버림
     const pr = this.save.profile;
     this.fx = this.equippedFx();
+    this.mercy = this.hardData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
+    this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;
     this.maxStreak = 0;
     this.ghostOf.clear();
@@ -707,6 +711,7 @@ export class Game {
     Hud.setPlace(null);
     playMusic(STAGES[index].boss ? 'boss' : 'field');
     banner(this.stage.name + (hard ? ' · 심화' : ''), '웨이브 1 · ' + this.stage.waves[0].label);
+    if (this.mercy) toast(`<b>이번엔 덜 아파요</b> 받는 피해 -${Math.round(this.mercy * 100)}%`, 'good');
   }
 
   private beginRun(): void {
@@ -731,6 +736,7 @@ export class Game {
       // 이기면 남은 HP가 다음 스테이지로 이어진다. 지면 마을에서 깨어나므로 가득
       hpLost: win ? Math.max(0, p.maxHp - p.hp) : 0,
     };
+    if (!this.hardData) this.save.profile = countFail(this.save.profile, this.stageIndex, win);
     const stars = starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
     const got = badgesFor({ win, hurt: this.hurtCount, maxStreak: this.maxStreak, chests: this.device.chests, chestTotal: this.device.chestTotal, seconds });
     let fresh: BadgeId[] = [];
@@ -1144,7 +1150,7 @@ export class Game {
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
     const r = CONFIG.replay;
-    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, this.stage.hp);
+    const base = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, CONFIG.waveHpRamp));
     const stats = look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats, look);
     this.goblins.push(g);

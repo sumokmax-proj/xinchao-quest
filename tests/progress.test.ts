@@ -1,6 +1,7 @@
+import { CONFIG } from '../src/config';
 import { describe, expect, it } from 'vitest';
 import { expToNext, gainExp } from '../src/combat/rules';
-import { buildDex, buildWrongList, dexProgress, freshProfile, heroStatsFor, isCollected, recordAnswer, sanitizeProfile } from '../src/core/Progress';
+import { countFail, mercyGuard, buildDex, buildWrongList, dexProgress, freshProfile, heroStatsFor, isCollected, recordAnswer, sanitizeProfile } from '../src/core/Progress';
 import { clearProgress, defaultSave, parseSave } from '../src/core/Save';
 
 describe('레벨에서 능력치 계산', () => {
@@ -121,4 +122,19 @@ describe('배경음 악보', async () => {
     expect(noteFreq(s, 0, 1)).toBeCloseTo(s.root * 2);
   });
   it('8분음표 길이: 120bpm이면 0.25초', () => expect(eighth(120)).toBeCloseTo(0.25));
+});
+
+describe('거듭 지면 덜 아프게', () => {
+  const lose = (n: number, stage = 3) => Array.from({ length: n }).reduce<ReturnType<typeof freshProfile>>((p) => countFail(p, stage, false), freshProfile());
+  it('두 번 진 뒤부터, 질 때마다 조금씩, 최대까지만', () => {
+    expect(mercyGuard(lose(1), 3)).toBe(0);
+    expect(mercyGuard(lose(2), 3)).toBeCloseTo(CONFIG.mercy.perLoss);
+    expect(mercyGuard(lose(3), 3)).toBeCloseTo(CONFIG.mercy.perLoss * 2);
+    expect(mercyGuard(lose(20), 3)).toBe(CONFIG.mercy.max);
+  });
+  it('그 스테이지에서만, 이기면 사라진다. 다른 스테이지를 이겨도 남는다', () => {
+    expect(mercyGuard(lose(4), 2)).toBe(0);
+    expect(mercyGuard(countFail(lose(4), 3, true), 3)).toBe(0);
+    expect(mercyGuard(countFail(lose(4), 1, true), 3)).toBeGreaterThan(0);
+  });
 });

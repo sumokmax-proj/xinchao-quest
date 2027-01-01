@@ -258,15 +258,32 @@ async function checkTouch(page) {
   await page.waitForTimeout(250);
   const mid = (await snap(page)).player;
   if (mid.c === before.c && mid.r === before.r) problems.push('D-pad로 움직이지 않음');
-  // 스와이프하고 대고 있기: 오른쪽으로 두 칸 이상
-  await page.mouse.move(150, 360);
-  await page.mouse.down();
-  await page.mouse.move(210, 360, { steps: 6 });
-  await page.waitForTimeout(500);
-  await page.mouse.up();
-  await page.waitForTimeout(300);
-  const after = (await snap(page)).player;
-  if (after.c - mid.c < 2) problems.push(`스와이프하고 대고 있어도 계속 걷지 않음 (${mid.c} → ${after.c}칸)`);
+  // 스와이프하고 대고 있기: 세 칸이 비어 있는 쪽으로 밀어서 두 칸 이상 걷는지.
+  // 걷는 길에 몬스터가 들어오면 때리기가 되어 멈추는 것이 규칙이므로, 그때만 다시 해 본다 (세 번까지)
+  let after = mid;
+  for (let n = 0; n < 3; n++) {
+    const st = await snap(page);
+    const p = st.player;
+    const free = (c, r) => st.map[r]?.[c] === '.' && !st.goblins.some((g) => g.c === c && g.r === r);
+    const way = [DIRS[3], DIRS[2], DIRS[0], DIRS[1]].find((d) => [1, 2, 3].every((k) => free(p.c + d.dc * k, p.r + d.dr * k)));
+    if (!way || st.quiz) break; // 밀어 볼 빈 길이 없으면 이 확인은 건너뜀
+    await page.mouse.move(180, 360);
+    await page.mouse.down();
+    await page.mouse.move(180 + way.dc * 60, 360 + way.dr * 60, { steps: 6 });
+    await page.waitForTimeout(500);
+    const end = await snap(page); // 손을 떼기 전에 본다
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    after = (await snap(page)).player;
+    const went = (after.c - p.c) * way.dc + (after.r - p.r) * way.dr;
+    const met = !!end.quiz || end.goblins.some((g) => g.c === end.player.c + way.dc && g.r === end.player.r + way.dr);
+    console.log(`  스와이프 확인: ${way.dir} ${went}칸${met ? ' (몬스터를 만남)' : ''}`);
+    if (went >= 2) break;
+    if (!met) {
+      problems.push(`스와이프하고 대고 있어도 계속 걷지 않음 (${way.dir} ${went}칸)`);
+      break;
+    }
+  }
   await page.waitForTimeout(300);
   if ((await snap(page)).player.c !== after.c) problems.push('스와이프에서 손을 떼도 계속 걸음');
   return problems;

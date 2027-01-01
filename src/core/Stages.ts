@@ -106,6 +106,9 @@ export function scaleEnemy<T extends { hp: number; damage: number; exp: number; 
   } as T;
 }
 
+/** 웨이브 번호(0부터)에 따른 HP 배율. 첫 웨이브는 스테이지 값 그대로 */
+export const waveHp = (stageHp: number | undefined, wave: number, ramp: number): number => (stageHp ?? 1) * (1 + Math.max(0, wave) * ramp);
+
 /** 저장소 값 검사 */
 export function sanitizeStageRecords(raw: unknown): StageRecords {
   const out: StageRecords = {};

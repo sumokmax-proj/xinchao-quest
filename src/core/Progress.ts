@@ -19,6 +19,8 @@ export interface Profile {
   seconds: number; // 총 플레이 시간(초)
   ended: number; // 엔딩을 본 횟수
   hpLost: number; // 잃은 HP (0 = 가득). 스테이지가 끝나도 이어지고 마을에 가면 0 (결정 #30)
+  failStage: number; // 마지막으로 진 스테이지 번호(0부터)
+  fails: number; // 거기서 연속으로 진 횟수 (이기거나 다른 스테이지에서 지면 다시 셈)
 }
 
 /** 단어 하나의 학습 기록 (단어 도감). 처음 맞힌 순간 도감에 들어간다 */
@@ -30,7 +32,7 @@ export interface DexEntry {
 
 export type Dex = Record<string, DexEntry>;
 
-export const freshProfile = (): Profile => ({ level: 1, exp: 0, gold: 0, kills: 0, correct: 0, answered: 0, runs: 0, clears: 0, seconds: 0, ended: 0, hpLost: 0 });
+export const freshProfile = (): Profile => ({ level: 1, exp: 0, gold: 0, kills: 0, correct: 0, answered: 0, runs: 0, clears: 0, seconds: 0, ended: 0, hpLost: 0, failStage: 0, fails: 0 });
 
 /** 판을 시작할 때 HP: 잃은 만큼 빼되 최소 1 (마을에서 가득 채운 뒤면 hpLost = 0) */
 export const startHp = (maxHp: number, hpLost: number): number => Math.max(1, Math.min(maxHp, maxHp - hpLost));
@@ -39,6 +41,17 @@ export const startHp = (maxHp: number, hpLost: number): number => Math.max(1, Ma
 export function heroStatsFor(level: number, exp: number, p = CONFIG.player, l = CONFIG.level): HeroStats {
   const maxHp = p.maxHp + (level - 1) * l.maxHpPerLevel;
   return { level, exp, attack: p.attack + (level - 1) * l.attackPerLevel, hp: maxHp, maxHp };
+}
+
+/** 판이 끝났을 때 연속 패배 수. 다른 스테이지를 이긴 것은 막힌 곳의 기록을 지우지 않는다 (가서 재료를 모아 오는 중일 수 있음) */
+export function countFail(p: Profile, stage: number, win: boolean): Profile {
+  if (win) return p.failStage === stage ? { ...p, fails: 0 } : p;
+  return { ...p, failStage: stage, fails: p.failStage === stage ? p.fails + 1 : 1 };
+}
+
+/** 거듭 진 스테이지에서 받는 피해를 줄이는 비율 */
+export function mercyGuard(p: Profile, stage: number, m = CONFIG.mercy): number {
+  return p.failStage === stage && p.fails >= m.after ? Math.min(m.max, (p.fails - m.after + 1) * m.perLoss) : 0;
 }
 
 /** 도감에 들어 있나 (한 번이라도 맞혔나) */
@@ -81,6 +94,8 @@ export function sanitizeProfile(raw: unknown): Profile {
     seconds: num(r.seconds, 0, d.seconds),
     ended: num(r.ended, 0, d.ended),
     hpLost: num(r.hpLost, 0, d.hpLost),
+    failStage: num(r.failStage, 0, 0),
+    fails: num(r.fails, 0, 0),
   };
 }
 

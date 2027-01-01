@@ -156,6 +156,22 @@ describe('이름과 해설', () => {
   });
 });
 
+describe('마을 질문의 틀린 보기', () => {
+  const words = (s: string) => s.toLowerCase().replace(/[.,?!]/g, '').split(/\s+/);
+  it('질문마다 다르고, 정답으로 쓰이는 말은 틀린 보기에 나오지 않는다', () => {
+    const rights = new Set(V.questions.map((q) => q.right));
+    expect(new Set(V.questions.map((q) => q.wrong)).size).toBe(V.questions.length);
+    V.questions.forEach((q) => expect(rights.has(q.wrong), q.wrong).toBe(false));
+  });
+  it('질문과 이어지는 말이라 보기만 보고는 찍을 수 없다 (질문이나 정답과 같은 낱말이 있음)', () => {
+    V.questions.forEach((q) => expect(words(q.wrong).some((w) => [...words(q.q), ...words(q.right)].includes(w)), q.wrong).toBe(true));
+  });
+  it('틀리면 내가 고른 말의 뜻도 보여 준다', () => {
+    const q = V.questions[0];
+    expect(answerLines(q, true)[2]).toEqual({ vi: q.wrong, ko: q.wrongKo, picked: true });
+  });
+});
+
 describe('마을 도착 배너 문장', () => {
   const B = V.buildings;
   const by = (id: string) => B.find((b) => b.id === id)!;

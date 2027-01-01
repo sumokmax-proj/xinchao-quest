@@ -56,7 +56,9 @@ async function run(page, e) {
     const s = await snap();
     if (answer === null) return;
     need(s.dialog.asking && s.dialog.answer !== null, `${what}: 묻지 않음`);
+    await page.waitForTimeout(300); // 질문이 뜨고 0.25초 동안은 실수로 눌린 것으로 보고 답을 받지 않는다
     await page.keyboard.press((s.dialog.answer === 0) === answer ? 'ArrowLeft' : 'ArrowRight');
+    need(!(await snap()).dialog.asking, `${what}: 답을 눌렀는데 받지 않음`);
     await page.waitForTimeout(850);
     await fits(what + ' 답 뒤');
   };

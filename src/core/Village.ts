@@ -69,11 +69,14 @@ export interface TalkLine {
   vi: string;
   ko: string;
   strong?: boolean;
+  picked?: boolean; // 잘못 고른 말 (빨간 줄)
 }
-export function answerLines(q: VillageQuestion): TalkLine[] {
+/** wrong: 틀렸으면 내가 고른 말의 뜻도 함께 */
+export function answerLines(q: VillageQuestion, wrong = false): TalkLine[] {
   return [
     { vi: q.q, ko: q.ko },
     { vi: q.right, ko: q.rightKo, strong: true },
+    ...(wrong ? [{ vi: q.wrong, ko: q.wrongKo, picked: true }] : []),
   ];
 }
 

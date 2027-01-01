@@ -10,7 +10,7 @@ export interface DialogLink {
 export interface DialogExtra {
   titleKo?: string;
   badge?: string;
-  lines?: { vi: string; ko: string; strong?: boolean }[];
+  lines?: { vi: string; ko: string; strong?: boolean; picked?: boolean }[];
 }
 
 /**
@@ -151,7 +151,7 @@ export class Dialog {
     box.replaceChildren();
     for (const line of x.lines ?? []) {
       const row = document.createElement('div');
-      row.className = line.strong ? 'tline strong' : 'tline';
+      row.className = line.strong ? 'tline strong' : line.picked ? 'tline picked' : 'tline';
       const vi = document.createElement('b');
       vi.lang = 'vi';
       vi.textContent = line.vi;

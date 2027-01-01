@@ -900,7 +900,7 @@ export class Game {
         setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold), lines: answerLines(q) }), 700);
       } else {
         sfx.bad();
-        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q) }), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q, true) }), 700);
       }
       this.refreshNpcLabels();
     }, () => {

@@ -26,6 +26,9 @@ export const MONSTER_COLOR: Record<EnemyKind, string> = {
   skelArcher: '#e9e4d4',
   troll: '#6f8f6a',
   ogre: '#d9a273',
+  goat: '#e8e2d2',
+  bat: '#6a4a8a',
+  crab: '#e0603a',
   dragon: '#b8322a',
 };
 
@@ -299,8 +302,96 @@ export function makeMonster(kind: EnemyKind): GoblinModel {
   return model;
 }
 
+/** 산염소: 크림색 털뭉치, 뒤로 크게 말린 갈색 뿔 두 개, 턱수염. 머리(club)로 들이받는다 */
+function makeGoat(): GoblinModel {
+  const g = new THREE.Group();
+  const wool = flashMat('#e8e2d2');
+  const face = flashMat('#5a4a40');
+  const horn = flashMat('#9a7444');
+  part(g, ball(0.27), wool, [0, 0.46, -0.08], [1, 0.9, 1.3]);
+  for (const [x, z] of [[-0.14, -0.28], [0.14, -0.28], [-0.14, 0.14], [0.14, 0.14]] as const) part(g, cyl(0.05, 0.04, 0.3), face, [x, 0.15, z]);
+  part(g, cone(0.07, 0.18), wool, [0, 0.58, -0.44], [1, 1, 1], [-0.9, 0, 0]);
+  const club = new THREE.Group();
+  club.position.set(0, 0.62, 0.26);
+  g.add(club);
+  part(club, ball(0.15), face, [0, 0, 0.08], [0.85, 0.9, 1.25]);
+  part(club, ball(0.13), wool, [0, 0.1, 0]);
+  part(club, cone(0.05, 0.18), wool, [0, -0.17, 0.16], [1, 1, 1], [Math.PI, 0, 0]);
+  for (const x of [-1, 1]) {
+    part(club, tube([[x * 0.07, 0.14, 0.02], [x * 0.16, 0.32, -0.08], [x * 0.3, 0.3, -0.26], [x * 0.34, 0.12, -0.3]], 0.05), horn, [0, 0, 0]);
+    part(club, ball(0.03), mat('#ffe06b'), [x * 0.1, 0.05, 0.2]);
+  }
+  return finish(g, club, 1.15, [wool, face, horn]);
+}
+
+/** 박쥐: 공중에 뜬 작은 보라 몸통, 몸보다 세 배 넓은 펼친 날개(파닥임), 큰 귀 */
+function makeBat(): GoblinModel {
+  const g = new THREE.Group();
+  const fur = flashMat('#6a4a8a');
+  const skin = flashMat('#c48ad0');
+  part(g, ball(0.17), fur, [0, 0.62, 0], [1, 1.05, 0.95]);
+  for (const x of [-1, 1]) {
+    part(g, cone(0.07, 0.2), fur, [x * 0.1, 0.84, 0]);
+    part(g, ball(0.035), mat('#ffe06b'), [x * 0.07, 0.67, 0.15]);
+    part(g, cone(0.02, 0.07), mat('#ffffff'), [x * 0.04, 0.53, 0.14], [1, 1, 1], [Math.PI, 0, 0]);
+  }
+  const wings = new THREE.Group();
+  wings.position.y = 0.66;
+  for (const x of [-1, 1]) {
+    const w = new THREE.Group();
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.1);
+    shape.lineTo(x * 0.3, 0.26);
+    shape.lineTo(x * 0.62, 0.08);
+    shape.lineTo(x * 0.48, -0.1);
+    shape.lineTo(x * 0.34, -0.02);
+    shape.lineTo(x * 0.2, -0.16);
+    shape.lineTo(0, -0.08);
+    const m = skin.clone();
+    m.side = THREE.DoubleSide;
+    part(w, new THREE.ShapeGeometry(shape), m, [x * 0.1, 0, 0], [1, 1, 1], [-Math.PI / 2, 0, 0]);
+    wings.add(w);
+  }
+  g.add(wings);
+  const club = new THREE.Group();
+  g.add(club);
+  const model = finish(g, club, 1.15, [fur, skin]);
+  model.wings = wings;
+  return model;
+}
+
+/** 게: 납작하고 옆으로 넓은 주황 등딱지, 몸 양옆의 큰 집게, 위로 솟은 눈 */
+function makeCrab(): GoblinModel {
+  const g = new THREE.Group();
+  const shell = flashMat('#e0603a');
+  const pale = flashMat('#ffd9b0');
+  part(g, ball(0.3), shell, [0, 0.28, 0], [1.25, 0.6, 0.9]);
+  part(g, ball(0.28), pale, [0, 0.2, 0.03], [1.1, 0.5, 0.85]);
+  for (const x of [-1, 1]) {
+    for (const z of [-0.18, 0, 0.18]) part(g, cyl(0.03, 0.02, 0.34), shell, [x * 0.42, 0.14, z - 0.05], [1, 1, 1], [0, 0, x * 1.0]);
+    part(g, cyl(0.02, 0.02, 0.2), shell, [x * 0.1, 0.5, 0.14]);
+    part(g, ball(0.055), mat('#1a1a1a'), [x * 0.1, 0.61, 0.14]);
+  }
+  const club = new THREE.Group();
+  club.position.set(0, 0.3, 0.1);
+  g.add(club);
+  for (const x of [-1, 1]) {
+    part(club, cyl(0.06, 0.06, 0.24), shell, [x * 0.42, 0, 0.08], [1, 1, 1], [0, 0, x * 1.3]);
+    part(club, ball(0.16), shell, [x * 0.58, 0.06, 0.16], [0.9, 0.7, 1.2]);
+    part(club, cone(0.07, 0.24), pale, [x * 0.52, 0.08, 0.36], [1, 1, 1], [1.5, 0, 0]);
+    part(club, cone(0.06, 0.2), pale, [x * 0.66, 0.08, 0.34], [1, 1, 1], [1.5, 0, 0]);
+  }
+  return finish(g, club, 0.95, [shell, pale]);
+}
+
 function buildMonster(kind: EnemyKind): GoblinModel {
   switch (kind) {
+    case 'goat':
+      return makeGoat();
+    case 'bat':
+      return makeBat();
+    case 'crab':
+      return makeCrab();
     case 'monkey':
       return makeMonkey();
     case 'buffalo':

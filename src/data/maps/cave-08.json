@@ -1,0 +1,127 @@
+{
+ "name": "짱안 동굴 뱃길",
+ "legend": {
+  ".": "걸을 수 있음",
+  "R": "바위",
+  "W": "물",
+  "X": "돌벽",
+  "=": "구역 문",
+  "o": "항아리",
+  "C": "보물상자",
+  "r": "강"
+ },
+ "theme": "cave",
+ "rows": [
+  "XXXXXXXXXXX",
+  "X.........X",
+  "X.........X",
+  "X..R...R..X",
+  "X.........X",
+  "X.........X",
+  "X.........X",
+  "X.........X",
+  "X..R...R..X",
+  "X.........X",
+  "X.........X",
+  "X.........X",
+  "XXXX...XXXX",
+  "XXXX...XXXX",
+  "X.........X",
+  "XrrrrrrrrrX",
+  "X...XXX...X",
+  "X.o.XCX.o.X",
+  "X...o.o...X",
+  "X.........X",
+  "XrrrrrrrrrX",
+  "XrrrrrrrrrX",
+  "X.........X",
+  "X..R...R..X",
+  "X.........X",
+  "XXXX...XXXX",
+  "XXXX===XXXX",
+  "X.........X",
+  "X.W.....W.X",
+  "X.W.....W.X",
+  "X.........X",
+  "X....R....X",
+  "X.........X",
+  "X.W.....W.X",
+  "X.W..o..W.X",
+  "X.........X",
+  "X.........X",
+  "XXXXXXXXXXX"
+ ],
+ "start": {
+  "c": 5,
+  "r": 36
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 27,
+  "maxR": 33
+ },
+ "zones": [
+  {
+   "minR": 26,
+   "maxR": 37,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 27,
+    "maxR": 33
+   },
+   "rocks": {
+    "every": 6,
+    "density": 0.18
+   }
+  },
+  {
+   "minR": 13,
+   "maxR": 25,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 16,
+    "maxR": 19
+   }
+  },
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 1,
+    "maxR": 8
+   },
+   "rocks": {
+    "every": 4.2,
+    "density": 0.3
+   }
+  }
+ ],
+ "rivers": [
+  {
+   "pattern": "BB..BB...",
+   "dir": 1,
+   "step": 0.6,
+   "kind": "boat",
+   "r": 15
+  },
+  {
+   "pattern": "BB..BB...",
+   "dir": -1,
+   "step": 0.65,
+   "kind": "boat",
+   "r": 20
+  },
+  {
+   "pattern": "BBB..BB..",
+   "dir": 1,
+   "step": 0.7,
+   "kind": "boat",
+   "r": 21
+  }
+ ]
+}

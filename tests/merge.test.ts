@@ -14,6 +14,18 @@ const meshes = (o: THREE.Object3D) => {
 };
 
 describe('같은 재질 조각 합치기 (드로우콜 줄이기)', () => {
+  it('점마다 색이 다른 재질(화로 불빛)은 합쳐도 색을 잃지 않는다', () => {
+    const root = new THREE.Group();
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+    for (const x of [0, 3]) {
+      const mesh = box('#fff', x, m);
+      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 3).fill(0.5), 3));
+      root.add(mesh);
+    }
+    mergeByMaterial(root);
+    expect(meshes(root)).toHaveLength(1);
+    expect(meshes(root)[0].geometry.getAttribute('color').getX(0)).toBeCloseTo(0.5);
+  });
   it('같은 색은 하나로 합치고, 놓인 자리는 그대로', () => {
     const root = new THREE.Group();
     const nested = new THREE.Group();

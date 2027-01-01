@@ -14,6 +14,18 @@ const LEGACY_LIGHT = Math.PI;
 
 export const mat = (color: THREE.ColorRepresentation): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ color });
 
+/** 화로 둘레 바닥의 주황 불빛: 가운데가 밝고 끝으로 갈수록 사라지는 원 (더하기 섞기라 바닥만 밝아짐) */
+function glowDisc(): THREE.Mesh {
+  const geo = new THREE.CircleGeometry(2.3, 28);
+  const n = geo.attributes.position.count;
+  const col = new Float32Array(n * 3);
+  col.set([0.36, 0.17, 0.05], 0); // 0번 점이 가운데, 나머지는 검정(= 아무것도 안 더함)
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+
 export function createRenderer(): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -89,7 +101,7 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
       m.makeTranslation(grid.worldX(c), SUNK.has(ch) ? -0.36 : -0.15, grid.worldZ(r));
       tiles.setMatrixAt(i, m);
       if (SUNK.has(ch)) col.set(theme.water);
-      else if (ch === 't') col.set('#d9c48a');
+      else if (ch === 't') col.set('#c9ae72');
       else if (ch === 'w') col.set('#7d6a45');
       else col.set(ch === 'T' || ch === 'X' ? theme.edge : theme.ground[(r + c) % 2]);
       col.offsetHSL(0, 0, (rng() - 0.5) * 0.03);
@@ -155,6 +167,21 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
         leaf.position.set(ox, 1.7 * h, oz);
         g.add(leaf);
       }
+      add(g, x, z, shadow);
+    } else if (theme.tree === 'karst') {
+      // 석회암 봉우리: 회색 뾰족 바위에 초록 덤불 모자. 바깥은 드문드문 (바다·동굴이 보이게)
+      if (!shadow && rng() < 0.62) return;
+      const g = new THREE.Group();
+      const h = rand(rng, 0.9, 1.7);
+      const peak = new THREE.Mesh(rockG, trunkM);
+      peak.scale.set(1.25, h * 1.5, 1.25);
+      peak.position.y = h * 0.4;
+      g.add(peak);
+      const cap = new THREE.Mesh(roundG, rng() < 0.5 ? leafA : leafB);
+      cap.scale.set(0.75, 0.4, 0.75);
+      cap.position.y = h * 0.82;
+      g.add(cap);
+      g.rotation.y = rand(rng, 0, 6);
       add(g, x, z, shadow);
     } else if (shadow && prop('tree_single_A')) {
       const t = prop(rng() < 0.5 ? 'tree_single_A' : 'tree_single_B')!;
@@ -258,15 +285,17 @@ export function buildMap(scene: THREE.Scene, grid: Grid, theme: Theme): THREE.Gr
         g.add(flame);
         add(g, x, z);
         flame.castShadow = false;
-        const light = new THREE.PointLight(0xff8a3a, 1.6 * LEGACY_LIGHT, 5, 1.6);
-        light.position.set(x, 1, z);
-        root.add(light);
+        // 불빛은 진짜 조명 대신 바닥의 빛 무늬로 (조명은 화면의 모든 점에서 계산해서 폰에서 느려짐)
+        const glow = glowDisc();
+        glow.position.set(x, 0.03, z);
+        root.add(glow);
       }
     }
 
   // 맵 바깥 나무: 맵 끝에서 카메라가 멈춰도 HUD·D-pad 뒤로 보이는 바깥이 빈 바닥이 아니게 (위 4줄, 아래 6줄, 양옆 2줄)
   const OUT = { top: 4, bottom: 6, side: 2 };
   const outerY = -0.31; // 바깥 바닥(outer) 높이에 맞춤
+  if (theme.tree === 'karst') outer.position.y = -0.34;
   for (let r = -OUT.top; r < grid.height + OUT.bottom; r++)
     for (let c = -OUT.side; c < grid.width + OUT.side; c++) {
       if (grid.inBounds(c, r)) continue;

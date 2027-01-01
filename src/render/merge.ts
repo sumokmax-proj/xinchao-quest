@@ -33,7 +33,7 @@ export function mergeByMaterial(parent: THREE.Object3D, opts: { skip?: ReadonlyS
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
       // 합치려면 모든 조각의 속성이 같아야 한다: 위치·방향(+ 그림이 있으면 uv)만 남긴다
       for (const name of Object.keys(g.attributes)) {
-        if (name !== 'position' && name !== 'normal' && !(name === 'uv' && material.map)) g.deleteAttribute(name);
+        if (name !== 'position' && name !== 'normal' && !(name === 'uv' && material.map) && !(name === 'color' && material.vertexColors)) g.deleteAttribute(name);
       }
       for (const name of Object.keys(g.attributes)) g.setAttribute(name, toFloat(g.getAttribute(name) as THREE.BufferAttribute));
       g.morphAttributes = {};

@@ -11,6 +11,8 @@ export interface StageData {
   topics: string[];
   /** 적 HP·보상 배율 (1 = 기본) */
   power: number;
+  /** HP만 더 곱하는 배율 (없으면 1). 전투를 길게 하되 EXP·골드는 그대로 두려고 따로 둔다 */
+  hp?: number;
   /** 적 공격 피해 배율 (1 = 기본) */
   damage: number;
   waves: WaveData[];
@@ -18,6 +20,10 @@ export interface StageData {
   boss?: boolean;
   /** 오답노트 단어가 나올 확률 (없으면 quiz.reviewChance) */
   review?: number;
+  /** 회화 스테이지 (7~10): 복습으로 섞는 것도 회화 주제만. 오답 보기는 짝 문장 */
+  phrases?: boolean;
+  /** 오답 보기를 같은 주제에서 (4스테이지부터) */
+  related?: boolean;
 }
 
 /** 스테이지별 기록 (저장됨) */
@@ -39,6 +45,8 @@ export type StageRecords = Record<string, StageRecord>;
 export function isUnlocked(stages: readonly StageData[], records: StageRecords, index: number): boolean {
   if (index <= 0) return true;
   if (index >= stages.length) return false;
+  // 예전에 깬 스테이지는 사이에 새 스테이지가 생겨도 계속 열려 있다
+  if ((records[stages[index].id]?.clears ?? 0) > 0) return true;
   return (records[stages[index - 1].id]?.clears ?? 0) > 0;
 }
 
@@ -63,15 +71,15 @@ interface TopicWord {
 /**
  * 스테이지에서 낼 단어 묶음.
  * main: 이 스테이지 주제 단어 / older: 앞 스테이지들 주제 단어 (복습용)
- * 주제가 비어 있는 스테이지(마지막)는 모든 단어가 main.
+ * 주제가 비어 있는 스테이지(고블린 요새)는 앞 스테이지들의 단어 전부가 main.
+ * 회화 스테이지(phrases)의 older는 회화 주제만 (7스테이지부터는 회화 표현만, stage-design.md 5절)
  */
 export function stageWords<W extends TopicWord>(words: readonly W[], stages: readonly StageData[], index: number): { main: W[]; older: W[] } {
   const st = stages[index];
-  if (!st.topics.length) return { main: words.slice(), older: [] };
   const main = words.filter((w) => w.topic !== undefined && st.topics.includes(w.topic));
-  const olderTopics = new Set(stages.slice(0, index).flatMap((s) => s.topics));
+  const olderTopics = new Set(stages.slice(0, index).filter((s) => !st.phrases || s.phrases).flatMap((s) => s.topics));
   const older = words.filter((w) => w.topic !== undefined && olderTopics.has(w.topic) && !st.topics.includes(w.topic));
-  return { main, older };
+  return st.topics.length ? { main, older } : { main: older, older: [] };
 }
 
 /** 이번 문제를 어느 묶음에서 낼지: olderChance 확률로 앞 스테이지 단어까지 섞은 묶음 */
@@ -84,10 +92,10 @@ export function pickPool<W>(pools: { main: W[]; older: W[] }, rng: Rng, olderCha
  * 적 능력치에 스테이지 배율 적용 (반올림).
  * EXP는 배율의 제곱근만큼만 늘린다 (그대로 곱하면 레벨이 배율보다 빨리 올라 뒤 스테이지가 오히려 쉬워짐)
  */
-export function scaleEnemy<T extends { hp: number; damage: number; exp: number; gold: number }>(stats: T, power: number, damage: number = power): T {
+export function scaleEnemy<T extends { hp: number; damage: number; exp: number; gold: number }>(stats: T, power: number, damage: number = power, hp = 1): T {
   return {
     ...stats,
-    hp: Math.round(stats.hp * power),
+    hp: Math.round(stats.hp * power * hp),
     damage: Math.round(stats.damage * damage),
     exp: Math.round(stats.exp * Math.sqrt(power)),
     gold: Math.round((stats.gold * power) / 500) * 500, // 동(đồng)은 500 단위로

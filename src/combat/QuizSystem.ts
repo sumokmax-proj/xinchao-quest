@@ -6,6 +6,8 @@ export interface Word {
   vi: string;
   ko: string;
   topic?: string;
+  /** 비슷한 상황의 짝 문장 (회화 표현의 헷갈리는 오답 보기) */
+  pair?: string;
   status?: string; // "check": Claude 1차 검수에서 자신이 없어 사람 확인이 필요한 것 (note에 이유)
 }
 
@@ -51,6 +53,7 @@ export function toneSiblings(words: readonly Word[], word: Word): Word[] {
  * 2지선다 문제 만들기. 40% 확률로 오답노트 단어를 먼저 낸다.
  * 고른 단어에 성조만 다른 짝이 있으면 toneChance 확률로 성조 구별 문제를 낸다.
  * force: 이 단어를 낸다 (부활한 복습 단어). 오답 보기는 words에서 고른다.
+ * related: 오답 보기를 정답과 관련 있는 것으로 (회화는 짝 문장, 단어는 같은 주제). 뒤 스테이지의 난이도 (stage-design.md 5절)
  */
 export function makeQuestion(
   words: readonly Word[],
@@ -59,6 +62,7 @@ export function makeQuestion(
   reviewChance: number = CONFIG.quiz.reviewChance,
   toneChance: number = CONFIG.quiz.toneChance,
   force?: Word,
+  related = false,
 ): Question {
   if (words.length < 2) throw new Error('퀴즈에는 단어가 2개 이상 필요');
   const wrongKeys = Object.keys(note);
@@ -74,9 +78,9 @@ export function makeQuestion(
     const [a, b] = shuffle(rng, [word.vi, sib.vi]);
     return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: '성조 주의 · 베트남어로?', options: [a, b], answer: word.vi };
   }
-  let other: Word;
   // 같은 단어나 뜻·글자가 같은 단어는 오답 보기로 쓰지 않는다
-  do other = pick(rng, words);
+  let other = related ? relatedFoil(words, word, rng) : undefined;
+  if (!other) do other = pick(rng, words);
   while (other.vi === word.vi || other.ko === word.ko);
   const viToKo = rng() < 0.5;
   const [a, b] = shuffle(rng, viToKo ? [word.ko, other.ko] : [word.vi, other.vi]);
@@ -89,6 +93,14 @@ export function makeQuestion(
     options: [a, b],
     answer: viToKo ? word.ko : word.vi,
   };
+}
+
+/** 정답과 관련 있는 오답 보기: 짝 문장(similarChance) → 같은 주제의 다른 말. 없으면 undefined */
+function relatedFoil(words: readonly Word[], word: Word, rng: Rng): Word | undefined {
+  const pair = word.pair ? words.find((w) => w.vi === word.pair) : undefined;
+  if (pair && rng() < CONFIG.quiz.similarChance) return pair;
+  const same = words.filter((w) => w.topic === word.topic && w.vi !== word.vi && w.ko !== word.ko);
+  return same.length ? pick(rng, same) : undefined;
 }
 
 /** side: 0 왼쪽, 1 오른쪽, null 시간 초과 */

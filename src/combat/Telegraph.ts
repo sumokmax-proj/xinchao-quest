@@ -11,9 +11,11 @@ import { CONFIG } from '../config';
  * - pounce: 한 칸 떨어진 곳에서 2칸 뛰어들기 (늑대). 사이 칸 + 노리는 칸 → 옆으로 피한다
  * - smash3: 앞칸을 가운데로 3×3 내려찍기 (오우거) → 두 칸 떨어진다
  * - charge: 일직선 돌진 (오우거). 줄 전체 → 줄에서 벗어난다
+ * - cross:  노린 칸을 가운데로 십자 (박쥐 급강하) → 대각선으로 피한다
+ * - sides:  자기 양옆 두 칸씩 (게 집게) → 위아래로 비키고, 위아래에서 때린다
  * - breath·tail·gust·meteor: 용의 공격 (칸은 entities/dragonBrain.ts가 계산)
  */
-export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce' | 'smash3' | 'charge' | 'breath' | 'tail' | 'gust' | 'meteor';
+export type AttackPattern = 'single' | 'line2' | 'wide' | 'ranged' | 'slam' | 'pounce' | 'smash3' | 'charge' | 'cross' | 'sides' | 'breath' | 'tail' | 'gust' | 'meteor';
 
 /** 빨간 예고. 시간이 다 되면 그 칸들 중 하나에 플레이어가 아직 있을 때만 맞는다. */
 export interface TelegraphState {
@@ -81,6 +83,18 @@ export function attackCells(pattern: AttackPattern, me: Cell, target: Cell, isBl
         if (!open(c)) break;
         out.push(c);
       }
+      return out;
+    }
+    case 'cross':
+      return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([c, r]) => ({ c: target.c + c, r: target.r + r })).filter((c) => open(c) && !(c.c === me.c && c.r === me.r));
+    case 'sides': {
+      const out: Cell[] = [];
+      for (const s of [-1, 1])
+        for (let i = 1; i <= range; i++) {
+          const c = { c: me.c + s * i, r: me.r };
+          if (!open(c)) break;
+          out.push(c);
+        }
       return out;
     }
     case 'breath':

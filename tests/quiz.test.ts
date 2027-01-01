@@ -101,6 +101,32 @@ describe('성조 구별 문제', () => {
   });
 });
 
+describe('헷갈리는 오답 보기 (뒤 스테이지)', () => {
+  const phrases = (words as Word[]).filter((w) => w.pair);
+  it('회화 표현의 짝은 서로를 가리키고, 뜻이 다르다', () => {
+    expect(phrases.length).toBeGreaterThanOrEqual(24);
+    for (const w of phrases) {
+      const p = phrases.find((x) => x.vi === w.pair)!;
+      expect(p, w.vi).toBeDefined();
+      expect(p.pair).toBe(w.vi);
+      expect(p.topic).toBe(w.topic);
+      expect(p.ko).not.toBe(w.ko);
+    }
+  });
+  it('회화 표현은 5초 안에 읽게 짧다 (22자 이하)', () => phrases.forEach((w) => expect(w.vi.length, w.vi).toBeLessThanOrEqual(22)));
+  it('related면 오답 보기는 늘 같은 주제, 대부분은 짝 문장', () => {
+    let pair = 0;
+    for (let i = 0; i < 400; i++) {
+      const q = makeQuestion(phrases, {}, Math.random, 0, 0, undefined, true);
+      const other = q.options.find((o) => o !== q.answer)!;
+      const w = phrases.find((x) => x.vi === other || x.ko === other)!;
+      expect(w.topic).toBe(q.word.topic);
+      if (q.word.pair === w.vi) pair++;
+    }
+    expect(pair).toBeGreaterThan(240);
+  });
+});
+
 describe('정답 판정', () => {
   const q = makeQuestion(W, {}, seq(0, 0.4, 0.3, 0.9));
   const right = q.options.indexOf(q.answer) as 0 | 1;

@@ -1,0 +1,100 @@
+{
+ "name": "사파 안개 고개",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "R": "바위",
+  "P": "논",
+  "=": "구역 문",
+  "o": "항아리",
+  "C": "보물상자",
+  "i": "등불",
+  "g": "쇠창살"
+ },
+ "theme": "sapa",
+ "rows": [
+  "TTTTTTTTTTT",
+  "T.........T",
+  "T.........T",
+  "T.R.....R.T",
+  "T.........T",
+  "T.........T",
+  "T...PPP...T",
+  "T.........T",
+  "T.........T",
+  "T.R.....R.T",
+  "T.........T",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTTgggTTTT",
+  "T.........T",
+  "Ti.PPPPP..T",
+  "TPPP...P.iT",
+  "T...o.....T",
+  "T.PPPPP.PPT",
+  "T........CT",
+  "TPP.PPPPPPT",
+  "T.........T",
+  "T.PPPPP.P.T",
+  "Ti..o...P.T",
+  "TPPPPPP.P.T",
+  "T.........T",
+  "TTTT...TTTT",
+  "TTTT===TTTT",
+  "T.........T",
+  "TPPP...PPPT",
+  "T.........T",
+  "T.........T",
+  "T.PP...PP.T",
+  "T.........T",
+  "T.........T",
+  "TPPP...PPPT",
+  "T....o....T",
+  "T.........T",
+  "T.........T",
+  "TTTTTTTTTTT"
+ ],
+ "start": {
+  "c": 5,
+  "r": 38
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 28,
+  "maxR": 34
+ },
+ "zones": [
+  {
+   "minR": 27,
+   "maxR": 39,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 28,
+    "maxR": 34
+   }
+  },
+  {
+   "minR": 13,
+   "maxR": 26,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 14,
+    "maxR": 22
+   },
+   "fog": 2.6
+  },
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 1,
+    "maxR": 8
+   }
+  }
+ ]
+}

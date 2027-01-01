@@ -47,10 +47,10 @@
 src/
   main.ts            진입점, 게임 루프
   config.ts          밸런스 수치 전부 (이동 속도, 쿨다운, HP, 회복률, 퀴즈 시간 ...)
-  core/              Game, Input, Timers, Save
-  world/             Grid(맵·점유), MapLoader, CameraRig
+  core/              Game, Input, Timers, Save, StageFlow(구역·웨이브 흐름)
+  world/             Grid(맵·점유), MapLoader, CameraRig, devices(항아리·문·강 규칙)
   entities/          Player, Goblin
-  combat/            BumpAttack, Telegraph, QuizSystem
+  combat/            BumpAttack, Telegraph, QuizSystem, Hazards(함정)
   render/            모델(임시 도형 → 나중에 glTF), Effects, PixelPass
   ui/                Hud, QuizBubble, DPad, Overlays, Toasts
   audio/             Sfx(WebAudio), Voice(베트남어 TTS)
@@ -124,4 +124,6 @@ tests/               순수 로직 단위 테스트 (vitest)
 ## 명령어 (1단계에서 만들 것)
 - `npm run dev` 개발 서버 · `npm run build` 빌드 · `npm run preview` 빌드 확인
 - `npm run typecheck` 타입 검사 · `npm test` 단위 테스트
+- `npm run sim -- --stage 4,5 --runs 12` 빠른 모의 플레이 (화면 없이 클리어율·시간을 많이 잰다. 난이도 조정용)
+- 맵·웨이브는 `scripts/maps/build.py`, `stages.py`의 그림·표를 고치고 실행하면 JSON이 만들어진다
 - `npm run playtest` 자동 플레이 점검 (봇이 끝까지 플레이, 리포트·스크린샷은 `playtest-output/`)

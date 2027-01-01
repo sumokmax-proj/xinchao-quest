@@ -257,6 +257,185 @@ T.........T
 T.........T""", spawn=(1, 7)),
 ])
 
+# 7. 사파 안개 고개: 등불을 켜면 안개가 걷힘
+build("sapa-07", "사파 안개 고개", "sapa", [
+  dict(rows="""
+T.........T
+T.........T
+T.R.....R.T
+T.........T
+T.........T
+T...PPP...T
+T.........T
+T.........T
+T.R.....R.T
+T.........T
+T.........T
+TTTT...TTTT""", spawn=(0, 7)),
+  dict(fog=2.6, rows="""
+TTTTgggTTTT
+T.........T
+Ti.PPPPP..T
+TPPP...P.iT
+T...o.....T
+T.PPPPP.PPT
+T........CT
+TPP.PPPPPPT
+T.........T
+T.PPPPP.P.T
+Ti..o...P.T
+TPPPPPP.P.T
+T.........T
+TTTT...TTTT""", spawn=(1, 9)),
+  dict(rows="""
+TTTT===TTTT
+T.........T
+TPPP...PPPT
+T.........T
+T.........T
+T.PP...PP.T
+T.........T
+T.........T
+TPPP...PPPT
+T....o....T
+T.........T
+T.........T""", spawn=(1, 7)),
+])
+
+# 8. 짱안 동굴 뱃길: 떨어지는 종유석, 빠른 쪽배
+build("cave-08", "짱안 동굴 뱃길", "cave", [
+  dict(edge="X", rocks={"every": 4.2, "density": 0.3}, rows="""
+X.........X
+X.........X
+X..R...R..X
+X.........X
+X.........X
+X.........X
+X.........X
+X..R...R..X
+X.........X
+X.........X
+X.........X
+XXXX...XXXX""", spawn=(0, 7)),
+  dict(rows="""
+XXXX...XXXX
+X.........X
+XrrrrrrrrrX
+X...XXX...X
+X.o.XCX.o.X
+X...o.o...X
+X.........X
+XrrrrrrrrrX
+XrrrrrrrrrX
+X.........X
+X..R...R..X
+X.........X
+XXXX...XXXX""", spawn=(3, 6)),
+  dict(rocks={"every": 6, "density": 0.18}, rows="""
+XXXX===XXXX
+X.........X
+X.W.....W.X
+X.W.....W.X
+X.........X
+X....R....X
+X.........X
+X.W.....W.X
+X.W..o..W.X
+X.........X
+X.........X""", spawn=(1, 7)),
+], rivers=[dict(at=(1, 2), pattern="BB..BB...", dir=1, step=0.6, kind="boat"), dict(at=(1, 7), pattern="BB..BB...", dir=-1, step=0.65, kind="boat"), dict(at=(1, 8), pattern="BBB..BB..", dir=1, step=0.7, kind="boat")])
+
+# 9. 하롱베이: 모래톱이 밀물에 잠김
+build("bay-09", "하롱베이", "bay", [
+  dict(edge="W", rows="""
+WWtttttttWW
+WttttttttTW
+Wtt.....ttW
+Wtt.....ttW
+Wt..R.R..tW
+Wt.......tW
+Wt.......tW
+Wt..R.R..tW
+Wtt.....ttW
+Wtt.....ttW
+WWW.....WWW
+WWWW...WWWW""", spawn=(2, 9)),
+  dict(rows="""
+WWWWtttWWWW
+WWWWtttWWWW
+W...ttt...W
+W.C.WWW.o.W
+W...WWW...W
+WtttWWWtttW
+WtttWWWtttW
+W.........W
+W....T....W
+WWttWWWttWW
+WWttWWWttWW
+W.........W
+W..o......W
+WWWW...WWWW""", spawn=(2, 12)),
+  dict(rows="""
+WWWW===WWWW
+W.........W
+W.R.....R.W
+W.........W
+Wtt.....ttW
+Wtt.....ttW
+W.........W
+W..B...B..W
+W.........W
+W....o....W
+W.........W""", spawn=(1, 7)),
+])
+
+# 10. 탕롱 성채: 배운 장치가 모두. 마지막은 용의 방
+build("citadel-10", "탕롱 성채", "nest", [
+  dict(edge="X", rows="""
+X.........X
+X.F.....F.X
+X.........X
+X.........X
+X.........X
+X.........X
+X.........X
+X.........X
+X.F.....F.X
+X.........X
+X.........X
+XXX.....XXX""", spawn=(0, 6)),
+  dict(rocks={"every": 7, "density": 0.15}, rows="""
+XXXXgggXXXX
+X.........X
+X333333333X
+X222222222X
+X.........X
+XL.XX.XX.LX
+XXXXo.oXXXX
+X.........X
+X.X1X.X1X.X
+XCX1X.X1X.X
+XoX.X.X.X.X
+X.........X
+X222222222X
+X333333333X
+X.........X
+XXXX...XXXX""", spawn=(4, 11)),
+  dict(rows="""
+XXXX===XXXX
+X.........X
+X.F.....F.X
+X.........X
+X..X...X..X
+X.........X
+X...111...X
+X.........X
+X.R.....R.X
+X....o....X
+X.........X
+X.........X""", spawn=(1, 7)),
+])
+
 # 6. 고블린 요새: 가시 박자, 성문 레버, 왕의 방
 build("fort-06", "고블린 요새", "fort", [
   dict(edge="X", rows="""

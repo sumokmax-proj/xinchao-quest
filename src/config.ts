@@ -289,7 +289,63 @@ export const CONFIG = {
       phases: [],
       ai: 'ogre',
     },
-    /** 7스테이지 탕롱 성채의 최종 보스. HP 70%·40%마다 단계 퀴즈, 단계마다 공격이 늘어남, 마지막은 3문제 연속 */
+    /** 산염소 (사파 안개 고개): 같은 줄이면 멀리서 들이받고, 맞으면 두 칸 밀려난다 */
+    goat: {
+      hp: 42,
+      damage: 9,
+      telegraph: 0.9,
+      attackRecover: 1.5,
+      moveDuration: 0.26,
+      chaseStepDelay: 0.55,
+      quizCount: 1,
+      exp: 18,
+      gold: 5000,
+      scale: 1.05,
+      pattern: 'single',
+      range: 4, // 들이받기 거리
+      name: '산염소',
+      phases: [],
+      ai: 'ram',
+      push: 2, // 맞으면 밀려나는 칸
+      leapCooldown: 3.5, // 들이받기 사이 간격
+    },
+    /** 박쥐 (짱안 동굴): 날아다니다 십자로 급강하. 대각선으로 피하면 바닥에 내려앉아 쉰다 = 때릴 기회 */
+    bat: {
+      hp: 24,
+      damage: 9,
+      telegraph: 0.95,
+      attackRecover: 1.4,
+      moveDuration: 0.18,
+      chaseStepDelay: 0.34,
+      quizCount: 1,
+      exp: 15,
+      gold: 4500,
+      scale: 1,
+      pattern: 'cross',
+      range: 3,
+      name: '동굴 박쥐',
+      phases: [],
+      ai: 'bat',
+    },
+    /** 게 (하롱베이): 양옆 두 칸을 집는다. 위아래에서 때리면 안전 → 옆걸음으로 줄을 맞추려 한다 */
+    crab: {
+      hp: 50,
+      damage: 12,
+      telegraph: 0.8,
+      attackRecover: 1.2,
+      moveDuration: 0.2,
+      chaseStepDelay: 0.5,
+      quizCount: 1,
+      exp: 20,
+      gold: 5500,
+      scale: 1.1,
+      pattern: 'sides',
+      range: 2,
+      name: '집게 게',
+      phases: [],
+      ai: 'crab',
+    },
+    /** 마지막 스테이지 탕롱 성채의 최종 보스. HP 70%·40%마다 단계 퀴즈, 단계마다 공격이 늘어남, 마지막은 3문제 연속 */
     dragon: {
       hp: 520,
       damage: 20,
@@ -327,6 +383,7 @@ export const CONFIG = {
     regenRate: 0.05, // 트롤: 초당 최대 HP의 5%
     stuckTime: 1.6, // 오우거: 내려찍은 뒤 몽둥이가 박혀 멈추는 시간 (때릴 기회)
     chargeCooldown: 6, // 오우거: 돌진 사이 간격
+    batRest: 1.1, // 박쥐: 급강하 뒤 바닥에서 쉬는 시간 (때릴 기회)
     chargeMove: 0.06, // 오우거 돌진: 한 칸 지나가는 시간 (보이는 속도)
   },
 
@@ -372,6 +429,7 @@ export const CONFIG = {
     othersSpeed: 0.25, // 퀴즈 중 다른 고블린 속도 배율
     reviewChance: 0.4, // 오답노트 단어가 나올 확률
     olderChance: 0.3, // 앞 스테이지 주제 단어까지 섞어서 낼 확률 (복습)
+    similarChance: 0.7, // 회화 표현: 오답 보기로 비슷한 상황의 짝 문장이 나올 확률 (나머지는 같은 주제의 다른 문장)
     toneChance: 0.4, // 성조만 다른 짝이 있는 단어일 때 성조 구별 문제가 나올 확률
     reviewClearAt: 3, // 오답노트 점수가 이 값이 되면 오답노트에서 빠짐 (틀리면 1, 맞힐 때마다 +1)
     nextQuestionDelay: 0.5, // 대장: 정답 후 다음 문제까지
@@ -514,10 +572,12 @@ export interface EnemyStats {
   /** true면 공격하지 않고 도망친다 (황금 고블린) */
   flee?: boolean;
   /** 특별한 행동 (M6). pack: 늑대 무리, shield: 방패 전사, archer: 거리 두는 궁수 */
-  ai?: 'pack' | 'shield' | 'archer' | 'regen' | 'ogre' | 'dragon';
+  ai?: 'pack' | 'shield' | 'archer' | 'regen' | 'ogre' | 'dragon' | 'ram' | 'bat' | 'crab';
+  /** 맞은 플레이어가 밀려나는 칸 수 (산염소) */
+  push?: number;
   /** 뼈대 애니메이션이 있는 glb 모델 (public/models). 받기 전에는 도형 모양 */
   rig?: string;
-  /** 뛰어들기 사이 간격 (늑대) */
+  /** 뛰어들기 사이 간격 (늑대), 들이받기 사이 간격 (산염소) */
   leapCooldown?: number;
   /** 울부짖기 간격 (우두머리 늑대) */
   howlEvery?: number;

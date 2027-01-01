@@ -1,0 +1,98 @@
+{
+ "name": "하롱베이",
+ "legend": {
+  ".": "걸을 수 있음",
+  "T": "나무",
+  "R": "바위",
+  "B": "덤불",
+  "W": "물",
+  "=": "구역 문",
+  "o": "항아리",
+  "C": "보물상자",
+  "t": "모래톱"
+ },
+ "theme": "bay",
+ "rows": [
+  "WWWWWWWWWWW",
+  "WWtttttttWW",
+  "WttttttttTW",
+  "Wtt.....ttW",
+  "Wtt.....ttW",
+  "Wt..R.R..tW",
+  "Wt.......tW",
+  "Wt.......tW",
+  "Wt..R.R..tW",
+  "Wtt.....ttW",
+  "Wtt.....ttW",
+  "WWW.....WWW",
+  "WWWW...WWWW",
+  "WWWWtttWWWW",
+  "WWWWtttWWWW",
+  "W...ttt...W",
+  "W.C.WWW.o.W",
+  "W...WWW...W",
+  "WtttWWWtttW",
+  "WtttWWWtttW",
+  "W.........W",
+  "W....T....W",
+  "WWttWWWttWW",
+  "WWttWWWttWW",
+  "W.........W",
+  "W..o......W",
+  "WWWW...WWWW",
+  "WWWW===WWWW",
+  "W.........W",
+  "W.R.....R.W",
+  "W.........W",
+  "Wtt.....ttW",
+  "Wtt.....ttW",
+  "W.........W",
+  "W..B...B..W",
+  "W.........W",
+  "W....o....W",
+  "W.........W",
+  "WWWWWWWWWWW"
+ ],
+ "start": {
+  "c": 5,
+  "r": 37
+ },
+ "spawnArea": {
+  "minC": 1,
+  "maxC": 9,
+  "minR": 28,
+  "maxR": 34
+ },
+ "zones": [
+  {
+   "minR": 27,
+   "maxR": 38,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 28,
+    "maxR": 34
+   }
+  },
+  {
+   "minR": 13,
+   "maxR": 26,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 15,
+    "maxR": 25
+   }
+  },
+  {
+   "minR": 0,
+   "maxR": 12,
+   "spawn": {
+    "minC": 1,
+    "maxC": 9,
+    "minR": 3,
+    "maxR": 10
+   }
+  }
+ ]
+}

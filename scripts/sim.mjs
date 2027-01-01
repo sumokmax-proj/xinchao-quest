@@ -3,7 +3,7 @@
  * 게임 규칙은 진짜 그대로다 (Game.update를 그대로 부른다). 스크린샷·프레임·사람 눈으로 볼 것은 playtest로 본다.
  *   node scripts/sim.mjs --stage 1,2,3 --runs 20 --dodge 0.7 --wrong-rate 0.2 --react 0.2
  *   --level 5   시작 레벨 (없으면 스테이지마다 추정)   --gear sword1,armor1   장비   --bag banhmi,pho   음식
- *   --first     처음 하는 사람 (1스테이지를 안 깬 저장. 판 보너스 없음)   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
+ *   --trace  끝나지 않은 판의 마지막 상태를 보여 줌
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
  */
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,6 @@ const base = {
   react: Number(opt('react', 0.2)),
   gear: opt('gear', '').split(',').filter(Boolean),
   bag: opt('bag', '').split(',').filter(Boolean),
-  first: args.includes('--first'),
   ids: STAGES.map((s) => s.id),
 };
 
@@ -113,15 +112,15 @@ try {
     }),
   );
   console.log(`봇: 피하기 ${base.dodge}, 오답 ${base.wrongRate}, 알아채는 시간 ${base.react}초, ${RUNS}판씩${base.gear.length ? ', 장비 ' + base.gear.join('+') : ''}`);
-  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 |');
-  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  console.log('| 스테이지 | 클리어율 | 시간(초) | 맞음 | 함정 | 물 | 아슬(25%↓) | 퀴즈 시간 | 빈 시간 | 몬스터→함정 | 상자 | 끝 레벨 | 골드 | 퀴즈 정답 |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const i of list) {
     const { rows, errors } = out.get(i);
     const won = rows.filter((r) => r.result === 'win');
     const avg = (f, l = rows) => (l.length ? l.reduce((a, r) => a + f(r), 0) / l.length : 0);
     const pc = (x) => Math.round(x * 100) + '%';
     const late = rows.filter((r) => r.result === 'timeout');
-    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} |`);
+    console.log(`| ${i + 1} ${STAGES[i].name} | ${pc(won.length / rows.length)}${late.length ? ` (멈춤 ${late.length})` : ''} | ${Math.round(avg((r) => r.seconds, won))} | ${avg((r) => r.hurt).toFixed(1)} | ${avg((r) => r.device.trapHits).toFixed(1)} | ${avg((r) => r.device.falls).toFixed(1)} | ${pc(won.filter((r) => r.minHp < 0.25).length / (won.length || 1))} | ${pc(avg((r) => r.quizT / r.seconds))} | ${pc(avg((r) => r.idle / r.seconds))} | ${avg((r) => r.device.enemyTrapHits).toFixed(1)} | ${avg((r) => r.device.chests).toFixed(1)}/${rows[0].device.chestTotal} | ${avg((r) => r.level).toFixed(1)} | ${Math.round(avg((r) => r.gold, won))} | ${avg((r) => r.correct).toFixed(1)}/${avg((r) => r.quiz).toFixed(1)} |`);
     const hits = {};
     rows.forEach((r) => Object.entries(r.hitBy).forEach(([k, n]) => (hits[k] = (hits[k] ?? 0) + n)));
     const waves = {};

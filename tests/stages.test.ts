@@ -24,10 +24,16 @@ describe('stages.json', () => {
     }
   });
   it('뒤 스테이지일수록 배율이 커짐', () => {
+    const sapa = STAGES.findIndex((s) => s.id === 'sapa');
+    expect(STAGES[sapa].power).toBeLessThan(STAGES[sapa - 1].power); // 톱니: 왕을 이긴 다음 스테이지는 숨 돌리기
     for (let i = 1; i < STAGES.length; i++) {
+      if (i === sapa) continue;
       expect(STAGES[i].power).toBeGreaterThan(STAGES[i - 1].power);
-      expect(STAGES[i].damage).toBeGreaterThanOrEqual(STAGES[i - 1].damage);
     }
+    // 피해 배율은 몬스터 조합에 맞춰 스테이지마다 조정한다(실제 난이도는 npm run sim으로 확인). 다만 묶음(1~3, 4~6, 7~10)끼리는 커져야 한다
+    const acts = [STAGES.slice(0, 3), STAGES.slice(3, 6), STAGES.slice(6)].map((l) => l.map((x) => x.damage));
+    expect(Math.min(...acts[1])).toBeGreaterThan(Math.max(...acts[0]));
+    expect(Math.min(...acts[2])).toBeGreaterThan(Math.max(...acts[1]));
   });
   it('스테이지 주제마다 단어가 6개 이상 (2지선다 보기가 다양하게)', () => {
     STAGES.forEach((_, i) => expect(stageWords(words, STAGES, i).main.length).toBeGreaterThanOrEqual(6));
@@ -107,6 +113,11 @@ describe('스테이지 해금', () => {
     rec = recordClear(rec, 'a', 150);
     expect(rec.a).toEqual({ clears: 3, best: 90, stars: 1 });
   });
+  it('예전에 깬 스테이지는 사이에 새 스테이지가 생겨도 열려 있다', () => {
+    const last = STAGES.length - 1;
+    expect(isUnlocked(STAGES, recordClear({}, STAGES[last].id, 99), last)).toBe(true);
+    expect(isUnlocked(STAGES, recordClear({}, STAGES[last].id, 99), last - 1)).toBe(false);
+  });
   it('깨진 저장 값은 고침', () => {
     expect(sanitizeStageRecords({ a: { clears: -1, best: 'x' }, b: 5 })).toEqual({ a: { clears: 0, best: 0, stars: 0 } });
   });
@@ -145,6 +156,8 @@ describe('적 배율', () => {
     expect(s.damage).toBe(12);
   });
   it('HP·피해·EXP는 반올림, 골드는 500동 단위', () => {
+    const tough = scaleEnemy(CONFIG.enemies.goblin, 2, 1.5, 1.5); // HP 전용 배율은 EXP·골드를 안 건드린다
+    expect(tough).toEqual({ ...scaleEnemy(CONFIG.enemies.goblin, 2, 1.5), hp: 90 });
     const s = scaleEnemy(CONFIG.enemies.goblin, 1.25);
     expect(s.hp).toBe(38);
     expect(s.damage).toBe(10);

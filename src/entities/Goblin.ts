@@ -80,6 +80,7 @@ export class Goblin {
   private regen: RegenState = { sinceHit: 0, acc: 0 }; // 트롤
   private regenShowT = 0; // 트롤: 방금 재생함 (보여 주기·점검용)
   private stuckT = 0; // 오우거: 몽둥이가 박혀 멈춤
+  private diveAt: Cell | null = null; // 박쥐: 급강하로 내려앉을 칸
   private chargeCd = 2; // 오우거: 다음 돌진까지
   private dashMove = 0; // 돌진 중에는 한 칸 이동 시간이 짧다
   private dragonTurn = 0; // 용: 몇 번째 공격인지 (공격을 돌아가며 고름)
@@ -405,11 +406,13 @@ export class Goblin {
         if (telegraphHits(t, ctx.player, ctx.playerHp)) {
           ctx.onHitPlayer(Math.round(this.stats.damage * mul));
           if (pattern === 'gust') ctx.onPush?.(this.facing, CONFIG.dragon.push);
+          if (this.stats.push) ctx.onPush?.({ dc: Math.sign(t.cells[0].c - this.c), dr: Math.sign(t.cells[0].r - this.r) }, this.stats.push);
         } else if (this.tele.aimed && ctx.playerHp > 0) ctx.onDodge?.();
         ctx.onStrike(this, pattern, t.cells);
         // 뛰어들기 착지 칸 = 늑대와 노린 칸 사이 (빨간 칸 목록의 순서에 기대지 않음)
-        const landing = pattern === 'pounce' && t.cells.length ? { c: this.c + Math.sign(t.cells[t.cells.length - 1].c - this.c), r: this.r + Math.sign(t.cells[t.cells.length - 1].r - this.r) } : null;
+        const landing = pattern === 'cross' ? this.diveAt : pattern === 'pounce' && t.cells.length ? { c: this.c + Math.sign(t.cells[t.cells.length - 1].c - this.c), r: this.r + Math.sign(t.cells[t.cells.length - 1].r - this.r) } : null;
         if (pattern === 'smash3') this.stuckT = CONFIG.brute.stuckTime;
+        if (pattern === 'cross') this.stuckT = CONFIG.brute.batRest;
         if (pattern === 'charge') {
           const dir = { dc: Math.sign(t.cells[0].c - this.c), dr: Math.sign(t.cells[0].r - this.r) };
           const end = chargeEnd({ c: this.c, r: this.r }, dir, this.stats.range, (c, r) => ctx.isFree(c, r, this));
@@ -508,11 +511,43 @@ export class Goblin {
         return;
       }
     }
-    if (this.stats.ai === 'ogre' && ctx.playerHp > 0 && this.attackCooldown <= 0) {
+    // 박쥐: 가까우면 십자로 급강하, 아니면 두 칸 거리를 맴돈다
+    if (this.stats.ai === 'bat') {
+      const free = (c: number, r: number) => ctx.isFree(c, r, this);
+      const dist = manhattan(me, ctx.player);
+      if (this.attackCooldown <= 0 && ctx.playerHp > 0 && dist <= this.stats.range) {
+        this.diveAt = { ...ctx.player };
+        this.startTelegraph(ctx.player);
+        return;
+      }
+      if (dist <= CONFIG.goblinAi.chaseRange) {
+        if (this.moveCooldown > 0) return;
+        const step = holdDistanceStep(me, ctx.player, 2, free);
+        this.moveCooldown = this.stats.chaseStepDelay + rand(this.rng, 0, CONFIG.goblinAi.chaseStepJitter);
+        if (step) this.walk(step);
+        return;
+      }
+    }
+    // 게: 같은 줄이면 양옆을 집고, 위아래에 있으면 옆걸음으로 비킨다
+    if (this.stats.ai === 'crab' && ctx.playerHp > 0) {
+      const dc = Math.abs(me.c - ctx.player.c);
+      if (me.r === ctx.player.r && dc <= this.stats.range) {
+        if (this.attackCooldown <= 0) this.startTelegraph(ctx.player);
+        return;
+      }
+      if (isAdjacent(me, ctx.player)) {
+        if (this.moveCooldown > 0) return;
+        const sides = [-1, 1].filter((s) => ctx.isFree(me.c + s, me.r, this));
+        this.moveCooldown = this.stats.chaseStepDelay * 2;
+        if (sides.length) this.walk({ dc: sides[Math.floor(this.rng() * sides.length)], dr: 0 });
+        return;
+      }
+    }
+    if ((this.stats.ai === 'ogre' || this.stats.ai === 'ram') && ctx.playerHp > 0 && this.attackCooldown <= 0) {
       const choice = ogreChoice(me, ctx.player, this.chargeCd <= 0, this.stats.range, (c, r) => ctx.isFree(c, r, this));
       if (choice === 'charge') {
         if (this.startTelegraph(ctx.player, 'charge')) {
-          this.chargeCd = CONFIG.brute.chargeCooldown;
+          this.chargeCd = this.stats.leapCooldown ?? CONFIG.brute.chargeCooldown;
           return;
         }
       }

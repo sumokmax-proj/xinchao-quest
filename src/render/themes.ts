@@ -9,7 +9,7 @@ export interface Theme {
   edge: string; // 테두리(나무·벽) 아래 바닥
   leaf: [string, string];
   trunk: string;
-  tree: 'pine' | 'bamboo';
+  tree: 'pine' | 'bamboo' | 'karst'; // karst: 나무 대신 뾰족한 석회암 봉우리
   rock: string;
   bush: string;
   water: string;
@@ -122,6 +122,60 @@ export const THEMES: Record<string, Theme> = {
     sunColor: 0xffb090,
     sun: 0.72,
     stone: true,
+  },
+  /** 사파: 차가운 아침 안개, 짙은 초록 계단식 논 */
+  sapa: {
+    ...meadow,
+    sky: '#8fa6a8',
+    outer: '#3f5f52',
+    ground: ['#6f9a6a', '#78a372'],
+    edge: '#557a5a',
+    leaf: ['#2c5a4a', '#39705a'],
+    rock: '#8d979c',
+    water: '#7fb0b4',
+    hemiSky: 0xe6f2f5,
+    hemiGround: 0x3c5048,
+    hemi: 0.62,
+    sunColor: 0xf0f4ff,
+    sun: 0.6,
+  },
+  /** 짱안: 물길이 흐르는 석회암 동굴. 푸른 어둠 */
+  cave: {
+    ...meadow,
+    sky: '#0d171d',
+    outer: '#16242a',
+    ground: ['#6c7f82', '#647679'],
+    edge: '#47575c',
+    leaf: ['#3f6a50', '#4b7a5c'],
+    trunk: '#6f7c7a',
+    tree: 'karst',
+    rock: '#a3b0ac',
+    water: '#1f6f78',
+    hemiSky: 0xa8e0e8,
+    hemiGround: 0x24343a,
+    hemi: 0.5,
+    sunColor: 0xd0f0ff,
+    sun: 0.62,
+    stone: true,
+  },
+  /** 하롱베이: 에메랄드 바다, 흰 모래, 석회암 섬 */
+  bay: {
+    ...meadow,
+    sky: '#2f8f92',
+    outer: '#2a8588',
+    ground: ['#bda876', '#b49e6c'],
+    edge: '#7f9a72',
+    leaf: ['#3f8a4c', '#569c50'],
+    trunk: '#98a39c',
+    tree: 'karst',
+    rock: '#a9b2aa',
+    bush: '#4f9a54',
+    water: '#2f9ea0',
+    hemiSky: 0xe8fbff,
+    hemiGround: 0x3f7a70,
+    hemi: 0.58,
+    sunColor: 0xfff2d0,
+    sun: 0.82,
   },
   /** 탕롱 성채 · 용의 둥지: 붉은 하늘, 그을린 회색 돌바닥(빨간 예고가 잘 보이게 바닥은 붉지 않게), 따뜻한 불빛 */
   nest: {

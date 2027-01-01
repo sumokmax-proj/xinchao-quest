@@ -48,6 +48,46 @@ W = {
   (2, 8, "대장들", "boss boss dog frog"),
   (2, None, "고블린 왕", "king goblin goblin")],
 }
+W["sapa"] = [
+  (0, None, "산염소가 나타났다", "goat goblin monkey monkey"),
+  (0, None, "산염소 떼", "goat goat wolf wolf"),
+  (1, 10, "안개 속의 그림자", "wolf monkey"),
+  (1, 5, "안개 속의 산염소", "goat monkey"),
+  (2, 8, "고갯마루의 짐승들", "goat goat alphaWolf wolf"),
+  (2, None, "대장 고블린과 산염소", "goat goat boss boss")]
+W["cave"] = [
+  (0, None, "동굴 박쥐", "bat bat bat"),
+  (0, None, "어둠 속의 해골", "skelWarrior bat bat skelArcher"),
+  (1, 6, "나루터의 박쥐", "bat bat"),
+  (2, 8, "해골 부대", "skelWarrior skelWarrior skelArcher bat"),
+  (2, None, "동굴의 트롤", "troll troll bat bat"),
+  (2, None, "대장들", "boss boss bat skelArcher")]
+W["bay"] = [
+  (0, None, "집게 게", "crab crab monkey"),
+  (0, None, "게 떼", "crab crab crab frog"),
+  (1, 8, "모래톱의 게", "crab frog"),
+  (1, 3, "섬의 매복", "crab bat"),
+  (2, 7, "섬의 오우거", "ogre crab crab frog"),
+  (2, None, "대장 고블린 둘과 게", "crab crab boss boss")]
+W["nest"] = [
+  (0, None, "성문의 해골 경비", "skelWarrior skelWarrior skelArcher bat"),
+  (0, None, "용을 섬기는 짐승들", "goat goat alphaWolf wolf"),
+  (1, 11, "회랑의 박쥐", "bat bat skelArcher"),
+  (1, 4, "회랑의 해골", "skelWarrior bat"),
+  (2, 7, "용이 깨어났다", "dragon")]
+NEW = [
+ dict(id="sapa", name="사파 안개 고개", map="sapa-07", topics=["안부"], power=6.0, damage=2.6, phrases=True),
+ dict(id="cave", name="짱안 동굴 뱃길", map="cave-08", topics=["길 묻기"], power=7.6, damage=3.0, phrases=True),
+ dict(id="bay", name="하롱베이", map="bay-09", topics=["주문"], power=8.4, damage=3.2, phrases=True)]
+# 스테이지 배율 (stage-design.md 4절의 톱니: 6에서 높고 7에서 낮아졌다가 다시)
+POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 1.75, 1.45), paddy=(5.0, 1.9, 1.45), fort=(6.2, 2.15, 1.45), sapa=(6.0, 2.5, 1.5), cave=(7.6, 3.0, 1.5), bay=(8.4, 2.5, 1.5), nest=(9.0, 3.1, 1.5))
+have = {s["id"] for s in stages}
+nest = next(s for s in stages if s["id"] == "nest")
+stages = [s for s in stages if s["id"] != "nest"] + [dict(n, waves=[]) for n in NEW if n["id"] not in have] + [nest]
+nest.update(map="citadel-10", topics=["안부", "길 묻기", "주문"], phrases=True)
+for s in stages:
+    s["power"], s["damage"], s["hp"] = POWER[s["id"]]
+    if s["id"] in ("market", "paddy", "fort"): s["related"] = True
 for st in stages:
     if st["id"] not in W: continue
     zones = json.load(open(os.path.join(D, "maps", st["map"] + ".json"), encoding="utf8"))["zones"]

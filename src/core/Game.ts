@@ -1053,7 +1053,7 @@ export class Game {
     const occupied: Cell[] = [this.player.cell, ...this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r })), ...this.pickups];
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
-    const stats = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage);
+    const stats = scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, this.stage.hp);
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats);
     this.goblins.push(g);
     return g;
@@ -1523,15 +1523,18 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
-    const pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
+    const st = this.stage;
+    let pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
+    // 복습 스테이지(용): 지금까지 틀린 단어를 모두 섞는다
+    if (st.review) pool = [...pool, ...WORDS.filter((w) => w.vi in this.save.wrong && !pool.includes(w))];
     const hard = !phase && g !== null && g.stats.phases.length > 0 && g.need === 1;
-    if (hard) return makeQuestion(WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1);
+    if (hard) return makeQuestion(st.phrases ? pool : WORDS, this.save.wrong, this.rng, CONFIG.quiz.reviewChance, 1, undefined, true);
     // 부활한 복습 단어가 있으면 먼저. 맞히면 다음 부활 날짜로 넘어가서 목록에서 빠진다
     const due = dueWords(this.save.review, dayKey(new Date()));
     const force = due.length && this.rng() < CONFIG.review.dueChance ? WORDS.find((w) => w.vi === pick(this.rng, due)) : undefined;
     // 복습 두루마리 > 스테이지의 복습 비율(용의 둥지) > 기본
     const reviewChance = this.bonus.review > 0 ? CONFIG.run.reviewChanceBoost : (this.stage.review ?? CONFIG.quiz.reviewChance);
-    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, CONFIG.quiz.toneChance, force);
+    return makeQuestion(pool, this.save.wrong, this.rng, reviewChance, CONFIG.quiz.toneChance, force, st.related || st.phrases);
   }
 
   private showQuestion(): void {

@@ -82,6 +82,12 @@ export class Player {
     this.rig?.play(Math.random() < 0.5 ? '1H_Melee_Attack_Slice_Horizontal' : '1H_Melee_Attack_Chop', { once: true, seconds: CONFIG.player.attackCooldown, fade: 0.05, restart: true });
   }
 
+  /** 베기 궤적의 색과 크기 (무기 강화 단계) */
+  setSwingLook(look: { color: string; scale: number }): void {
+    this.model.arc.material.color.set(look.color);
+    this.model.arc.scale.setScalar(look.scale);
+  }
+
   /** glTF 모델을 붙이고 임시 도형은 숨긴다 (베기 궤적은 그대로 쓴다) */
   attachRig(rig: RiggedModel): void {
     this.rig = rig;

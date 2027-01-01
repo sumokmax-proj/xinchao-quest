@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import materials from '../src/data/materials.json';
 import stages from '../src/data/stages.json';
-import { addMaterial, freshForge, materialOf, nextUpgrade, rollDrop, sanitizeForge, upgrade, withForge } from '../src/core/Forge';
+import { addMaterial, freshForge, materialOf, nextUpgrade, rollDrop, sanitizeForge, swingLook, upgrade, withForge } from '../src/core/Forge';
 import { parseSave } from '../src/core/Save';
 
 const c = CONFIG.forge;
@@ -69,6 +69,16 @@ describe('강화', () => {
     expect(full.attack).toBe(14 + c.cost.length * c.attackPerLevel);
     expect(full.guard).toBeGreaterThan(0.3);
     expect(full.guard).toBeLessThan(0.55);
+  });
+  it('베기 궤적: 단계마다 색이 다르고, 단련부터 커지고, 빨강(위험 예고 색)은 없다', () => {
+    const looks = Array.from({ length: c.cost.length + 1 }, (_, i) => swingLook(i));
+    expect(new Set(looks.slice(0, 8).map((l) => l.color)).size).toBe(8);
+    expect(looks.slice(0, 7).every((l) => l.scale === 1)).toBe(true);
+    for (let i = 7; i < looks.length; i++) expect(looks[i].scale).toBeGreaterThan(looks[i - 1].scale);
+    for (const l of looks) {
+      const [r, g] = [1, 3].map((k) => parseInt(l.color.slice(k, k + 2), 16));
+      expect(g, l.color).toBeGreaterThan(r * 0.6);
+    }
   });
   it('저장: 예전 저장에는 없고, 깨진 값은 고친다', () => {
     expect(parseSave('{"profile":{"level":5}}').forge).toEqual(freshForge());

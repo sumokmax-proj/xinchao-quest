@@ -64,6 +64,9 @@ export const CONFIG = {
     chest: 3, // 보물상자 퀴즈를 맞히면 (다시 푼 만큼 줄어듦)
     pity: 3, // 이만큼 연속으로 안 나오면 다음은 반드시
     attackPerLevel: 3, // 무기 강화 한 단계
+    /** 베기 궤적 색: 무기 강화 단계 0~6. 7부터(단련)는 마지막 색. 빨강은 위험 예고의 색이라 안 씀 */
+    swingColors: ['#ffffff', '#b6f06a', '#7fd4ff', '#dfe9f5', '#c9a2ff', '#ffd9f0', '#ffb347', '#ffd84a'],
+    swingGrow: 0.07, // 단련 한 단계마다 궤적이 커지는 비율 (보이는 것만, 공격 거리는 그대로)
     guardPerLevel: 0.03, // 갑옷 강화 한 단계 (남은 피해에 곱함)
     /** 단계별 비용. 재료 종류는 data/materials.json 순서로 하나씩. kinds가 있으면 그 번호의 재료들을 각각 mats개 (단련, 용을 만난 뒤의 목표) */
     cost: [

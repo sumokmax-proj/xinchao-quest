@@ -39,7 +39,7 @@ import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
-import { addMaterial, materialOf, nextUpgrade, rollDrop, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
+import { addMaterial, materialOf, nextUpgrade, rollDrop, swingLook, upgrade, withForge, type ForgeSlot, type ForgeState, type Material } from './Forge';
 import { ShopView, type ForgeRow } from '../ui/ShopView';
 import { Cartoon, type Panel } from '../ui/Cartoon';
 import { Dialog, type DialogLink } from '../ui/Dialog';
@@ -366,6 +366,7 @@ export class Game {
     this.endQuiz(false); // 지난 판의 결과 알림은 버림
     const pr = this.save.profile;
     this.fx = this.equippedFx();
+    this.player.setSwingLook(swingLook(this.save.forge.weapon));
     this.mercy = this.hardData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
     this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;

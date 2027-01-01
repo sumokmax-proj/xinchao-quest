@@ -66,6 +66,12 @@ export function withForge<T extends { attack: number; guard: number }>(fx: T, s:
   return { ...fx, attack: fx.attack + s.weapon * c.attackPerLevel, guard: 1 - (1 - fx.guard) * (1 - s.armor * c.guardPerLevel) };
 }
 
+/** 무기 강화 단계에 따른 베기 궤적의 색과 크기 (보이는 것만) */
+export function swingLook(weapon: number, c = CONFIG.forge): { color: string; scale: number } {
+  const last = c.swingColors.length - 1;
+  return { color: c.swingColors[Math.max(0, Math.min(last, weapon))], scale: 1 + Math.max(0, weapon - last + 1) * c.swingGrow };
+}
+
 /** 저장소 값 검사 */
 export function sanitizeForge(raw: unknown, c = CONFIG.forge): ForgeState {
   const out = freshForge();

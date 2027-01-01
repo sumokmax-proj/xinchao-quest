@@ -7,6 +7,7 @@
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --twist fog   오늘의 변형으로 (fog·mirror·golden·tone·pieces)
  *   --hunt       끝없는 사냥터 (몇 웨이브까지 가나)
+ *   --sounds     한 판에 어떤 효과음이 몇 번 났는지도 찍는다 (안 들리는 거리의 함정 소리는 빼고)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
  *   --set waveHpRamp=0,replay.hardDamage=1.5   config 숫자를 이번 측정에서만 바꿔 비교 (적용한 값을 첫 줄에 찍는다)
  * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
@@ -110,6 +111,16 @@ async function playInPage(o) {
     asked.push(q.word.vi);
     return q;
   };
+  // 효과음 세기: 크기가 0인 것(먼 함정)은 안 들리니 세지 않는다
+  const { sfx } = await import(/* @vite-ignore */ location.pathname + 'src/audio/Sfx.ts');
+  const real = (window.__sfx ??= { ...sfx });
+  const sounds = {};
+  for (const k of Object.keys(real)) {
+    sfx[k] = (...a) => {
+      if (a[0] !== 0) sounds[k] = (sounds[k] ?? 0) + 1;
+      return real[k](...a);
+    };
+  }
   const bot = makeBot({ dodge: o.dodge, wrongRate: o.wrongRate, human: true, react: o.react, rng });
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const dt = 1 / 30;
@@ -153,7 +164,7 @@ async function playInPage(o) {
   window.__simT = t;
   const stuck = s.result ? null : { p: s.player, zone: s.zone, goal: s.goal, wave: s.wave, goblins: s.goblins.map((g) => `${g.kind}@${g.c},${g.r}`), map: s.map, objects: s.objects };
   const again = asked.filter((w, i) => asked.slice(Math.max(0, i - 3), i).includes(w)).length / (asked.length || 1);
-  return { again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
+  return { sounds, again, uniq: new Set(asked).size, save: JSON.parse(JSON.stringify(game.settings)), mats: s.forge.got, result: s.result ?? 'timeout', seconds: t - t0, quizT, idle, minHp, hurt: s.stats.hurt, hitBy, quiz: s.stats.quiz, correct: s.stats.correct, level: s.player.level, gold: s.player.gold, device: s.device, marks, stuck, wave: s.wave.index + 1 };
 }
 
 const server = await createServer({ logLevel: 'error', server: { port: 5198, strictPort: false, hmr: false } });
@@ -236,6 +247,11 @@ try {
     const waves = {};
     rows.filter((r) => r.result === 'lose').forEach((r) => (waves[r.wave] = (waves[r.wave] ?? 0) + 1));
     if (args.includes('--detail')) console.log(`   맞은 공격: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${(n / rows.length).toFixed(1)}`).join(' ')} · 진 웨이브: ${JSON.stringify(waves)} · ${rows[0].marks.join(', ')}`);
+    if (args.includes('--sounds')) {
+      const n = {};
+      rows.forEach((r) => Object.entries(r.sounds).forEach(([k, v]) => (n[k] = (n[k] ?? 0) + v)));
+      console.log('   소리(판마다): ' + Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / rows.length).toFixed(1)}`).join(' · '));
+    }
     if (late.length) console.log(JSON.stringify({ ...late[0].stuck, map: undefined }), '\n' + late[0].stuck.map.map((r, n) => String(n).padStart(2) + ' ' + r).join('\n'));
     for (const e of errors) console.log('   오류: ' + e);
     bad += late.length + errors.length;

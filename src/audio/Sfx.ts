@@ -29,6 +29,9 @@ export function setPitchVary(amount: number): void {
 /** r(0~1)로 정하는 높낮이 배율: 1 - amount ~ 1 + amount */
 export const pitchFactor = (r: number, amount: number): number => 1 + (r * 2 - 1) * amount;
 
+/** 떨어진 칸 수에 따른 소리 크기: 가까우면 1, 화면 밖(far칸)이면 0. 안 보이는 함정이 시끄럽지 않게 */
+export const hearing = (cells: number, near = 2, far = 7): number => Math.min(1, Math.max(0, (far - cells) / (far - near)));
+
 const vary = (): number => pitchFactor(Math.random(), pitchVary);
 
 function tone(freqs: number[], dur = 0.07, type: OscillatorType = 'square', vol = 0.045, pitch = 1): void {
@@ -106,7 +109,28 @@ export const sfx = {
   good: () => tone([523, 659, 784, 1046], 0.08, 'triangle', 0.07),
   bad: () => tone([300, 200, 140], 0.1, 'sawtooth', 0.04),
   level: () => tone([392, 523, 659, 784, 1046], 0.09, 'triangle', 0.07),
-  bump: () => tone([120], 0.05, 'square', 0.03),
+  /** 바위·방망이가 땅을 침: 낮고 둔한 "쿵". 폰 스피커는 아주 낮은 소리를 못 내서 중간 높이를 섞는다 */
+  thud: (vol = 1) => {
+    if (vol <= 0) return;
+    noise(0.16, 0.12 * vol, 700);
+    tone([190, 95], 0.1, 'sawtooth', 0.033 * vol, vary());
+  },
+  /** 밀물이 차거나 물에 빠짐: "촤악" */
+  splash: (vol = 1) => {
+    if (vol <= 0) return;
+    noise(0.34, 0.05 * vol, 2600);
+  },
+  /** 가시가 올라옴: 짧은 "착" */
+  spike: (vol = 1) => {
+    if (vol <= 0) return;
+    noise(0.04, 0.045 * vol, 6000);
+  },
+  /** 용의 불·바람: 길게 "화악" */
+  blaze: () => {
+    noise(0.42, 0.08, 1500);
+    tone([240, 170, 110], 0.11, 'sawtooth', 0.025);
+  },
+  bump: () => tone([210], 0.05, 'square', 0.035),
   /** 우두머리 늑대가 울부짖음: 길게 올라갔다 내려가는 소리 */
   howl: () => tone([392, 494, 587, 523, 440], 0.11, 'sawtooth', 0.03),
   /** 방패에 막힘: 높고 짧은 "탱" */

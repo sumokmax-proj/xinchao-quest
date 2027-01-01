@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pitchFactor } from '../src/audio/Sfx';
+import { hearing, pitchFactor } from '../src/audio/Sfx';
 import { telegraphDone, type TelegraphState } from '../src/combat/Telegraph';
 import { CONFIG } from '../src/config';
 import { FX_LIST, fxOn, sanitizeFxOff, setAllFx, toggleFx } from '../src/core/Fx';
@@ -114,5 +114,15 @@ describe('타격 연출 수치', () => {
     expect(pitchFactor(0.5, 0.05)).toBeCloseTo(1);
     expect(pitchFactor(1, 0.05)).toBeCloseTo(1.05);
     expect(pitchFactor(0.9, 0)).toBe(1);
+  });
+});
+
+describe('함정 소리의 크기', () => {
+  it('가까우면 그대로, 멀수록 작게, 화면 밖이면 안 들림', () => {
+    expect(hearing(0)).toBe(1);
+    expect(hearing(2)).toBe(1);
+    expect(hearing(4)).toBeGreaterThan(hearing(5));
+    expect(hearing(7)).toBe(0);
+    expect(hearing(30)).toBe(0);
   });
 });

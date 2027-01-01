@@ -12,7 +12,7 @@ import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
 import { pushedTo } from '../entities/dragonBrain';
-import { sfx, setPitchVary, setSoundEnabled, unlockAudio } from '../audio/Sfx';
+import { hearing, sfx, setPitchVary, setSoundEnabled, unlockAudio } from '../audio/Sfx';
 import { vibrate } from '../audio/Haptics';
 import { fxOn, setAllFx, toggleFx, type FxId } from './Fx';
 import { TimeFx } from './TimeFx';
@@ -1129,6 +1129,8 @@ export class Game {
 
   private onStrike(g: Goblin, pattern: AttackPattern, cells: Cell[] = []): void {
     if (g.kind === 'dragon') {
+      if (pattern === 'tail') sfx.thud();
+      else sfx.blaze();
       this.shake(CONFIG.feel.shakeBossAttack);
       if (this.fxo('sparks')) {
         const color = pattern === 'gust' ? '#e8f4ff' : pattern === 'tail' ? '#ffe2a8' : '#ff8a3a';
@@ -1138,11 +1140,13 @@ export class Game {
       return;
     }
     if (g.kind === 'ogre') {
+      sfx.thud();
       this.shake(pattern === 'smash3' ? CONFIG.feel.shakeBossAttack : CONFIG.feel.shakeHit);
       if (pattern === 'smash3') this.wave(g.x, g.z, 2, '#ffe2a8');
       return;
     }
     if (g.kind !== 'king') return;
+    sfx.thud();
     this.shake(CONFIG.feel.shakeBossAttack);
     if (pattern === 'slam') this.wave(g.x, g.z, CONFIG.feel.shockwaveSlam, '#ffe2a8');
   }
@@ -1752,7 +1756,10 @@ export class Game {
     for (const v of this.rivers) {
       if (!v.update(dt, CONFIG.device.riverStep) || p.r !== v.def.r) continue;
       const to = p.c + v.def.dir;
-      if (to < v.minC || to > v.maxC) this.fall();
+      if (to < v.minC || to > v.maxC) {
+        sfx.splash();
+        this.fall();
+      }
       else p.moveTo({ c: to, r: p.r });
     }
     const z = zoneAt(this.zones, p.r);
@@ -1766,6 +1773,12 @@ export class Game {
     for (const ev of this.hazards.update(dt, p.cell, walkable, CONFIG.player.moveDuration, canWarn)) this.onHazard(ev);
   }
 
+  /** 이 칸들에서 난 소리가 플레이어에게 얼마나 크게 들리나 (0~1, 가장 가까운 칸 기준) */
+  private loudness(cells: readonly Cell[]): number {
+    const p = this.player.cell;
+    return hearing(Math.min(...cells.map((c) => Math.max(Math.abs(c.c - p.c), Math.abs(c.r - p.r)))));
+  }
+
   private onHazard(ev: HazardEvent): void {
     const p = this.player;
     if (ev.type === 'warn') {
@@ -1774,11 +1787,16 @@ export class Game {
     }
     if (ev.type === 'flood' || ev.type === 'ebb') {
       this.grid.flooded = ev.type === 'flood';
+      if (ev.type === 'flood') sfx.splash(this.loudness(ev.cells));
       return;
     }
     const hit = (c: Cell) => ev.cells.some((x) => x.c === c.c && x.r === c.r);
-    if (ev.kind === 'spike') this.view?.strikeSpikes(ev.cells);
+    if (ev.kind === 'spike') {
+      this.view?.strikeSpikes(ev.cells);
+      sfx.spike(this.loudness(ev.cells));
+    }
     if (ev.kind === 'rock') {
+      sfx.thud(this.loudness(ev.cells));
       this.shake(CONFIG.feel.shakeHit);
       for (const c of ev.cells) this.particles.burst(this.grid.worldX(c.c), this.grid.worldZ(c.r), 3, '#a8a29a');
     }

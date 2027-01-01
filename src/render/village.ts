@@ -244,6 +244,7 @@ const LOOKS: Record<string, { body: string; hat: string | null; skin?: string; s
   teacher: { body: '#3a6a5a', hat: '#2a2a2a' },
   barista: { body: '#7a4a2a', hat: null },
   guard: { body: '#8a8f98', hat: '#6a6f78' },
+  florist: { body: '#b0577e', hat: '#e8d9a0' },
   kid: { body: '#e8b43a', hat: null, scale: 0.75 },
 };
 

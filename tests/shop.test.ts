@@ -90,7 +90,7 @@ describe('가방에서 꺼내기와 장비 효과', () => {
     expect(guardedDamage(1, 0.3)).toBe(1);
   });
   it('모든 음식은 반미 가게, 장비는 대장간', () => {
-    ITEMS.forEach((x) => expect(x.shop).toBe(x.kind === 'consumable' ? 'food' : 'gear'));
+    ITEMS.forEach((x) => expect(x.shop).toBe(x.kind === 'consumable' ? 'food' : x.kind));
   });
 });
 

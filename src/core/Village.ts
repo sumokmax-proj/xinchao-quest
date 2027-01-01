@@ -15,7 +15,7 @@ export interface Building {
   rebuilt?: string; // 복구됐을 때 서술어 (없으면 "다시 지어졌어요"). 축제처럼 건물이 아닌 것은 "다시 열렸어요"
 }
 
-export type NpcRole = 'lord' | 'food' | 'gear' | 'book' | 'question';
+export type NpcRole = 'lord' | 'food' | 'gear' | 'book' | 'question' | 'decor';
 
 export interface Npc {
   id: string;
@@ -46,6 +46,8 @@ export interface VillageData {
   spawnArea: { minC: number; maxC: number; minR: number; maxR: number };
   buildings: Building[];
   npcs: Npc[];
+  /** 꾸미기 물건이 놓이는 칸 (상점 id) */
+  decor: { id: string; at: Cell[]; say?: string }[];
   questions: VillageQuestion[];
   errands: Errand[];
 }
@@ -106,9 +108,11 @@ export function activeNpcs(v: VillageData, collected: number): Npc[] {
 }
 
 /** 부딪힌 칸에 무엇이 있나: NPC / 성문 / 건물 / 없음 */
-export type Touch = { kind: 'npc'; npc: Npc } | { kind: 'gate' } | { kind: 'building'; building: Building } | { kind: 'none' };
+export type Touch = { kind: 'npc'; npc: Npc } | { kind: 'gate' } | { kind: 'building'; building: Building } | { kind: 'decor'; id: string; say: string } | { kind: 'none' };
 
-export function touchAt(v: VillageData, npcs: readonly Npc[], c: number, r: number): Touch {
+export function touchAt(v: VillageData, npcs: readonly Npc[], c: number, r: number, owned: readonly string[] = []): Touch {
+  const d = v.decor.find((x) => owned.includes(x.id) && x.at.some((a) => a.c === c && a.r === r));
+  if (d) return { kind: 'decor', id: d.id, say: d.say ?? '' };
   const npc = npcs.find((n) => n.at.c === c && n.at.r === r);
   if (npc) return { kind: 'npc', npc };
   const ch = v.rows[r]?.[c];

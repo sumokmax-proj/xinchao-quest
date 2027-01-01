@@ -10,11 +10,11 @@ export type GearSlot = 'weapon' | 'armor' | 'trinket';
 
 export interface ShopItem {
   id: string;
-  shop: 'food' | 'gear'; // 반미 가게 / 대장간
+  shop: 'food' | 'gear' | 'decor'; // 반미 가게 / 대장간 / 꽃 파는 할머니 (마을 꾸미기, 효과 없음)
   vi: string; // 베트남어 이름 (상점에서도 단어를 본다)
   ko: string;
   desc: string;
-  kind: 'consumable' | 'gear';
+  kind: 'consumable' | 'gear' | 'decor';
   price: number;
   slot?: GearSlot; // 장비 칸
   // 음식 효과 (core/Food.ts)
@@ -35,7 +35,7 @@ export interface ShopItem {
 
 export interface Inventory {
   bag: string[]; // 가방에 든 음식 id (칸 순서대로)
-  gear: string[]; // 산 장비 id
+  gear: string[]; // 산 장비와 마을 꾸미기 물건 id
   trinket: string | null; // 착용 중인 장신구 id
 }
 
@@ -77,7 +77,7 @@ export const bagSize = (items: readonly ShopItem[], inv: Inventory): number => C
 
 /** 살 수 있나. 안 되면 이유. items는 가방 칸을 셀 때 쓰는 전체 상품 목록 (도시락통) */
 export function canBuy(item: ShopItem, inv: Inventory, gold: number, items: readonly ShopItem[] = [item]): BuyCheck {
-  if (item.kind === 'gear' && inv.gear.includes(item.id)) return 'owned';
+  if (item.kind !== 'consumable' && inv.gear.includes(item.id)) return 'owned';
   if (item.requires && !inv.gear.includes(item.requires)) return 'requires';
   if (item.kind === 'consumable' && inv.bag.length >= bagSize(items, inv)) return 'full';
   if (gold < item.price) return 'gold';

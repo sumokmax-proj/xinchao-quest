@@ -9,5 +9,11 @@
   { "id": "armor2", "shop": "gear", "vi": "áo giáp sắt", "ko": "철 갑옷", "desc": "갑옷 · 받는 피해 -30%", "kind": "gear", "slot": "armor", "price": 400000, "guard": 0.3, "requires": "armor1" },
   { "id": "hourglass", "shop": "gear", "vi": "đồng hồ cát", "ko": "모래시계", "desc": "장신구 · 퀴즈 시간 늘 +2초", "kind": "gear", "slot": "trinket", "price": 120000, "quizTime": 2 },
   { "id": "charm", "shop": "gear", "vi": "bùa may mắn", "ko": "행운 부적", "desc": "장신구 · 판마다 한 번, 틀려도 적이 회복 안 함", "kind": "gear", "slot": "trinket", "price": 180000, "charms": 1 },
-  { "id": "lunchbox", "shop": "gear", "vi": "hộp cơm", "ko": "도시락통", "desc": "장신구 · 음식 가방 +1칸", "kind": "gear", "slot": "trinket", "price": 150000, "bagSlots": 1 }
+  { "id": "lunchbox", "shop": "gear", "vi": "hộp cơm", "ko": "도시락통", "desc": "장신구 · 음식 가방 +1칸", "kind": "gear", "slot": "trinket", "price": 150000, "bagSlots": 1 },
+  { "id": "flowerpot", "shop": "decor", "vi": "chậu hoa", "ko": "화분", "desc": "성 앞에 두 개", "kind": "decor", "price": 60000 },
+  { "id": "bench", "shop": "decor", "vi": "ghế đá", "ko": "돌 벤치", "desc": "분수 옆에", "kind": "decor", "price": 100000 },
+  { "id": "cat", "shop": "decor", "vi": "con mèo", "ko": "고양이", "desc": "카페 앞", "kind": "decor", "price": 150000 },
+  { "id": "dog", "shop": "decor", "vi": "con chó", "ko": "강아지", "desc": "성문을 지켜요", "kind": "decor", "price": 200000 },
+  { "id": "scooter", "shop": "decor", "vi": "xe máy", "ko": "오토바이", "desc": "카페 앞", "kind": "decor", "price": 300000 },
+  { "id": "peach", "shop": "decor", "vi": "cây đào", "ko": "복숭아꽃나무", "desc": "설날 꽃", "kind": "decor", "price": 400000 }
 ]

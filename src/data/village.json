@@ -40,7 +40,16 @@
     { "id": "teacher", "name": "현자", "at": { "c": 3, "r": 11 }, "building": "school", "role": "book", "look": "teacher" },
     { "id": "barista", "name": "카페 사장님", "at": { "c": 7, "r": 11 }, "building": "cafe", "role": "question", "look": "barista" },
     { "id": "guard", "name": "성문 경비병", "at": { "c": 3, "r": 15 }, "building": "castle", "role": "question", "look": "guard" },
-    { "id": "kid", "name": "동네 꼬마", "at": { "c": 8, "r": 9 }, "building": "fountain", "role": "question", "look": "kid" }
+    { "id": "kid", "name": "동네 꼬마", "at": { "c": 8, "r": 9 }, "building": "fountain", "role": "question", "look": "kid" },
+    {"id": "florist", "name": "꽃 파는 할머니", "at": {"c": 7, "r": 15}, "building": "cafe", "role": "decor", "look": "florist"}
+  ],
+  "decor": [
+    {"id": "flowerpot", "at": [{"c": 2, "r": 3}, {"c": 8, "r": 3}]},
+    {"id": "bench", "at": [{"c": 7, "r": 8}]},
+    {"id": "cat", "at": [{"c": 9, "r": 12}], "say": "Meo meo!"},
+    {"id": "dog", "at": [{"c": 2, "r": 14}], "say": "Gâu gâu!"},
+    {"id": "scooter", "at": [{"c": 8, "r": 12}], "say": "Bíp bíp!"},
+    {"id": "peach", "at": [{"c": 3, "r": 8}]}
   ],
   "questions": [
     { "q": "Ăn cơm chưa?", "ko": "밥 먹었어요? (인사)", "right": "Ăn rồi, cảm ơn.", "rightKo": "먹었어요, 고마워요.", "wrong": "Tôi là người Hàn Quốc.", "wrongKo": "저는 한국 사람이에요." },

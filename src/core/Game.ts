@@ -72,6 +72,7 @@ import { rollWave, stageMix } from './WaveRoll';
 import { isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells, runEffects, type BonusDef, type RunEffects } from './RunBonus';
 import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
+import { makeDecor } from '../render/decor';
 import { animatePickup, disposeGroundArrow, disposePickup, makeGroundArrow, makePickup, type GroundArrow, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
@@ -567,6 +568,7 @@ export class Game {
     const buildings = buildVillageProps(this.grid, VILLAGE, builtSet(VILLAGE.buildings, collected));
     mergeByMaterial(buildings);
     this.mapRoot.add(buildings);
+    this.save.inventory.gear.forEach((id) => this.placeDecor(id));
     for (const npc of activeNpcs(VILLAGE, collected)) {
       const m = makeNpc(npc.look);
       m.group.position.set(this.grid.worldX(npc.at.c), 0, this.grid.worldZ(npc.at.r));
@@ -590,6 +592,17 @@ export class Game {
         });
     }
     if (this.player) this.player.grid = this.grid;
+  }
+
+  /** 산 꾸미기 물건을 마을에 놓는다 */
+  private placeDecor(id: string): void {
+    const d = VILLAGE.decor.find((x) => x.id === id);
+    if (!d || this.mapName !== VILLAGE_MAP || !this.mapRoot) return;
+    for (const at of d.at) {
+      const m = makeDecor(id);
+      m.position.set(this.grid.worldX(at.c), 0, this.grid.worldZ(at.r));
+      this.mapRoot.add(m);
+    }
   }
 
   /** 산 장비 + 대장간 강화 */
@@ -702,7 +715,7 @@ export class Game {
     const d = DIRS[dir];
     const c = this.player.c + d.dc;
     const r = this.player.r + d.dr;
-    const t = touchAt(VILLAGE, this.npcs.map((n) => n.npc), c, r);
+    const t = touchAt(VILLAGE, this.npcs.map((n) => n.npc), c, r, this.save.inventory.gear);
     if (t.kind === 'none') return false;
     this.player.face = faceAngle(d.dc, d.dr);
     this.held = [];
@@ -710,6 +723,14 @@ export class Game {
     if (t.kind === 'gate') {
       sfx.bump();
       this.openSelect();
+    } else if (t.kind === 'decor') {
+      // 꾸미기 물건에 부딪히면 이름을 들려준다
+      const it = SHOP.find((x) => x.id === t.id);
+      sfx.bump();
+      if (it) {
+        speak(it.vi);
+        this.dialog.say(it.ko, it.vi, t.say);
+      }
     } else if (t.kind === 'npc') this.talk(t.npc);
     else if (t.kind === 'building') {
       const collected = dexProgress(this.save.dex, WORDS).collected;
@@ -830,6 +851,9 @@ export class Game {
         break;
       case 'gear':
         this.shop.open(SHOP.filter((x) => x.shop === 'gear'), this.save.inventory, this.save.profile.gold, '대장간', 'Kiếm tốt lắm đây! · 좋은 검 있어요!');
+        break;
+      case 'decor':
+        this.shop.open(SHOP.filter((x) => x.shop === 'decor'), this.save.inventory, this.save.profile.gold, '마을 꾸미기', 'Hoa đẹp lắm đây! · 예쁜 꽃 있어요!');
         break;
       case 'book':
         this.openBook();
@@ -1245,6 +1269,7 @@ export class Game {
       this.save.dex = rec.dex;
       if (rec.newlyLearned) toast(`<b>도감에 새 단어!</b> ${esc(item.vi)} = ${esc(item.ko)}`, 'level');
     }
+    if (item.kind === 'decor') this.placeDecor(id);
     persist(this.save);
     sfx.coin();
     speak(item.vi);
@@ -2490,7 +2515,7 @@ export class Game {
       running: this.running,
       result: this.result,
       // 걸을 수 있는 칸은 모두 '.'으로 (가시·드러난 모래톱·통나무 포함)
-      map: this.mode === 'field' ? this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.canStep(c, r) ? '.' : ch === '.' ? '#' : ch)).join('')) : this.grid.rows.slice(),
+      map: this.mode === 'field' ? this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.canStep(c, r) ? '.' : ch === '.' ? '#' : ch)).join('')) : this.grid.rows.map((row, r) => [...row].map((ch, c) => (VILLAGE.decor.some((d) => this.save.inventory.gear.includes(d.id) && d.at.some((a) => a.c === c && a.r === r)) ? 'd' : ch)).join('')),
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)

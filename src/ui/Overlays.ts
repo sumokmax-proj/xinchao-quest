@@ -45,7 +45,7 @@ export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElem
   return n;
 }
 
-function fillWords(id: string, words: Map<string, string>, empty: string, pairs?: EndSummary['mixedUp']): void {
+function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['mixedUp']): void {
   const ul = el(id);
   ul.replaceChildren();
   words.forEach((ko, vi) => {
@@ -60,12 +60,7 @@ function fillWords(id: string, words: Map<string, string>, empty: string, pairs?
     if (pair) li.append(pairNote([pair]));
     ul.appendChild(li);
   });
-  if (!words.size) {
-    const li = document.createElement('li');
-    li.className = 'empty';
-    li.textContent = empty;
-    ul.appendChild(li);
-  }
+  ul.hidden = !words.size; // 0개면 제목만으로 충분하다
 }
 
 export const isOverlayOpen = (): boolean =>
@@ -171,16 +166,14 @@ export function showEnd(s: EndSummary): void {
     dl.appendChild(div);
   }
   el('endLearnedHead').textContent = `새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
-  fillWords('endLearned', s.learnedWords, '이번 판에 새로 배운 단어가 없어요');
+  fillWords('endLearned', s.learnedWords);
   el('endWrongsHead').textContent = `틀린 단어 ${s.wrongWords.size}개`;
-  fillWords('endWrongs', s.wrongWords, '틀린 단어가 없어요', s.mixedUp);
+  fillWords('endWrongs', s.wrongWords, s.mixedUp);
   el('endOv').hidden = false;
   // 목록이 길어 잘리면 아래쪽을 흐리게 → "더 있으니 밀어 보라"는 표시. 끝까지 밀면 사라진다
-  for (const id of ['endLearned', 'endWrongs']) {
-    const ul = el(id);
-    const mark = () => ul.classList.toggle('more', ul.scrollTop + ul.clientHeight < ul.scrollHeight - 2);
-    ul.scrollTop = 0;
-    ul.onscroll = mark;
-    mark();
-  }
+  const list = el('endWords');
+  const mark = () => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+  list.scrollTop = 0;
+  list.onscroll = mark;
+  mark();
 }

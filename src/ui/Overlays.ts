@@ -1,5 +1,5 @@
-import { L } from '../core/Lang';
-import { hasVietnameseVoice, speak } from '../audio/Voice';
+import { LEARN, L } from '../core/Lang';
+import { hasVoice, speak } from '../audio/Voice';
 import { el } from './dom';
 import { badgeIcon } from './badges';
 import { starRow } from './stars';
@@ -39,7 +39,7 @@ export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElem
   n.className = 'pair';
   for (const w of words) {
     const b = document.createElement('b');
-    b.lang = 'vi';
+    b.lang = LEARN;
     b.textContent = w.vi;
     const one = document.createElement('span');
     one.append('↔ ', b, ' ' + w.ko);
@@ -55,7 +55,7 @@ function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['m
   words.forEach((ko, vi) => {
     const li = document.createElement('li');
     const a = document.createElement('b');
-    a.lang = 'vi';
+    a.lang = LEARN;
     a.textContent = vi;
     const span = document.createElement('span');
     span.textContent = ko;
@@ -84,7 +84,7 @@ function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['m
       }
       span.replaceWith(row);
     } else if (pair) li.append(pairNote([pair]));
-    if (hasVietnameseVoice()) {
+    if (hasVoice()) {
       // 도감처럼, 누르면 들려준다
       li.classList.add('speak');
       li.addEventListener('click', () => speak(vi, ...(pair ? [pair.vi] : [])));

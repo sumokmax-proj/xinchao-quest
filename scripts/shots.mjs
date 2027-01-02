@@ -1,4 +1,5 @@
 /** 구역 첫 화면을 나란히 찍는다: node scripts/shots.mjs --stage 1,2,3 [--wait 2.2] [--row 5]  → playtest-output/zones-<번호>.png (구역 1·2·3, 그리기 횟수도 출력) */
+import { skipWho } from './page.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -11,7 +12,7 @@ mkdirSync('playtest-output', { recursive: true });
 const server = await createServer({ logLevel: 'error', server: { port: 5197, strictPort: false, hmr: false } });
 await server.listen();
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const page = await skipWho(await browser.newPage({ viewport: { width: 390, height: 844 } }));
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

@@ -14,6 +14,7 @@
  * 끝나지 않은 판(멈춤)이 있으면 그 마지막 상태와 맵을 늘 찍는다
  * 시간은 사람 속도(퀴즈 생각 시간 포함)
  */
+import { skipWho } from './page.mjs';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -196,7 +197,7 @@ try {
     const seeds = Array.from({ length: Number(opt('runs', 6)) }, (_, n) => 500 + n * 101);
     const all = [];
     await Promise.all([0, 1, 2].map(async () => {
-      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const page = await skipWho(await browser.newPage({ viewport: { width: 390, height: 844 } }));
       page.on('pageerror', (e) => { bad = 1; console.log('오류:', String(e.stack ?? e.message).slice(0, 400)); });
       await page.goto(url);
       await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
@@ -220,7 +221,7 @@ try {
   // 창 세 개에 스테이지를 나눠서 (가짜 시계라 서로 느려져도 결과는 같다)
   await Promise.all(
     [0, 1, 2].slice(0, list.length).map(async () => {
-      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const page = await skipWho(await browser.newPage({ viewport: { width: 390, height: 844 } }));
       const errors = new Set();
       page.on('pageerror', (e) => errors.add(String(e.stack ?? e.message).slice(0, 400)));
       await page.goto(url);

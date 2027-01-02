@@ -634,8 +634,8 @@ export const CONFIG = {
     goldenTime: 12, // 이 시간 안에 못 잡으면 도망감
   },
 
-  /** 캐릭터(배우는 말) 고르기를 모두에게 보일까. 한국어 배우기 맛보기가 완성되면 true (그 전에는 주소에 ?who) */
-  course: { open: false as boolean },
+  /** 캐릭터(배우는 말) 고르기를 모두에게 보일까. false면 주소에 ?who를 붙인 사람에게만 */
+  course: { open: true as boolean },
   /** 스토리 표시 (결정 #36): 카툰 컷은 꺼 둔다. 그림·대사(ui/cartoonArt.ts, data/story.json)는 그대로 있어서 true로 바꾸면 다시 나온다 */
   story: {
     cartoons: false as boolean,

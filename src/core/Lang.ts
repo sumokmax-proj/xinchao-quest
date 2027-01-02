@@ -31,6 +31,9 @@ export function saveCourse(c: Course): void {
 }
 
 export const course: Course = chosenCourse() ?? 'vi';
+/** 배우는 말과 아는 말 (글꼴·읽어 주기용 lang 속성) */
+export const LEARN = course;
+export const KNOWN: Course = course === 'ko' ? 'vi' : 'ko';
 const VI = dict as Record<string, string>;
 
 /** 원문의 번역. 없으면 원문 (개발 중에는 콘솔에 알림) */
@@ -57,6 +60,7 @@ export function localizePage(root: Element): void {
   if (course !== 'ko') return;
   document.documentElement.lang = 'vi';
   document.documentElement.dataset.course = course;
+  for (const e of root.querySelectorAll<HTMLElement>('[lang=vi]:not([data-keep]):not(.sub)')) e.lang = LEARN;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const text = n.nodeValue ?? '';

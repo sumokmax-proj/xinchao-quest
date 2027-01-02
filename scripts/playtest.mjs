@@ -27,6 +27,7 @@
  *
  * 처음 한 번은 브라우저 설치가 필요할 수 있다: npx playwright install chromium
  */
+import { skipWho } from './page.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
@@ -478,7 +479,7 @@ async function playStage(page, rng, shot, flags) {
 }
 
 async function playOnce(context, url, run) {
-  const page = await context.newPage();
+  const page = await skipWho(await context.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

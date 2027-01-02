@@ -1,4 +1,5 @@
 /** 오프라인 점검 (npm run offline): 빌드한 게임을 한 번 연 뒤, 인터넷을 끊고 다시 열어도 시작되는지 본다. 먼저 npm run build */
+import { skipWho } from './page.mjs';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
@@ -7,7 +8,7 @@ const server = await preview({ logLevel: 'error', preview: { port: 5198 } });
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: [] });
-const page = await context.newPage();
+const page = await skipWho(await context.newPage());
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const ready = () => page.waitForFunction(() => document.querySelector('canvas') && !document.getElementById('startOv').hidden, null, { timeout: 15000 });

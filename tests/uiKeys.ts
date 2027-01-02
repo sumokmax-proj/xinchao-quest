@@ -1,8 +1,7 @@
 // @ts-expect-error node 타입 패키지를 따로 깔지 않아서
 import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { jamoWords, toKorean, toKoreanWords } from '../src/core/CourseData';
-import type { Word } from '../src/combat/QuizSystem';
+import { jamoWords, koreanWords, toKorean } from '../src/core/CourseData';
 import bonuses from '../src/data/bonuses.json';
 import hangul from '../src/data/hangul.json';
 import materials from '../src/data/materials.json';
@@ -10,7 +9,6 @@ import shop from '../src/data/shop.json';
 import stages from '../src/data/stages.json';
 import story from '../src/data/story.json';
 import village from '../src/data/village.json';
-import words from '../src/data/words.json';
 
 const HANGUL = /[가-힣]/;
 /** 화면에 나오지 않는 것: 개발자용 오류 메시지, 조사("이"/"가")를 고르는 곳 */
@@ -43,9 +41,15 @@ export function dataKeys(): Set<string> {
   const keys = new Set<string>();
   const note = (k: string) => (keys.add(k), k);
   for (const d of [hangul.stage, stages, bonuses, materials, shop, story, village]) toKorean(d, note);
-  toKoreanWords(words as Word[], note);
+  koreanWords(note);
   jamoWords(note);
   return keys;
+}
+
+/** CSS에 적힌 한국어: 베트남어 화면용 규칙이 따로 없는 것 (있으면 안 됨) */
+export function bareCss(): string[] {
+  const css = readFileSync('src/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...css.matchAll(/([^{}]+)\{content:"([^"]*)"/g)].filter((m) => HANGUL.test(m[2]) && !css.includes(`[data-course='ko'] ${m[1].trim()}{content:`)).map((m) => m[1].trim());
 }
 
 /** index.html에 적혀 있는 한국어 (글자와 aria-label·placeholder·title) */

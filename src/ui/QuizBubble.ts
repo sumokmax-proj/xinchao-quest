@@ -1,4 +1,4 @@
-import { L } from '../core/Lang';
+import { KNOWN, LEARN, L } from '../core/Lang';
 import type { Question } from '../combat/QuizSystem';
 import type { QuizResultLine } from '../combat/quizResult';
 import { el } from './dom';
@@ -60,18 +60,18 @@ export class QuizBubble {
     if (q.around) {
       // 뜻 한 줄 + 빈칸이 있는 베트남어 한 줄
       const line = document.createElement('span');
-      line.lang = 'vi';
+      line.lang = LEARN;
       line.append(q.around[0] + ' ', document.createElement('i'), (/^[?!.,]/.test(q.around[1]) ? '' : ' ') + q.around[1]);
       this.text.append(line);
     }
     this.root.classList.toggle('tone', q.kind === 'tone');
     this.root.classList.toggle('read', !!q.word.read);
     this.root.classList.toggle('reply', q.kind === 'reply');
-    this.text.lang = q.viToKo || q.kind === 'reply' ? 'vi' : 'ko';
+    this.text.lang = q.viToKo || q.kind === 'reply' ? LEARN : KNOWN;
     q.options.forEach((opt, i) => {
       this.btnTexts[i].textContent = opt;
       this.btns[i].className = '';
-      this.btns[i].lang = q.viToKo ? 'ko' : 'vi';
+      this.btns[i].lang = q.viToKo ? KNOWN : LEARN;
     });
   }
 

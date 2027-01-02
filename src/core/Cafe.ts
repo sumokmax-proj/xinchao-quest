@@ -1,4 +1,5 @@
-import { L } from './Lang';
+import talk from '../data/korean-talk.json';
+import { course, type Course } from './Lang';
 import type { Cell } from '../world/Grid';
 import { shuffle, type Rng } from './random';
 import type { VillageQuestion } from './Village';
@@ -24,7 +25,7 @@ export type Order = number[];
 
 export const MAX_CUPS = 3;
 const COUNT_VI = ['', 'một', 'hai', 'ba'];
-const COUNT_KO = ['', L('한'), L('두'), L('세')];
+const COUNT_KO = talk.cups;
 
 /** 주문 세 번: 한 가지 → 두 가지 → 두 가지. 앞뒤 주문이 같지 않고, 두 가지면 잔 수가 서로 다르다 (무엇이 몇 잔인지 들어야 하게) */
 export function makeOrders(kinds: number, rounds: number, rng: Rng): Order[] {
@@ -40,9 +41,13 @@ export function makeOrders(kinds: number, rounds: number, rng: Rng): Order[] {
   return out;
 }
 
-const parts = (o: Order, drinks: readonly Drink[], say: (n: number, d: Drink) => string): string[] => o.flatMap((n, i) => (n ? [say(n, drinks[i])] : []));
-export const orderVi = (o: Order, drinks: readonly Drink[]): string => `Cho tôi ${parts(o, drinks, (n, d) => `${COUNT_VI[n]} cốc ${d.vi}`).join(' và ')} nhé.`;
-export const orderKo = (o: Order, drinks: readonly Drink[]): string => L`${parts(o, drinks, (n, d) => L`${d.ko} ${COUNT_KO[n]} 잔`).join(', ')} 주세요.`;
+const parts = (o: Order, say: (n: number, i: number) => string): string[] => o.flatMap((n, i) => (n ? [say(n, i)] : []));
+const inVietnamese = (o: Order, names: string[]): string => `Cho tôi ${parts(o, (n, i) => `${COUNT_VI[n]} cốc ${names[i]}`).join(' và ')} nhé.`;
+const inKorean = (o: Order, names: string[]): string => `${parts(o, (n, i) => `${names[i]} ${COUNT_KO[n]} ${talk.cup}`).join(', ')} ${talk.please}`;
+/** 주문을 배우는 말로 */
+export const orderVi = (o: Order, drinks: readonly Drink[], learn: Course = course): string => (learn === 'ko' ? inKorean : inVietnamese)(o, drinks.map((d) => d.vi));
+/** 주문의 뜻 (아는 말로) */
+export const orderKo = (o: Order, drinks: readonly Drink[], learn: Course = course): string => (learn === 'ko' ? inVietnamese : inKorean)(o, drinks.map((d) => d.ko));
 
 /** 음료에 한 번 부딪힘: 한 잔씩 늘고, 다 차면 다시 0 (잘못 담아도 되돌릴 수 있게) */
 export const addCup = (tray: Order, i: number): Order => tray.map((n, k) => (k === i ? (n + 1) % (MAX_CUPS + 1) : n));

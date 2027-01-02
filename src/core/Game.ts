@@ -1,5 +1,6 @@
 import { bonuses as bonusesData, materials as materialsData, shop as shopData, stages as stagesData, story as storyData, village as villageData, words as wordsData } from './CourseData';
-import { L } from './Lang';
+import { course, LEARN, L } from './Lang';
+import koreanTalk from '../data/korean-talk.json';
 import { CONFIG, type EnemyKind } from '../config';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
 import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
@@ -469,7 +470,7 @@ export class Game {
     const e = VILLAGE.errands.find((x) => x.id === this.save.errand.id);
     const note = el('stageNote');
     note.hidden = !(e?.find && this.save.errand.step === 1);
-    if (e) note.innerHTML = `<small>${esc(VILLAGE.npcs.find((n) => n.id === e.from)?.name ?? '')}</small><span lang="vi">${esc(e.ask.vi)}</span>`;
+    if (e) note.innerHTML = `<small>${esc(VILLAGE.npcs.find((n) => n.id === e.from)?.name ?? '')}</small><span lang="${LEARN}">${esc(e.ask.vi)}</span>`;
     this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name }, this.huntOpen ? { best: this.save.profile.hunt, material: huntMaterial(MATERIALS, this.save.forge.mats), pick: () => this.playHunt() } : null);
   }
 
@@ -2177,7 +2178,7 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
-    const line = g?.kind === 'dragon' && !phase ? bossLine(CONFIG.dragon.talk, g.need, WORDS, (vi) => isCollected(this.save.dex, vi)) : null;
+    const line = g?.kind === 'dragon' && !phase ? bossLine(course === 'ko' ? koreanTalk.dragon : CONFIG.dragon.talk, g.need, WORDS, (vi) => isCollected(this.save.dex, vi)) : null;
     if (line) return toReply(makeQuestion(WORDS, {}, this.rng, 0, 0, line), true, this.rng, 1);
     const picked = this.pickQuestion(g, phase);
     const known = isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong);
@@ -2359,7 +2360,7 @@ export class Game {
     if (!pair) return;
     this.run.mixedUp.set(pair[0].vi, pair[1]);
     speak(pair[0].vi, pair[1].vi); // 맞는 말 → 헷갈린 말
-    this.pendingToasts.push([pair.map((w) => `<b lang="vi">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
+    this.pendingToasts.push([pair.map((w) => `<b lang="${LEARN}">${esc(w.vi)}</b> ${esc(w.ko)}`).join(' &nbsp;↔&nbsp; '), '']);
   }
 
   private openChest(at: Cell): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import dict from '../src/data/ui-vi.json';
 import { fill, keyOf, L } from '../src/core/Lang';
-import { codeKeys, dataKeys, pageKeys } from './uiKeys';
+import { bareCss, codeKeys, dataKeys, pageKeys } from './uiKeys';
 
 const VI = dict as Record<string, string>;
 const code = codeKeys();
@@ -10,6 +10,7 @@ const slots = (s: string) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0]).sort()
 
 describe('화면 글자의 언어', () => {
   it('코드의 한국어는 모두 L로 감싸져 있다', () => expect(code.bare).toEqual([]));
+  it('CSS에 적힌 한국어에는 베트남어 규칙이 있다', () => expect(bareCss()).toEqual([]));
   it('모든 문구에 베트남어가 있다', () => expect([...all].filter((k) => !(k in VI))).toEqual([]));
   it('쓰지 않는 번역이 남아 있지 않다', () => expect(Object.keys(VI).filter((k) => !all.has(k))).toEqual([]));
   it('값이 들어갈 자리가 원문과 같다 (재료 이름처럼 배우는 말을 또 적지 않는 것만 예외)', () => {

@@ -1,3 +1,4 @@
+import { LEARN } from '../core/Lang';
 import * as THREE from 'three';
 import { mat } from './scene';
 import { disposeObject } from './models';
@@ -45,7 +46,7 @@ export function makeStands(scene: THREE.Object3D, grid: Grid, at: readonly Cell[
     scene.add(group);
     const label = document.createElement('div');
     label.className = 'npcname drink';
-    label.lang = 'vi';
+    label.lang = LEARN;
     label.textContent = d.vi;
     labels.appendChild(label);
     return { at: at[i], group, cups, label };

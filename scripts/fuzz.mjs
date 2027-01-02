@@ -7,6 +7,7 @@
  * 매 순간 지켜야 할 약속(체력 범위, 칸 겹침, 퀴즈 보기, 남은 이름표, 저장 왕복 등)을 검사하고, 어긴 것을 종류별로 모아 찍는다.
  * 어긴 것이 하나라도 있으면 종료 코드 1
  */
+import { skipWho } from './page.mjs';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -142,7 +143,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
 
     // ---- 아무 행동 ----
     const x = rng();
-    const open = [...document.querySelectorAll('button')].filter(visible).filter((b) => b.id !== 'btnReset');
+    const open = [...document.querySelectorAll('button')].filter(visible).filter((b) => !b.matches('#btnReset,#btnJamo,[data-course]')); // 페이지를 새로 여는 버튼은 빼고
     if (g.paused || s.overlay || s.dialog.open) {
       // 창이 떠 있으면 그 창의 버튼을 아무거나 (닫기도 그중 하나). 가끔은 창을 둔 채 움직여 본다
       if (x < 0.5 && open.length) {
@@ -197,10 +198,10 @@ const did = {};
 try {
   const todo = Array.from({ length: RUNS }, (_, i) => SEED + i);
   await Promise.all([0, 1, 2].map(async () => {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await skipWho(await browser.newPage({ viewport: { width: 390, height: 844 } }));
     // 베트남어 음성이 없는 PC에서도 듣기 문제가 나오게, 소리 없는 가짜 음성을 넣는다
     await page.addInitScript(() => {
-      speechSynthesis.getVoices = () => [{ lang: 'vi-VN', name: 'fake' }];
+      speechSynthesis.getVoices = () => [{ lang: localStorage.getItem('xinchao-course') === 'ko' ? 'ko-KR' : 'vi-VN', name: 'fake' }];
       speechSynthesis.speak = () => {};
       window.SpeechSynthesisUtterance = function (text) { return { text }; };
     });
@@ -208,6 +209,13 @@ try {
     page.on('pageerror', (e) => note('페이지 오류: ' + e.message));
     page.on('console', (m) => m.type() === 'error' && note('콘솔 오류: ' + m.text()));
     await page.goto(url);
+    if (args.includes('--ko')) {
+      await page.evaluate(() => {
+        localStorage.setItem('xinchao-course', 'ko'); // 한국어 배우기
+        localStorage.setItem('xinchao-3d-ko1', '{"readsHangul":true}');
+      });
+      await page.reload();
+    }
     await page.waitForFunction(() => window.__game);
     const mine = [];
     while (todo.length) {

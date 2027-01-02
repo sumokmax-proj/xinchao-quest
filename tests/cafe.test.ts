@@ -51,3 +51,11 @@ describe('카페 일손 돕기', () => {
     expect(parseSave('{"cafe":3}').cafe).toBe('');
   });
 });
+
+describe('카페 주문: 한국어 배우기', () => {
+  it('주문은 한국어로, 뜻은 베트남어로', () => {
+    const drinks = [{ vi: '커피', ko: 'cà phê', color: '' }, { vi: '물', ko: 'nước', color: '' }];
+    expect(orderVi([2, 1], drinks, 'ko')).toBe('커피 두 잔, 물 한 잔 주세요.');
+    expect(orderKo([2, 1], drinks, 'ko')).toBe('Cho tôi hai cốc cà phê và một cốc nước nhé.');
+  });
+});

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import hangul from '../src/data/hangul.json';
-import wordsJson from '../src/data/words.json';
-import { makeQuestion, type Word } from '../src/combat/QuizSystem';
-import { jamoWords, toKoreanWords } from '../src/core/CourseData';
+import { makeQuestion } from '../src/combat/QuizSystem';
+import { jamoWords, koreanWords } from '../src/core/CourseData';
 import { waveWords } from '../src/core/Stages';
 import { seeded } from './helpers';
 
@@ -28,7 +27,7 @@ describe('한글 읽기 스테이지', () => {
     expect(new Set(hangul.table.flat().map(([, abc]) => abc)).size).toBe(26);
   });
   it('뒤에 배우는 단어와 글자가 겹치지 않는다 (도감이 섞이지 않게)', () => {
-    const later = new Set(toKoreanWords(wordsJson as Word[], (k) => k).map((w) => w.vi));
+    const later = new Set(koreanWords((k) => k).map((w) => w.vi));
     expect(words.filter((w) => later.has(w.vi))).toEqual([]);
   });
   it('모음 → 자음 → 글자 순서로 나오고, 웨이브마다 낼 문제가 넉넉하다', () => {

@@ -1,4 +1,4 @@
-import { L } from '../core/Lang';
+import { LEARN, L } from '../core/Lang';
 import { bagSize, canBuy, type Inventory, type ShopItem } from '../core/Shop';
 import type { ForgeSlot, UpgradeView } from '../core/Forge';
 import { el, fmtDong } from './dom';
@@ -76,7 +76,7 @@ export class ShopView {
       bar.style.setProperty('--c', p.mat.color);
       bar.style.setProperty('--p', String(Math.min(1, p.have / p.need)));
       const label = document.createElement('em');
-      label.innerHTML = '<span lang="vi"></span><small></small><b></b>';
+      label.innerHTML = `<span lang="${LEARN}"></span><small></small><b></b>`;
       label.querySelector('span')!.textContent = p.mat.vi;
       label.querySelector('small')!.textContent = many ? '' : p.mat.ko; // 여러 줄이면 이름과 수만
       label.querySelector('b')!.textContent = `${p.have}/${p.need}`;
@@ -113,7 +113,7 @@ export class ShopView {
       const body = document.createElement('span');
       body.className = 'sbody';
       const vi = document.createElement('b');
-      vi.lang = 'vi';
+      vi.lang = LEARN;
       vi.textContent = it.vi;
       const ko = document.createElement('small');
       const have = it.kind === 'consumable' ? L` · 가방 ${inv.bag.length}/${bagSize(this.allItems, inv)}` : '';

@@ -1,3 +1,4 @@
+import { LEARN } from '../core/Lang';
 import { el } from './dom';
 
 /** 대화창 아래에 붙는 버튼 하나 (예: 왕 → 단어 도감) */
@@ -153,7 +154,7 @@ export class Dialog {
       const row = document.createElement('div');
       row.className = line.strong ? 'tline strong' : line.picked ? 'tline picked' : 'tline';
       const vi = document.createElement('b');
-      vi.lang = 'vi';
+      vi.lang = LEARN;
       vi.textContent = line.vi;
       const ko = document.createElement('span');
       ko.textContent = line.ko;

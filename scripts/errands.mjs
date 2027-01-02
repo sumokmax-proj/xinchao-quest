@@ -2,9 +2,11 @@
  * 심부름 점검: village.json의 심부름을 하나도 빠짐없이, 부탁받기 → (전하기 / 찾아 오기 / 길 듣고 찾기) → 보상까지 직접 해 본다.
  * 중간에 일부러 한 번씩 틀려서 손해가 없는지도 보고, 가장 작은 폰(320×568)에서 대화 글이 넘치지 않는지 잰다.
  *   npm run errands            전부 (1분 안쪽)
+ *   npm run errands -- ko      한국어 배우기로 전부
  *   npm run errands -- cafe    카페 일손 돕기만
  *   npm run errands -- candy   하나만. 스크린샷은 playtest-output/errand-*.png
  */
+import { skipWho } from './page.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
@@ -12,7 +14,8 @@ import { DIRS } from './bot.mjs';
 
 const json = (f) => JSON.parse(readFileSync(new URL('../src/data/' + f, import.meta.url), 'utf8'));
 const STAGES = json('stages.json');
-const only = process.argv.slice(2);
+const KO = process.argv.includes('ko'); // 한국어 배우기(베트남인 캐릭터)로
+const only = process.argv.slice(2).filter((x) => x !== 'ko');
 const todo = json('village.json').errands.filter((e) => !only.length || only.includes(e.id));
 mkdirSync('playtest-output', { recursive: true });
 
@@ -68,7 +71,7 @@ async function run(page, e) {
     await page.evaluate(
       async ({ id, stages }) => {
         const g = window.__game;
-        const words = (await import(location.pathname + 'src/data/words.json?import')).default;
+        const { words } = await import(location.pathname + 'src/core/CourseData.ts');
         g.debugStart(stages.length - 1, { answeredQuiz: true, sound: false, music: false, seen: ['village', 'bonus'], villageBuilt: 99, stages: Object.fromEntries(stages.map((s) => [s, { clears: 1, best: 9, stars: 1 }])), dex: Object.fromEntries(words.map((w) => [w.vi, { right: 3, wrong: 0, first: 1 }])) });
         const d = new Date();
         g.save.errand = { day: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'), id, step: 0 };
@@ -87,7 +90,7 @@ async function run(page, e) {
     } else {
       if (e.find) {
         // 그 스테이지로 가서, 구역을 비운 셈 치고 물건이 떨어질 때까지 (싸움은 playtest가 본다)
-        await page.evaluate((i) => window.__game.play(i), STAGES.findIndex((s) => s.id === e.find.stage));
+        await page.evaluate((i) => window.__game.play(i), STAGES.findIndex((s) => s.id === e.find.stage) + (KO ? 1 : 0));
         for (let i = 0; i < 60 && !(await snap()).phrase; i++) {
           const bonus = (await snap()).run.pickups[0]; // 보너스를 먼저 골라야 물건이 떨어진다
           if (bonus) await stepTo(bonus);
@@ -150,7 +153,7 @@ async function runCafe(page) {
   try {
     await page.evaluate(async (ids) => {
       const g = window.__game;
-      const words = (await import(location.pathname + 'src/data/words.json?import')).default;
+      const { words } = await import(location.pathname + 'src/core/CourseData.ts');
       g.debugStart(3, { answeredQuiz: true, sound: false, music: false, seen: ['village', 'bonus'], villageBuilt: 99, stages: Object.fromEntries(ids.map((s) => [s, { clears: 1, best: 9, stars: 1 }])), dex: Object.fromEntries(words.slice(0, 40).map((w) => [w.vi, { right: 3, wrong: 0, first: 1 }])) });
       const d = new Date();
       g.save.errand = { day: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'), id: 'banhmi', step: 3 };
@@ -193,10 +196,18 @@ const queue = [...todo];
 const cafeToo = !only.length || only.includes('cafe');
 await Promise.all(
   [0, 1, 2].map(async (lane) => {
-    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    const page = await skipWho(await browser.newPage({ viewport: { width: 320, height: 568 } }));
     page.setDefaultTimeout(15000);
     page.on('pageerror', (x) => problems.push(`오류 ${x.message}`));
     await page.goto(url);
+    if (KO) {
+      await page.evaluate(() => {
+        localStorage.setItem('xinchao-course', 'ko');
+        localStorage.setItem('xinchao-3d-ko1', '{"readsHangul":false}');
+      });
+      await page.reload();
+    }
+    page.on('console', (m) => /번역 없음/.test(m.text()) && problems.push(m.text()));
     await page.waitForFunction(() => window.__game);
     if (lane === 0 && cafeToo) await runCafe(page);
     while (queue.length) await run(page, queue.shift()); // 저장은 심부름마다 처음부터 다시 정한다

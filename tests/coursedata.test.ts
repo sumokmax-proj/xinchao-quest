@@ -5,14 +5,14 @@ import shop from '../src/data/shop.json';
 import stages from '../src/data/stages.json';
 import village from '../src/data/village.json';
 import wordsJson from '../src/data/words.json';
-import type { Word } from '../src/combat/QuizSystem';
-import { toKorean, toKoreanWords } from '../src/core/CourseData';
+import talk from '../src/data/korean-talk.json';
+import { koreanWords, toKorean } from '../src/core/CourseData';
 
 const VI = dict as Record<string, string>;
 const tr = (k: string) => VI[k] ?? k;
 const HANGUL = /[가-힣]/;
 const v = toKorean(village, tr);
-const words = toKoreanWords(wordsJson as Word[], tr);
+const words = koreanWords(tr);
 
 /** 데이터 속 (배우는 말, 뜻) 짝을 모두 모은다 */
 function pairs(x: unknown, out: [string, string][] = []): [string, string][] {
@@ -46,6 +46,24 @@ describe('한국어 배우기 데이터', () => {
   it('스테이지의 주제는 단어의 주제와 이어진다', () => {
     const topics = new Set(words.map((w) => w.topic));
     for (const s of toKorean(stages, tr)) for (const t of s.topics) expect(topics, t).toContain(t);
+  });
+  it('단어도 배우는 말은 한국어, 뜻은 베트남어이고 서로 겹치지 않는다', () => {
+    for (const w of words) {
+      for (const s of [w.vi, w.reply?.[0], w.reply?.[2]]) if (s) expect(s).toMatch(/^[가-힣 ,.?!]+$/);
+      for (const s of [w.ko, w.reply?.[1]]) if (s) expect(s).not.toMatch(HANGUL);
+    }
+    expect(new Set(words.map((w) => w.vi)).size).toBe(words.length);
+    expect(new Set(words.map((w) => w.ko)).size).toBe(words.length);
+  });
+  it('해요체로 가르친다: "먹다" 같은 사전 꼴과 괄호 설명이 없다', () => {
+    expect(words.map((w) => w.vi).filter((s) => /[가-힣]다$/.test(s) && !s.endsWith('니다'))).toEqual([]);
+  });
+  it('두 과정의 주제와 분량이 비슷하다 (마을이 되살아나는 속도가 같게)', () => {
+    expect(new Set(words.map((w) => w.topic))).toEqual(new Set(wordsJson.map((w) => tr(w.topic))));
+    expect(Math.abs(words.length - wordsJson.length)).toBeLessThan(12);
+  });
+  it('용의 마지막 대화에 쓸 말에는 대답이 있다', () => {
+    for (const t of talk.dragon) expect(words.find((w) => w.vi === t)?.reply, t).toBeTruthy();
   });
   it('짝 문장은 단어 목록 안의 한국어 문장', () => {
     const all = new Set(words.map((w) => w.vi));

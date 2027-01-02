@@ -288,6 +288,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #game:has(#startOv:not([hidden])) .hudaily{display:none} /* 시작 화면에는 가운데 막대만 */
 .hudaily span{font-size:0}
 .hudaily span::before{content:"오늘";font-size:11px}
+[data-course='ko'] .hudaily span::before{content:"Hôm nay"}
 /* 단어 도감 */
 .overlay.book{z-index:11;justify-content:flex-start;background:var(--night);padding-top:calc(20px + env(safe-area-inset-top))}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border-radius:14px;padding:4px}
@@ -524,3 +525,4 @@ body.quizzing #quizLayer{z-index:6}
 @media (min-width:360px){.jamo{left:6px;gap:6px;padding:5px 6px}.jamo li{font-size:12px;line-height:16px}.jamo b{font-size:14px;width:14px}}
 #game:has(#jamo:not([hidden])) .hint{bottom:calc(256px + env(safe-area-inset-bottom))}
 #quiz.read .qa button{font-size:24px} /* 낱글자는 획이 가늘어 크게 */
+[lang=ko]{word-break:keep-all} /* 한국어는 낱말 가운데에서 줄을 바꾸지 않는다 */

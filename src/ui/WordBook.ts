@@ -1,7 +1,7 @@
-import { L } from '../core/Lang';
+import { LEARN, L } from '../core/Lang';
 import { CONFIG } from '../config';
 import { buildDex, buildWrongList, isCollected, type BookEntry, type Dex, type WrongEntry } from '../core/Progress';
-import { hasVietnameseVoice, speak } from '../audio/Voice';
+import { hasVoice, speak } from '../audio/Voice';
 import { toneSiblings } from '../combat/QuizSystem';
 import { el } from './dom';
 import { pairNote } from './Overlays';
@@ -107,7 +107,7 @@ export class WordBook {
     const b = this.speakRow(e.collected ? e.vi : null);
     b.classList.toggle('locked', !e.collected);
     const vi = document.createElement('b');
-    vi.lang = 'vi';
+    vi.lang = LEARN;
     vi.textContent = e.collected ? e.vi : '? ? ?';
     const ko = document.createElement('span');
     ko.textContent = e.ko;
@@ -123,7 +123,7 @@ export class WordBook {
     const body = document.createElement('div');
     const line = (vi: string, ko: string) => {
       const v = document.createElement('b');
-      v.lang = 'vi';
+      v.lang = LEARN;
       v.textContent = vi;
       const k = document.createElement('span');
       k.textContent = ko;
@@ -141,7 +141,7 @@ export class WordBook {
     const pairs = toneSiblings(this.words, w).filter((x) => isCollected(this.dex, x.vi));
     const b = this.speakRow(w.vi, ...pairs.map((x) => x.vi));
     const vi = document.createElement('b');
-    vi.lang = 'vi';
+    vi.lang = LEARN;
     vi.textContent = w.vi;
     const ko = document.createElement('span');
     ko.textContent = w.ko;
@@ -158,7 +158,7 @@ export class WordBook {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'wrow';
-    if (vi && hasVietnameseVoice()) {
+    if (vi && hasVoice()) {
       b.classList.add('speak');
       b.addEventListener('click', () => speak(vi, ...then));
     } else {

@@ -1,4 +1,4 @@
-import { L } from '../core/Lang';
+import { LEARN, L } from '../core/Lang';
 import type { StatusSummary } from '../core/Status';
 import { bonusIcon } from './bonusIcons';
 import { el } from './dom';
@@ -72,7 +72,7 @@ export class StatusView {
       const body = node('div', 'stbody');
       if (sl.item) {
         const vi = node('b', '', sl.item.vi);
-        vi.lang = 'vi';
+        vi.lang = LEARN;
         body.append(vi, node('span', '', `${sl.item.ko} · ${sl.item.desc}`));
       } else body.append(node('b', '', sl.label), node('span', '', L('대장간')));
       row.append(body);
@@ -89,7 +89,7 @@ export class StatusView {
       if (it) {
         cell.append(node('span', 'sicon ' + it.id));
         const vi = node('b', '', it.vi);
-        vi.lang = 'vi';
+        vi.lang = LEARN;
         cell.append(vi);
       }
       bag.append(cell);

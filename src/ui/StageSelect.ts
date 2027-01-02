@@ -1,4 +1,4 @@
-import { L } from '../core/Lang';
+import { LEARN, L } from '../core/Lang';
 import { dexProgress, type Dex } from '../core/Progress';
 import { isUnlocked, stageWords, type StageData, type StageRecords } from '../core/Stages';
 import type { Material } from '../core/Forge';
@@ -70,7 +70,7 @@ export class StageSelect {
       if (mat) {
         const chip = document.createElement('small');
         chip.className = 'smat';
-        chip.lang = 'vi';
+        chip.lang = LEARN;
         chip.style.setProperty('--c', mat.color);
         chip.textContent = mat.vi + (today?.index === i ? ' ×2' : '');
         extra.append(chip);
@@ -103,7 +103,7 @@ export class StageSelect {
       if (hunt.material) {
         const chip = document.createElement('small');
         chip.className = 'smat';
-        chip.lang = 'vi';
+        chip.lang = LEARN;
         chip.style.setProperty('--c', hunt.material.color);
         chip.textContent = hunt.material.vi;
         const extra = document.createElement('span');

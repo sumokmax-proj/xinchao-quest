@@ -28,7 +28,7 @@ import { getTheme } from '../render/themes';
 import { MONSTER_COLOR } from '../render/monsters';
 import { el, esc, fmtDong } from '../ui/dom';
 import { Hud } from '../ui/Hud';
-import { floatText, toScreen } from '../ui/Labels';
+import { burstWord, floatText, toScreen } from '../ui/Labels';
 import { chantHp, chantReaches, nextChant, PRAISE } from './Chant';
 import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, type EndSummary } from '../ui/Overlays';
 import { StageSelect } from '../ui/StageSelect';
@@ -2530,12 +2530,14 @@ export class Game {
   }
 
   private killGoblin(g: Goblin, revived: boolean): void {
+    const said = this.quiz && lesson(this.quiz.question).vi; // 막타가 된 말
     this.endQuiz(true, g.boss ? CONFIG.feel.slowMoBossTime : 0);
     this.player.swing();
     sfx.kill();
     g.kill();
     this.run.kills++;
     if (g.kind === 'golden') this.golden = 'caught';
+    if (said && this.fxo('word')) burstWord(this.cam.camera, g.x, 1.9 * g.stats.scale, g.z, said, g.boss);
     if (this.fxo('debris')) this.particles.burst(g.x, g.z, g.boss ? 26 : 14, MONSTER_COLOR[g.kind]);
     this.shake(g.boss ? CONFIG.feel.shakeBossKill : CONFIG.feel.shakeKill);
     if (this.fxo('hitStop')) this.timeFx.hitStop(CONFIG.feel.hitStopKill);

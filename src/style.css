@@ -98,6 +98,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .float.hurtn{color:#ff8c7a}
 .float.heal{color:var(--good)}
 .float.praise{font-size:26px;color:#8ff0e2;animation-duration:1.7s;z-index:3}
+.float.word{font-family:inherit;font-weight:800;color:#fff3c4;-webkit-text-stroke:6px #7a2e12;paint-order:stroke fill;text-shadow:0 4px 0 #3a1206;animation:wordpop 1.05s cubic-bezier(.2,1.2,.4,1) forwards;z-index:4}
+.float.word.big{color:#ffdf6b;animation-duration:1.85s}
+@keyframes wordpop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-5deg);opacity:0}14%{transform:translate(-50%,-62%) scale(1.22) rotate(2deg);opacity:1}24%{transform:translate(-50%,-62%) scale(1) rotate(0)}75%{transform:translate(-50%,-68%) scale(1);opacity:1}100%{transform:translate(-50%,-115%) scale(.96);opacity:0}}
 .float.block{color:#9fd0ff;font-size:20px}
 
 /* quiz bubble */

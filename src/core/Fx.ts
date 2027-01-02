@@ -7,6 +7,7 @@ export const FX_LIST = [
   { id: 'hitStop', name: L('히트스톱') },
   { id: 'sparks', name: L('타격 불꽃') },
   { id: 'numbers', name: L('데미지 숫자') },
+  { id: 'word', name: L('막타에 말이 터짐') },
   { id: 'debris', name: L('처치 파편') },
   { id: 'shake', name: L('화면 흔들림') },
   { id: 'pitch', name: L('효과음 높낮이 변화') },

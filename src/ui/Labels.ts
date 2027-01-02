@@ -1,3 +1,4 @@
+import { LEARN } from '../core/Lang';
 import * as THREE from 'three';
 import { el } from './dom';
 
@@ -21,6 +22,25 @@ export function floatText(camera: THREE.Camera, x: number, y: number, z: number,
   s.style.top = p.y + 'px';
   el('labels').appendChild(s);
   setTimeout(() => s.remove(), cls === 'praise' ? 1750 : 950);
+}
+
+/** 막타 글자 크기(px): 짧은 말은 크게, 문장은 화면 폭에 들어가게 */
+export const burstSize = (text: string, screenW: number): number => Math.round(Math.min(46, (screenW - 32) / Math.max(1, [...text].reduce((n, ch) => n + (/[가-힣ㄱ-ㅣ]/.test(ch) ? 1 : ch === ' ' ? 0.32 : 0.62), 0))));
+
+/** 말로 끝낸 순간: 맞힌 말이 몬스터 자리에서 크게 터져 나온다. 화면 밖으로 나가지 않게 */
+export function burstWord(camera: THREE.Camera, x: number, y: number, z: number, text: string, big: boolean): void {
+  const p = toScreen(camera, x, y, z);
+  const box = el('labels');
+  const s = document.createElement('div');
+  s.className = 'float word' + (big ? ' big' : '');
+  s.lang = LEARN;
+  s.textContent = text;
+  s.style.fontSize = burstSize(text, box.clientWidth) + 'px';
+  box.appendChild(s);
+  const half = s.offsetWidth / 2 + 10;
+  s.style.left = Math.min(box.clientWidth - half, Math.max(half, p.x)) + 'px';
+  s.style.top = Math.max(150, p.y) + 'px';
+  setTimeout(() => s.remove(), big ? 1900 : 1300);
 }
 
 /** 고블린 머리 위 HP 바 */

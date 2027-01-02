@@ -41,6 +41,9 @@ export const freshProfile = (): Profile => ({ level: 1, exp: 0, gold: 0, kills: 
 /** 판을 시작할 때 HP: 잃은 만큼 빼되 최소 1 (마을에서 가득 채운 뒤면 hpLost = 0) */
 export const startHp = (maxHp: number, hpLost: number): number => Math.max(1, Math.min(maxHp, maxHp - hpLost));
 
+/** 이긴 뒤 마을에서 쉬고 가는 게 나은가 (남은 HP가 적음) */
+export const shouldRest = (hp: { now: number; max: number } | null, below = CONFIG.player.restBelow): boolean => !!hp && hp.now < hp.max * below;
+
 /** 레벨에서 공격력·최대 HP를 계산한다. hp는 가득 (이어지는 HP는 startHp로 덮어씀) */
 export function heroStatsFor(level: number, exp: number, p = CONFIG.player, l = CONFIG.level): HeroStats {
   const maxHp = p.maxHp + (level - 1) * l.maxHpPerLevel;

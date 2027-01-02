@@ -1,5 +1,6 @@
 import { LEARN, L } from '../core/Lang';
 import { hasVoice, speak } from '../audio/Voice';
+import { shouldRest } from '../core/Progress';
 import { el } from './dom';
 import { badgeIcon } from './badges';
 import { starRow } from './stars';
@@ -173,7 +174,7 @@ export function showEnd(s: EndSummary): void {
   drawTrail(s.hunt);
   el('endTip').hidden = !s.tip;
   el('endTip').textContent = s.tip;
-  el('btnMenu').classList.toggle('urge', !!s.tip);
+  el('btnMenu').classList.toggle('urge', !!s.tip || shouldRest(s.hp));
   const box = el('endStars');
   box.hidden = !s.stars;
   const hint = document.createElement('small');
@@ -219,6 +220,13 @@ export function showEnd(s: EndSummary): void {
     dd.textContent = v;
     div.append(dt, dd);
     dl.appendChild(div);
+  }
+  if (s.hp) {
+    // 남은 HP는 막대로: 다음 스테이지로 그대로 이어진다
+    const bar = document.createElement('i');
+    bar.className = 'endhp' + (shouldRest(s.hp) ? ' low' : '');
+    bar.style.setProperty('--hp', Math.round((s.hp.now / s.hp.max) * 100) + '%');
+    dl.lastElementChild!.append(bar);
   }
   el('endLearnedHead').textContent = L`새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
   fillWords('endLearned', s.learnedWords);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import shopJson from '../src/data/shop.json';
 import { answerHeal, canEat, foodUse, hurtRegen, tickRegen } from '../src/core/Food';
-import { startHp } from '../src/core/Progress';
+import { shouldRest, startHp } from '../src/core/Progress';
 import type { ShopItem } from '../src/core/Shop';
 
 const ITEMS = shopJson as ShopItem[];
@@ -84,5 +84,10 @@ describe('체력 흐름', () => {
     expect(startHp(140, 60)).toBe(80);
     expect(startHp(140, 500)).toBe(1);
     expect(startHp(150, 60)).toBe(90);
+  });
+  it('이겼어도 HP가 적으면 마을에서 쉬라고 알린다', () => {
+    expect(shouldRest({ now: 60, max: 100 })).toBe(true);
+    expect(shouldRest({ now: 70, max: 100 })).toBe(false);
+    expect(shouldRest(null)).toBe(false);
   });
 });

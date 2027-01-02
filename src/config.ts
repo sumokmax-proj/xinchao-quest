@@ -19,6 +19,7 @@ export const CONFIG = {
     damageSpreadMin: 0.9, // 데미지 흔들림 (공격력 × 0.9 ~ 1.1)
     damageSpreadMax: 1.1,
     swingDuration: 0.26, // 검 휘두르는 모션 길이
+    restBelow: 0.7, // 이긴 뒤 남은 HP가 이보다 적으면 결과 화면의 '마을' 버튼이 깜빡인다 (HP는 다음 스테이지로 이어지므로)
     answerHeal: 0.02, // 퀴즈를 맞혀 처치하면 최대 HP의 2% 회복 (학습 = 체력 관리, 결정 #30)
   },
 

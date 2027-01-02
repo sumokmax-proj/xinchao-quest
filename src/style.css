@@ -306,7 +306,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrow .dots{font-style:normal;color:var(--good);font-size:11px;letter-spacing:1px}
 .bookgoal{margin:0;padding:8px 12px;border-radius:12px;background:rgba(92,200,192,.14);color:var(--teal);font-size:13px;font-weight:700;text-align:center}
 .bookgoal[hidden]{display:none}
-.booklist .empty{text-align:center;color:var(--muted);margin-top:30px}
+.booklist p.empty{text-align:center;color:var(--muted);margin-top:30px}
 .note{margin:0;font-size:12px;color:var(--muted);text-align:center}
 .err{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:24px;text-align:center;background:var(--night)}
 
@@ -351,8 +351,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes pickin{from{opacity:0;transform:translate(-50%,-70%)}to{opacity:1;transform:translate(-50%,-100%)}}
 .bonusrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .bonusrow:empty{display:none}
-.bchip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--panel);border:1px solid var(--c);color:var(--ink);white-space:nowrap}
-.bchip.dot{width:11px;height:11px;padding:0;background:var(--c);align-self:center}
+.bchip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:1px 7px 1px 3px;border-radius:999px;background:var(--panel);border:1px solid var(--c);color:var(--ink);white-space:nowrap}
+.bchip.only{padding:1px 3px}
+.bicon{width:16px;height:16px;color:var(--c);flex:none}
 .bchip.pop{animation:starpop .4s ease-out}
 .npcname.new::after{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--gold);color:#2a1a00;font-weight:900;animation:teach .9s ease-in-out infinite}
 /* 스테이지 목록 위: 찾아 오기 부탁 (베트남어 그대로, 뜻은 안 알려 줌) */
@@ -410,6 +411,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .stcell.empty{background:none;border-style:dashed}
 .stchips{display:flex;flex-wrap:wrap;gap:6px}
 .stchips .bchip{font-size:12px}
+.stchips .bicon{width:20px;height:20px}
 .strecords{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .strec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;color:inherit;font:inherit}
 .strec dt{font-size:12px;color:var(--muted)}

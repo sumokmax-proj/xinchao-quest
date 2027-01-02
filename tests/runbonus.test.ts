@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import bonusesJson from '../src/data/bonuses.json';
 import { burst, isStruggling, nextMomentum, offerBonuses, pickupCells, runEffects, type BonusDef, type OfferContext } from '../src/core/RunBonus';
 import { PICKUP_SHAPES } from '../src/render/pickups';
+import { BONUS_ICONS } from '../src/ui/bonusIcons';
 import shopJson from '../src/data/shop.json';
 import { Grid, isCellFree } from '../src/world/Grid';
 import { seq } from './helpers';
@@ -26,6 +27,7 @@ describe('판 보너스 데이터', () => {
   });
   it('보너스마다 제 모양이 있다', () => {
     expect([...PICKUP_SHAPES].sort()).toEqual(DEFS.map((d) => d.id).sort());
+    expect([...BONUS_ICONS].sort()).toEqual(DEFS.map((d) => d.id).sort()); // 위쪽 상태판의 작은 그림도
   });
   it('이름과 효과 한 줄이 짧다 (물건 위 이름표가 화면을 가리지 않게)', () => {
     for (const d of DEFS) {

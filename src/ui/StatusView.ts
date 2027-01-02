@@ -1,9 +1,10 @@
 import type { StatusSummary } from '../core/Status';
+import { bonusIcon } from './bonusIcons';
 import { el } from './dom';
 
 /** 상태창에 함께 보여 줄 것 (Game이 모아서 넘김) */
 export interface StatusExtra {
-  bonuses: { name: string; short: string; color: string }[]; // 이번 판에 주운 보너스 (전투 중에만)
+  bonuses: { id: string; name: string; short: string; color: string }[]; // 이번 판에 주운 보너스 (전투 중에만)
   records: { label: string; value: string; book?: boolean }[]; // 기록 (book: 누르면 단어 도감)
 }
 
@@ -99,7 +100,9 @@ export class StatusView {
       list.append(node('h3', 'topic', '이번 판 보너스'));
       const row = node('div', 'stchips');
       for (const b of x.bonuses) {
-        const chip = node('span', 'bchip', `${b.name} · ${b.short}`);
+        const chip = node('span', 'bchip');
+        chip.innerHTML = bonusIcon(b.id);
+        chip.append(`${b.name} · ${b.short}`);
         chip.style.setProperty('--c', b.color);
         row.append(chip);
       }

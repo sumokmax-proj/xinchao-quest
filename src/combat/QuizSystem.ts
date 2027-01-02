@@ -179,7 +179,7 @@ export function bossLine(talk: readonly string[], need: number, words: readonly 
 export const lesson = (q: Question): { vi: string; ko: string } => (q.kind === 'reply' && q.word.reply ? { vi: q.word.reply[0], ko: q.word.reply[1] } : { vi: q.word.vi, ko: q.word.ko });
 
 /** 듣기 문제의 글자가 나타날 때까지(초): 말이 길수록 늦게, 소리가 끝난 뒤에 */
-export const hearWait = (vi: string, c: { hearReveal: number; hearPerSyllable: number } = CONFIG.quiz): number => c.hearReveal + c.hearPerSyllable * vi.trim().split(/\s+/).length;
+export const hearWait = (vi: string, c: { hearReveal: number; hearPerSyllable: number } = CONFIG.quiz): number => c.hearReveal + c.hearPerSyllable * (vi.match(/[가-힣]/g)?.length ?? vi.trim().split(/\s+/).length);
 
 /** 정답과 관련 있는 오답 보기: 짝 문장(similarChance) → 같은 주제의 다른 말. 없으면 undefined */
 function relatedFoil(words: readonly Word[], word: Word, rng: Rng): Word | undefined {

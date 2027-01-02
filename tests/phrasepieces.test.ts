@@ -9,6 +9,11 @@ import type { Word } from '../src/combat/QuizSystem';
 const S = stagesJson as StageData[];
 const open = (c: number, r: number) => c >= 1 && c <= 9 && r >= 0 && r <= 20;
 
+it('한국어 조각: 여러 낱말이면 낱말로, 한 낱말이면 글자로', () => {
+  expect(syllables('한국 사람')).toEqual(['한국', '사람']);
+  expect(syllables('얼마예요?')).toEqual(['얼', '마', '예', '요']);
+});
+
 describe('말 조각', () => {
   it('음절로 나누고 문장 부호는 뺀다', () => {
     expect(syllables('Bạn khỏe không?')).toEqual(['Bạn', 'khỏe', 'không']);

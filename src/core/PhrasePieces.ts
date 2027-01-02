@@ -10,12 +10,14 @@ export interface PhraseWord {
   ko: string;
 }
 
-/** "Bạn khỏe không?" → ["Bạn", "khỏe", "không"] */
-export const syllables = (vi: string): string[] =>
-  vi
+/** "Bạn khỏe không?" → ["Bạn", "khỏe", "không"]. 한국어는 "한국 사람"이면 낱말로, 한 낱말이면 글자로: "감사해요" → ["감", "사", "해", "요"] */
+export function syllables(vi: string): string[] {
+  const parts = vi
     .split(/\s+/)
     .map((s) => s.replace(/[?!.,]/g, ''))
     .filter(Boolean);
+  return parts.length === 1 && /^[가-힣]+$/.test(parts[0]) ? [...parts[0]] : parts;
+}
 
 /** 조각으로 낼 말 하나: 음절 2~max개, 같은 음절이 두 번 나오지 않는 것 (순서가 하나로 정해지게). 없으면 null */
 export function pickPhrase<W extends PhraseWord>(words: readonly W[], used: readonly string[], max: number, rng: Rng): W | null {

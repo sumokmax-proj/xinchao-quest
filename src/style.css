@@ -526,3 +526,6 @@ body.quizzing #quizLayer{z-index:6}
 #game:has(#jamo:not([hidden])) .hint{bottom:calc(256px + env(safe-area-inset-bottom))}
 #quiz.read .qa button{font-size:24px} /* 낱글자는 획이 가늘어 크게 */
 [lang=ko]{word-break:keep-all} /* 한국어는 낱말 가운데에서 줄을 바꾸지 않는다 */
+/* 베트남어 화면의 제목 글꼴: Jua에는 베트남어 글자가 없어 획 굵기가 섞여 보인다. 한글은 Jua 그대로 */
+[data-course='ko']{--font-display:'Baloo 2','Jua','Noto Sans KR',sans-serif}
+@media (max-width:360px){[data-course='ko'] .banner{font-size:28px}}

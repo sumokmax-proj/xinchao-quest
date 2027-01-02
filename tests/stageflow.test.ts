@@ -15,7 +15,9 @@ describe('웨이브 진행 (구역이 없을 때)', () => {
   });
   it('마지막 웨이브를 다 잡으면 클리어를 한 번만', () => {
     const f = new StageFlow([{}]);
+    expect(f.won).toBe(false);
     expect(f.update(0, 0, 9)).toEqual({ kind: 'clear' });
+    expect(f.won).toBe(true); // 이때부터는 함정에 다치지 않는다
     expect(f.update(0, 0, 9)).toBeNull();
   });
   it('웨이브가 없으면 에러', () => {

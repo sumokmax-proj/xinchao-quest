@@ -2200,6 +2200,7 @@ export class Game {
   }
 
   private hurtPlayer(raw: number): void {
+    if (this.flow.won) return; // 이긴 뒤의 짧은 틈에 함정을 밟아 지는 일은 없게
     const p = this.player;
     const damage = guardedDamage(raw, this.fx.guard);
     this.regen = hurtRegen(this.regen, CONFIG.food.regenHurtKeep); // 쌀국수는 맞으면 남은 회복이 줄어듦
@@ -2739,7 +2740,9 @@ export class Game {
       }
       else if (ev?.kind === 'clear') {
         this.player.cheer();
-        this.timers.after(CONFIG.wave.clearDelay, () => this.finish(!this.huntData)); // 사냥터는 끝까지 가도 기록으로 끝난다
+        // 그 틈에 보물상자를 건드렸으면 다 풀고 보상을 받은 뒤에 끝낸다. 사냥터는 끝까지 가도 기록으로 끝난다
+        const end = () => (this.quiz ? this.timers.after(CONFIG.wave.clearDelay, end) : this.finish(!this.huntData));
+        this.timers.after(CONFIG.wave.clearDelay, end);
       }
     }
 

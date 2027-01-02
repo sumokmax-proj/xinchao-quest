@@ -42,6 +42,11 @@ export class StageFlow {
     return this.phase === 'walk';
   }
 
+  /** 마지막 웨이브까지 이겼나 (결과 화면이 뜨기 전의 짧은 틈 포함) */
+  get won(): boolean {
+    return this.phase === 'done';
+  }
+
   /** 다음 웨이브가 걸어가서 시작하는 것이면 그 웨이브 (구역이 바뀌거나 at이 있음) */
   private get walkNext(): FlowWave | null {
     const next = this.waves[this.index + 1];

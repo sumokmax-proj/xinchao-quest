@@ -159,6 +159,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrongs li span{color:var(--muted)}
 .wrongs.learned li b{color:var(--good)}
 .wordcols{display:grid;gap:10px}
+/* 되찾기: 틀린 말 아래에 뜻 두 개 */
+.wrongs li:is(.recall,.back,.miss){flex-wrap:wrap}
+.wrongs li:is(.back,.miss)>span{flex:0 0 100%;order:9;min-height:38px;display:flex;align-items:center}
+.wrongs li:is(.back,.miss)>.pair{order:10}
+.wrongs .picks{flex:0 0 100%;order:9;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wrongs .picks button{min-height:38px;padding:4px 6px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.08);color:var(--ink);font-size:13px;font-weight:700;line-height:1.25;word-break:keep-all}
+.wrongs li.back{background:rgba(110,190,90,.22)}
+.wrongs li.back span{color:var(--good)}
+.wrongs li.miss b{color:#f2a497}
 .listhead{margin:0 0 4px;font-size:13px;font-weight:700;color:#f2a497}
 .listhead.good{color:var(--good)}
 .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 0 rgba(0,0,0,.35);position:relative}

@@ -186,6 +186,14 @@ function relatedFoil(words: readonly Word[], word: Word, rng: Rng): Word | undef
   return same.length ? pick(rng, same) : undefined;
 }
 
+/** 결과 화면의 "되찾기": 틀린 말의 뜻 보기 두 개. 성조를 헷갈렸으면 그 짝의 뜻을 오답으로 (같은 실수를 다시 짚어 보게) */
+export function recallChoices(words: readonly Word[], word: Word, mixed: { ko: string } | undefined, rng: Rng): [string, string] {
+  let foil = mixed?.ko ?? relatedFoil(words, word, rng)?.ko;
+  while (!foil || foil === word.ko) foil = pick(rng, words).ko;
+  const [a, b] = shuffle(rng, [word.ko, foil]);
+  return [a, b];
+}
+
 /** side: 0 왼쪽, 1 오른쪽, null 시간 초과 */
 export const isCorrect = (q: Question, side: 0 | 1 | null): boolean => side !== null && q.options[side] === q.answer;
 

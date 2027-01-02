@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -1148,6 +1148,14 @@ export class Game {
       level: this.player.stats.level,
       seconds,
       wrongWords: this.run.wrong,
+      recall: {
+        gold: fmtDong(CONFIG.quiz.recallGold),
+        choices: new Map([...this.run.wrong.keys()].flatMap((vi) => {
+          const w = WORDS.find((x) => x.vi === vi);
+          return w ? [[vi, recallChoices(WORDS, w, this.run.mixedUp.get(vi), this.rng)] as const] : [];
+        })),
+        onAnswer: (vi, ok) => this.recall(vi, ok),
+      },
       mixedUp: this.run.mixedUp,
       learnedWords: this.run.learned,
       rebuildNote: this.rebuildNote(),
@@ -1169,6 +1177,16 @@ export class Game {
     if (this.ending) this.story('finale', show);
     else if (win && this.stage.waves.some((w) => w.enemies.includes('king'))) this.story('kingFall', show);
     else show();
+  }
+
+  /** 결과 화면에서 틀린 말을 다시 풀었다. 오답노트는 그대로 둔다 (다음 판에 전투에서 또 만나야 진짜 외운 것) */
+  private recall(vi: string, ok: boolean): void {
+    speak(vi);
+    if (!ok) return sfx.bad();
+    sfx.good();
+    this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + CONFIG.quiz.recallGold };
+    this.player.stats.gold = this.save.profile.gold;
+    persist(this.save);
   }
 
   /* ---------- 설정 ---------- */

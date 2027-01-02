@@ -22,6 +22,8 @@ export interface EndSummary {
   level: number;
   seconds: number;
   wrongWords: Map<string, string>; // 베트남어 → 뜻
+  /** 되찾기: 틀린 단어마다 뜻 보기 두 개. 맞히면 gold (한 번씩만) */
+  recall: { gold: string; choices: Map<string, [string, string]>; onAnswer: (vi: string, ok: boolean) => void };
   mixedUp: Map<string, { vi: string; ko: string }>; // 성조 문제를 틀린 단어 → 헷갈린 다른 말
   learnedWords: Map<string, string>; // 이번 판에 처음 맞혀서 도감에 들어간 단어
   /** 새로 배운 단어 옆에 붙는 마을 재건 소식 (예: "분수 광장까지 2개"). 마을을 보기 전이면 '' */
@@ -46,7 +48,7 @@ export function pairNote(words: readonly { vi: string; ko: string }[]): HTMLElem
 }
 
 /** 단어 목록(베트남어 → 뜻)을 <ul>에 채운다. 비어 있으면 숨긴다 */
-function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['mixedUp']): void {
+function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['mixedUp'], recall?: EndSummary['recall']): void {
   const ul = el(id);
   ul.replaceChildren();
   words.forEach((ko, vi) => {
@@ -58,7 +60,29 @@ function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['m
     span.textContent = ko;
     li.append(a, span);
     const pair = pairs?.get(vi);
-    if (pair) li.append(pairNote([pair]));
+    const choices = recall?.choices.get(vi);
+    if (recall && choices) {
+      // 뜻을 가리고 먼저 떠올려 보게. 고르면 보통 줄(뜻·헷갈린 짝)로 바뀐다
+      li.classList.add('recall');
+      const row = document.createElement('div');
+      row.className = 'picks';
+      for (const c of choices) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = c;
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ok = c === ko;
+          li.classList.remove('recall');
+          li.classList.add(ok ? 'back' : 'miss');
+          span.textContent = ok ? `${ko} · +${recall.gold}` : ko;
+          row.replaceWith(span, ...(pair ? [pairNote([pair])] : []));
+          recall.onAnswer(vi, ok);
+        });
+        row.append(b);
+      }
+      span.replaceWith(row);
+    } else if (pair) li.append(pairNote([pair]));
     if (hasVietnameseVoice()) {
       // 도감처럼, 누르면 들려준다
       li.classList.add('speak');
@@ -192,8 +216,8 @@ export function showEnd(s: EndSummary): void {
   }
   el('endLearnedHead').textContent = `새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
   fillWords('endLearned', s.learnedWords);
-  el('endWrongsHead').textContent = `틀린 단어 ${s.wrongWords.size}개`;
-  fillWords('endWrongs', s.wrongWords, s.mixedUp);
+  el('endWrongsHead').textContent = `틀린 단어 ${s.wrongWords.size}개` + (s.wrongWords.size ? ` · 되찾으면 +${s.recall.gold}` : '');
+  fillWords('endWrongs', s.wrongWords, s.mixedUp, s.recall);
   el('endOv').hidden = false;
   // 목록이 길어 잘리면 아래쪽을 흐리게 → "더 있으니 밀어 보라"는 표시. 끝까지 밀면 사라진다
   const list = el('endWords');

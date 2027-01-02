@@ -22,6 +22,8 @@ export interface Profile {
   hpLost: number; // 잃은 HP (0 = 가득). 스테이지가 끝나도 이어지고 마을에 가면 0 (결정 #30)
   failStage: number; // 마지막으로 진 스테이지 번호(0부터)
   hunt: number; // 끝없는 사냥터 최고 기록 (도달한 웨이브)
+  week: string; // 이번 주의 대장을 마지막으로 잡은 주 (월요일 날짜, '' = 아직)
+  weeks: number; // 지금까지 잡은 주의 수
   fails: number; // 거기서 연속으로 진 횟수 (이기거나 다른 스테이지에서 지면 다시 셈)
 }
 
@@ -34,7 +36,7 @@ export interface DexEntry {
 
 export type Dex = Record<string, DexEntry>;
 
-export const freshProfile = (): Profile => ({ level: 1, exp: 0, gold: 0, kills: 0, correct: 0, answered: 0, runs: 0, clears: 0, seconds: 0, ended: 0, hpLost: 0, failStage: 0, fails: 0, hunt: 0 });
+export const freshProfile = (): Profile => ({ level: 1, exp: 0, gold: 0, kills: 0, correct: 0, answered: 0, runs: 0, clears: 0, seconds: 0, ended: 0, hpLost: 0, failStage: 0, fails: 0, hunt: 0, week: '', weeks: 0 });
 
 /** 판을 시작할 때 HP: 잃은 만큼 빼되 최소 1 (마을에서 가득 채운 뒤면 hpLost = 0) */
 export const startHp = (maxHp: number, hpLost: number): number => Math.max(1, Math.min(maxHp, maxHp - hpLost));
@@ -99,6 +101,8 @@ export function sanitizeProfile(raw: unknown): Profile {
     failStage: num(r.failStage, 0, 0),
     fails: num(r.fails, 0, 0),
     hunt: num(r.hunt, 0, 0),
+    week: typeof r.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.week) ? r.week : '',
+    weeks: num(r.weeks, 0, 0),
   };
 }
 

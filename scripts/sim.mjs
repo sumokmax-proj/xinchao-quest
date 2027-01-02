@@ -6,6 +6,7 @@
  *   --campaign  처음부터 엔딩까지 저장을 이어 가며 (지면 마을에 들렀다 재도전). --no-shop이면 장비·강화 없이
  *   --hard       심화 버전으로 (그 스테이지를 깬 저장으로)
  *   --twist fog   오늘의 변형으로 (fog·mirror·golden·tone·pieces)
+ *   --week       이번 주의 대장 (--stage 5,8 = 그 스테이지까지 온 상태로, 대장은 돌아가며)
  *   --hunt       끝없는 사냥터 (몇 웨이브까지 가나)
  *   --sounds     한 판에 어떤 효과음이 몇 번 났는지도 찍는다 (안 들리는 거리의 함정 소리는 빼고)
  *   --forge 2,1  무기 +2, 갑옷 +1로 시작
@@ -40,6 +41,7 @@ const base = {
   forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
   hunt: HUNT,
+  week: args.includes('--week'),
   hard: args.includes('--hard'), // 심화 버전
   twist: opt('twist', undefined), // 오늘의 변형: fog·mirror·golden·tone·pieces
 };
@@ -119,6 +121,7 @@ async function playInPage(o) {
     inventory: { bag: o.bag, gear: o.style ? [...o.gear, o.style] : o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null, style: o.style },
   };
   if (o.hunt) game.debugHunt(save);
+  else if (o.week) game.debugWeek(save);
   else game.debugStart(o.stage, save, o.hard, o.twist);
   if (o.twist && game.debugSnapshot().twist !== o.twist) throw new Error('없는 변형: ' + o.twist);
   // 문제로 나온 단어를 적어 둔다 → 바로 앞 세 문제 안에서 겹친 비율

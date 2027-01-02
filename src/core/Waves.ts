@@ -11,4 +11,6 @@ export interface WaveData extends FlowWave {
   topics?: string[];
   /** 첫 몬스터가 정예로 나온다 (단단하고 보상이 큼) */
   elite?: boolean;
+  /** 마지막 몬스터가 거대하다 (이번 주의 대장, core/Week.ts) */
+  giant?: boolean;
 }

@@ -38,6 +38,14 @@ export function recordBadges(records: StageRecords, id: string, got: readonly Ba
   return { records: { ...records, [id]: next }, fresh };
 }
 
+/** 지금 레벨에 맞는 스테이지 (보통 도착 레벨 기준, index부터). 자음·모음 스테이지는 세기의 기준이 아니다 */
+export function refStage(stages: readonly StageData[], level: number, from = 0, c = CONFIG.replay): StageData {
+  const core = stages.filter((s) => s.id !== 'hangul');
+  let at = Math.max(0, core.indexOf(stages[from]));
+  while (at + 1 < core.length && level >= c.arrival[at + 1]) at++;
+  return core[at];
+}
+
 /**
  * 심화 버전의 스테이지 데이터. 몬스터 세기는 지금 레벨에 맞는 스테이지의 배율 + hardBoost
  * → 1스테이지의 심화도 나중에 하면 나중만큼 세다 (언제 다시 해도 할 만하게).
@@ -45,10 +53,8 @@ export function recordBadges(records: StageRecords, id: string, got: readonly Ba
  */
 export function hardStage(stages: readonly StageData[], index: number, level: number, c = CONFIG.replay): StageData {
   const st = stages[index];
-  let at = index;
-  while (at + 1 < stages.length && level >= c.arrival[at + 1]) at++;
-  const ref = stages[at];
-  const over = Math.max(0, level - c.arrival[stages.length]);
+  const ref = refStage(stages, level, index, c);
+  const over = Math.max(0, level - c.arrival[c.arrival.length - 1]);
   const grow = 1 + over * c.perLevelOver;
   return { ...st, power: ref.power, hp: (ref.hp ?? 1) * c.hardHp * grow, damage: ref.damage * c.hardDamage * grow, related: true, hard: true };
 }

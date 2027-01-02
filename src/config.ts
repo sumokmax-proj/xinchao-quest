@@ -87,6 +87,31 @@ export const CONFIG = {
     ],
   },
 
+  /** 이번 주의 대장 (core/Week.ts, 결정 #56). 세기는 레벨에 맞는 스테이지의 배율 */
+  week: {
+    opens: 'market', // 이 스테이지를 깨면 열린다
+    bossHp: 130, // 거대 몬스터의 HP (× 스테이지 배율). 고블린 왕은 120
+    scale: 1.6, // 몸 크기
+    telegraph: 1.15, // 예고 시간 배율 (넓게 때리는 만큼 길게)
+    quizCount: 3, // 마지막에 필요한 연속 정답
+    phases: [2 / 3, 1 / 3], // HP가 여기 내려올 때마다 퀴즈 + 부하를 부름
+    call: 2, // 부르는 부하 수
+    review: 0.6, // 오답노트 단어가 나올 확률
+    reward: 3, // EXP·골드 배율
+    mats: 8, // 그 주에 처음 잡으면 재료
+    gold: 50000, // 그 주에 처음 잡으면 골드
+    bosses: [
+      { kind: 'monkey', from: 'bamboo', map: 'hunt-bamboo', helper: 'monkey' },
+      { kind: 'buffalo', from: 'river', map: 'hunt-paddy', helper: 'goblin' },
+      { kind: 'dog', from: 'market', map: 'hunt-meadow', helper: 'dog' },
+      { kind: 'frog', from: 'paddy', map: 'hunt-paddy', helper: 'frog' },
+      { kind: 'skelWarrior', from: 'fort', map: 'hunt-nest', helper: 'skelArcher' },
+      { kind: 'goat', from: 'sapa', map: 'hunt-sapa', helper: 'goat' },
+      { kind: 'bat', from: 'cave', map: 'hunt-cave', helper: 'bat' },
+      { kind: 'crab', from: 'bay', map: 'hunt-bay', helper: 'crab' },
+    ],
+  },
+
   /** 재료 파밍과 대장간 강화 (core/Forge.ts, 결정 #39). 재료는 퀴즈 정답으로 처치했을 때만 */
   forge: {
     dropBase: 0.35, // 연속 정답 1일 때 나올 확률

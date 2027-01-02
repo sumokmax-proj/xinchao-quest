@@ -120,6 +120,34 @@ export class StageSelect {
     (focus as HTMLButtonElement | null)?.scrollIntoView({ block: 'nearest' });
   }
 
+  /** 이번 주의 대장: 목록 위에 늘 보이는 한 칸. 잡았으면 체크와 다음 대장까지 남은 날 */
+  showWeek(w: { name: string; done: boolean; days: number; prize: number; material: Material | undefined; pick: () => void } | null): void {
+    const b = el<HTMLButtonElement>('btnWeek');
+    b.hidden = !w;
+    if (!w) return;
+    b.classList.toggle('done', w.done);
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.append(badgeIcon(w.done ? 'nohit' : 'crown', false).firstElementChild!);
+    const body = document.createElement('span');
+    body.className = 'body';
+    const name = document.createElement('b');
+    name.textContent = w.name;
+    const sub = document.createElement('small');
+    sub.textContent = w.done ? L`다음 대장까지 ${w.days}일` : L`이번 주의 대장 · ${w.days}일 남음`;
+    body.append(name, sub);
+    b.replaceChildren(num, body);
+    if (!w.done && w.material) {
+      const chip = document.createElement('small');
+      chip.className = 'smat';
+      chip.lang = LEARN;
+      chip.style.setProperty('--c', w.material.color);
+      chip.textContent = `${w.material.vi} ×${w.prize}`;
+      b.append(chip);
+    }
+    b.onclick = w.pick;
+  }
+
   close(): void {
     el('stageOv').hidden = true;
   }

@@ -49,8 +49,9 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
   const hard = stage < cleared && rng() < 0.3;
   const fresh = cleared === 0 && rng() < 0.5;
   const hunt = !only && cleared === ids.length && rng() < 0.7;
-  const start = (save) => (hunt ? g.debugHunt(save) : g.debugStart(stage, save, hard, twist));
-  act(`시작 ${hunt ? '사냥터' : ids[stage]}${hard ? ' 심화' : ''} ${twist ?? ''}`, () =>
+  const week = !only && !hunted && cleared >= 4 && rng() < 0.25;
+  const start = (save) => (week ? g.debugWeek(save) : hunt ? g.debugHunt(save) : g.debugStart(stage, save, hard, twist));
+  act(`시작 ${week ? '주간대장' : hunt ? '사냥터' : ids[stage]}${hard ? ' 심화' : ''} ${twist ?? ''}`, () =>
     start({
       answeredQuiz: !fresh, sound: false, music: false, seen: fresh ? [] : ['village', 'bonus', 'intro', 'king', 'kingFall', 'dragon', 'finale'].filter(() => rng() < 0.8),
       stages: Object.fromEntries(ids.slice(0, cleared).map((id) => [id, { clears: 1, best: 0, stars: 1 + int(3) }])),
@@ -81,7 +82,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
     if (t < next) continue;
     next = t + 0.05 + rng() * 0.12;
     const s = g.debugSnapshot();
-    modes.add(s.mode + (s.stage.id === 'hunt' ? '·사냥터' : '') + (s.hard ? '·심화' : '') + (s.twist ? '·' + s.twist : ''));
+    modes.add(s.mode + (s.stage.id === 'hunt' ? '·사냥터' : s.stage.id === 'week' ? '·주간대장' : '') + (s.hard ? '·심화' : '') + (s.twist ? '·' + s.twist : ''));
 
     did.판단++;
     if (g.paused) did.멈춰있음++;

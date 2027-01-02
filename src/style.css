@@ -265,6 +265,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .endstars small{font-size:12px;color:var(--muted)}
 @keyframes starpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 .stage.cleared .num{background:var(--gold);color:#2a1a00}
+.stage.week{flex:none;border-color:#e0637a;background:linear-gradient(90deg,#43202c,var(--panel))}
+.stage.week .body{flex:1;min-width:0}
+.stage.week .num{background:#e0637a;color:#2a0a12}
+.stage.week .num svg{width:22px;height:22px;fill:currentColor}
+.stage.week.done{opacity:.75;border-color:var(--line)}
+.stage.week[hidden]{display:none}
 .stage.hunt{border-color:var(--gold);background:linear-gradient(90deg,#3a2c12,var(--panel))}
 .stage.hunt .num{background:var(--gold);color:#2a1a00;font-size:24px}
 #endOv.record #endSub{color:var(--gold);font-weight:800}

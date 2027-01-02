@@ -76,6 +76,7 @@ import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVil
 import { pierceHp, styleOf, weaponFeel } from '../combat/Weapon';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
+import { daysLeft, giant, giantName, weekBoss, weekKey, weekStage } from './Week';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, waveWords, type StageData } from './Stages';
 
 const STAGES = stagesData as StageData[];
@@ -303,16 +304,18 @@ export class Game {
   }
 
   private get stage(): StageData {
-    return this.huntData ?? this.hardData ?? this.twistData ?? STAGES[this.stageIndex];
+    return this.huntData ?? this.weekData ?? this.hardData ?? this.twistData ?? STAGES[this.stageIndex];
   }
 
   /** 끝없는 사냥터를 하는 중이면 그 데이터와 이번에 나올 재료 */
   private huntData: StageData | null = null;
   private huntMat: Material | undefined;
+  /** 이번 주의 대장과 싸우는 중이면 그 데이터 */
+  private weekData: StageData | null = null;
 
   /** 지금 스테이지에서 나오는 재료 */
   private get material(): Material | undefined {
-    return this.huntData ? this.huntMat : (materialOf(MATERIALS, this.stage.id) ?? undefined);
+    return this.huntData || this.weekData ? this.huntMat : (materialOf(MATERIALS, this.stage.id) ?? undefined);
   }
 
   /** 오늘의 변형으로 하는 중이면 그 스테이지 데이터 */
@@ -347,7 +350,7 @@ export class Game {
   private loadStage(index: number): void {
     this.stageIndex = index;
     const st = this.stage;
-    this.pools = this.huntData ? { main: WORDS.slice(), older: [] } : stageWords(WORDS, STAGES, index);
+    this.pools = this.huntData ? { main: WORDS.slice(), older: [] } : this.weekData ? { main: this.learnedPool(), older: [] } : stageWords(WORDS, STAGES, index);
     this.mode = 'field';
     this.clearNpcs();
     // 뼈대 모델(스켈레톤)을 쓰는 스테이지면 미리 내려받는다 (등장 순간 도형 모양이 보이지 않게)
@@ -419,7 +422,7 @@ export class Game {
     const pr = this.save.profile;
     this.fx = this.equippedFx();
     this.showForge();
-    this.mercy = this.hardData || this.huntData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
+    this.mercy = this.hardData || this.huntData || this.weekData ? 0 : mercyGuard(this.save.profile, this.stageIndex);
     this.fx = { ...this.fx, guard: 1 - (1 - this.fx.guard) * (1 - this.mercy) };
     this.streak = 0;
     this.setChant(0);
@@ -472,6 +475,46 @@ export class Game {
     note.hidden = !(e?.find && this.save.errand.step === 1);
     if (e) note.innerHTML = `<small>${esc(VILLAGE.npcs.find((n) => n.id === e.from)?.name ?? '')}</small><span lang="${LEARN}">${esc(e.ask.vi)}</span>`;
     this.select.open(STAGES, this.save.stages, this.save.dex, WORDS, this.save.wrong, today && { index: today.index, name: TWISTS[today.id].name }, this.huntOpen ? { best: this.save.profile.hunt, material: huntMaterial(MATERIALS, this.save.forge.mats), pick: () => this.playHunt() } : null);
+    const boss = this.weekBoss;
+    const day = dayKey(new Date());
+    this.select.showWeek(boss && { name: giantName(boss.kind as EnemyKind), done: this.save.profile.week === weekKey(day), days: daysLeft(day), prize: CONFIG.week.mats, material: huntMaterial(this.metMaterials(), this.save.forge.mats), pick: () => this.playWeek() });
+  }
+
+  private get weekBoss() {
+    return weekBoss(dayKey(new Date()), this.save.stages);
+  }
+
+  /** 이번 주의 대장이 묻는 말: 깬 스테이지에서 나온 말 전부 */
+  private learnedPool(): Word[] {
+    const topics = new Set(STAGES.filter((s) => this.save.stages[s.id]?.clears).flatMap((s) => s.topics));
+    return WORDS.filter((w) => w.topic !== undefined && topics.has(w.topic));
+  }
+
+  /** 깬 스테이지에서 나오는 재료 */
+  private metMaterials(): Material[] {
+    return MATERIALS.filter((m) => m.stages.some((id) => this.save.stages[id]?.clears));
+  }
+
+  /** 이번 주의 대장과 싸운다 */
+  playWeek(): void {
+    const boss = this.weekBoss;
+    if (!boss) return;
+    this.hardData = this.twistData = this.huntData = null;
+    this.weekData = weekStage(boss, STAGES, this.save.profile.level);
+    this.mapName = '';
+    this.huntMat = huntMaterial(this.metMaterials(), this.save.forge.mats);
+    unlockAudio();
+    wakeVoice();
+    hideStart();
+    hideEnd();
+    this.select.close();
+    this.shop.close();
+    this.loadStage(this.stageIndex);
+    this.reset();
+    this.beginRun();
+    Hud.setPlace(null);
+    playMusic('boss');
+    banner(this.stage.name, giantName(boss.kind as EnemyKind));
   }
 
   /** 끝없는 사냥터는 마지막 스테이지를 깬 뒤에 열린다 */
@@ -484,6 +527,7 @@ export class Game {
     if (!this.huntOpen) return;
     this.hardData = null;
     this.twistData = null;
+    this.weekData = null;
     this.huntData = huntStage(this.rng);
     this.mapName = ''; // 지난 판에 칸을 비운 마당이 남지 않게 늘 새로 읽는다
     this.huntMat = huntMaterial(MATERIALS, this.save.forge.mats);
@@ -531,7 +575,7 @@ export class Game {
       this.enterVillage();
       return;
     }
-    if (this.result === 'win' && (!this.seen('village') || this.ending)) {
+    if (this.result === 'win' && (!this.seen('village') || this.ending || this.weekData)) {
       this.enterVillage();
       return;
     }
@@ -1053,6 +1097,7 @@ export class Game {
     if (!isUnlocked(STAGES, this.save.stages, index)) return;
     if (hard && !this.save.stages[STAGES[index].id]?.clears) return;
     this.huntData = null;
+    this.weekData = null;
     this.hardData = hard ? hardStage(STAGES, index, this.save.profile.level) : null;
     const today = this.todayTwist();
     const id = twist ?? (today?.index === index ? today.id : undefined);
@@ -1085,7 +1130,7 @@ export class Game {
     this.result = win ? 'win' : 'lose';
     const seconds = Math.round(this.run.seconds);
     const isLast = this.stageIndex === STAGES.length - 1;
-    this.ending = win && isLast && !this.hardData;
+    this.ending = win && isLast && !this.hardData && !this.weekData;
     const p = this.player.stats;
     this.save.profile = {
       ...this.save.profile,
@@ -1097,11 +1142,24 @@ export class Game {
     const wave = this.flow.index + 1;
     const freshHunt = !!this.huntData && wave > this.save.profile.hunt;
     if (freshHunt) this.save.profile = { ...this.save.profile, hunt: wave };
-    if (!this.hardData && !this.huntData) this.save.profile = countFail(this.save.profile, this.stageIndex, win);
-    const stars = starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
+    if (!this.hardData && !this.huntData && !this.weekData) this.save.profile = countFail(this.save.profile, this.stageIndex, win);
+    let prize = 0; // 이번 주의 대장을 처음 잡은 골드
+    const stars = this.weekData ? 0 : starsFor(win, this.run.correct, this.run.quiz, CONFIG.stars);
     const got = badgesFor({ win, hurt: this.hurtCount, maxStreak: this.maxStreak, chests: this.device.chests, chestTotal: this.device.chestTotal, seconds });
     let fresh: BadgeId[] = [];
-    if (win) {
+    if (win && this.weekData) {
+      // 그 주에 처음 잡았을 때만 상 (마지막 문제를 연달아 맞혀야 잡으므로 학습 보상, 결정 #15)
+      const week = weekKey(dayKey(new Date()));
+      if (this.save.profile.week !== week) {
+        this.save.profile = { ...this.save.profile, week, weeks: this.save.profile.weeks + 1, gold: this.save.profile.gold + CONFIG.week.gold };
+        prize = CONFIG.week.gold;
+        p.gold = this.save.profile.gold;
+        if (this.huntMat) {
+          this.save.forge = addMaterial(this.save.forge, this.huntMat.id, CONFIG.week.mats);
+          this.matsGot += CONFIG.week.mats;
+        }
+      }
+    } else if (win) {
       const rec = recordBadges(recordClear(this.save.stages, this.stage.id, seconds, stars), this.stage.id, got, !!this.hardData);
       this.save.stages = rec.records;
       fresh = rec.fresh;
@@ -1123,11 +1181,12 @@ export class Game {
       tip: forge ? L`지금 강화할 수 있어요: ${forge.slot === 'weapon' ? L('무기') : L('갑옷')} (${forge.effect}) · 대장간` : help ? L`지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
       win,
       stageName: this.stage.name + (this.hardData ? L(' 심화') : ''),
-      badges: win && !this.ending ? BADGES.map((b) => ({ id: b.id, name: b.name, got: got.includes(b.id), fresh: fresh.includes(b.id), have: !!this.save.stages[this.stage.id]?.badges?.includes(b.id) })) : [],
+      week: this.weekData ? { days: daysLeft(dayKey(new Date())), prize: prize ? fmtDong(prize) : '' } : null,
+      badges: win && !this.ending && !this.weekData ? BADGES.map((b) => ({ id: b.id, name: b.name, got: got.includes(b.id), fresh: fresh.includes(b.id), have: !!this.save.stages[this.stage.id]?.badges?.includes(b.id) })) : [],
       stars,
       starHint:
         stars === 1 ? L`퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? L`퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
-      hasNext: win && !this.hardData && this.stageIndex + 1 < STAGES.length,
+      hasNext: win && !this.hardData && !this.weekData && this.stageIndex + 1 < STAGES.length,
       isLast,
       hunt: this.huntData ? { wave, best: this.save.profile.hunt, fresh: freshHunt, ...huntTrail(this.huntData.waves, this.flow.index), goal: CONFIG.hunt.legs.at(-1)!.name } : null,
       ending: this.ending
@@ -1168,7 +1227,8 @@ export class Game {
       if (loseToVillage) el('btnRetry').textContent = L('마을에서 쉬고 다시');
       el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? L('마을') : L('처음');
       // 큰 버튼이 이미 마을로 가면 "마을" 버튼을 또 보여주지 않는다
-      const bigGoesToVillage = this.ending || (win && !this.seen('village')) || loseToVillage;
+      if (win && this.weekData) el('btnRetry').textContent = L('마을로 ▶');
+      const bigGoesToVillage = this.ending || (win && !!this.weekData) || (win && !this.seen('village')) || loseToVillage;
       el('btnMenu').hidden = bigGoesToVillage;
       el('btnMenu').parentElement!.classList.toggle('two', bigGoesToVillage);
     };
@@ -1522,6 +1582,7 @@ export class Game {
 
   /** 이번 판의 웨이브 구성: 대장·보스와 종류마다 한 마리는 그대로, 나머지는 같은 강함 점수로 섞는다 */
   private rollWaves(): WaveData[] {
+    if (this.weekData) return this.weekData.waves;
     if (this.huntData) return this.huntData.waves; // 사냥터는 이미 무작위로 만든 것
     const cost = CONFIG.run.enemyCost;
     const mix = stageMix(this.stage.waves, cost);
@@ -1531,7 +1592,11 @@ export class Game {
   private spawnWave(index: number, silent: boolean): void {
     const w = this.runWaves[index];
     let elite = !!this.stage.hard || !!w.elite;
-    w.enemies.forEach((k) => {
+    w.enemies.forEach((k, i) => {
+      if (w.giant && i === w.enemies.length - 1) {
+        this.spawnGoblin(k, 'elite', true);
+        return;
+      }
       const plain = CONFIG.enemies[k].quizCount === 1;
       const ghost = plain && index > 0 && !this.goblins.some((g) => g.alive && g.look === 'ghost') ? this.ghostQueue.shift() : undefined;
       const look = ghost ? 'ghost' : elite && plain ? 'elite' : null;
@@ -1548,7 +1613,16 @@ export class Game {
     if (!silent) banner(L('웨이브 ') + (index + 1), w.label);
   }
 
-  private spawnGoblin(kind: EnemyKind, look: 'ghost' | 'elite' | null = null): Goblin {
+  /** 이번 주의 대장은 HP 단계를 지날 때마다 부하를 부른다 */
+  private callHelpers(g: Goblin): void {
+    const w = this.runWaves[this.flow.index];
+    if (!w?.giant || !this.running) return;
+    for (let i = 0; i < CONFIG.week.call; i++) this.spawnGoblin(w.enemies[0]);
+    this.wave(g.x, g.z, 3, '#ff9aa8');
+    sfx.howl();
+  }
+
+  private spawnGoblin(kind: EnemyKind, look: 'ghost' | 'elite' | null = null, big = false): Goblin {
     const occupied: Cell[] = [this.player.cell, ...this.goblins.filter((g) => g.alive).map((g) => ({ c: g.c, r: g.r })), ...this.pickups];
     const ai = CONFIG.goblinAi;
     const cell = findSpawnCell(this.grid, this.zones[this.runWaves[this.flow.index]?.zone ?? 0].spawn, occupied, this.player.cell, ai.spawnMinDistance, this.rng, ai.spawnMaxTries);
@@ -1557,7 +1631,7 @@ export class Game {
     const base = this.huntData
       ? scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage * grow.damage, (this.stage.hp ?? 1) * grow.hp)
       : scaleEnemy(CONFIG.enemies[kind], this.stage.power, this.stage.damage, waveHp(this.stage.hp, this.flow.index, this.hardData ? 0 : CONFIG.waveHpRamp));
-    const stats = look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
+    const stats = big ? giant(kind, base, this.stage.power * (this.stage.hp ?? 1)) : look === 'elite' ? { ...base, hp: Math.round(base.hp * r.eliteHp), exp: base.exp * r.eliteReward, gold: base.gold * r.eliteReward, scale: base.scale * r.eliteScale } : base;
     const g = new Goblin(kind, cell.c, cell.r, this.grid, this.scene, this.rng, stats, look);
     this.goblins.push(g);
     return g;
@@ -1570,7 +1644,7 @@ export class Game {
     this.golden = 'none';
     this.goldenWave = -1;
     const n = this.huntData ? CONFIG.hunt.every * 3 : this.runWaves.length; // 사냥터는 앞쪽 웨이브에서만
-    if (!this.veteran || n < 2 || this.rng() >= CONFIG.run.goldenChance) return;
+    if (!this.veteran || this.weekData || n < 2 || this.rng() >= CONFIG.run.goldenChance) return;
     this.goldenWave = Math.floor(this.rng() * (n - 1));
     this.golden = 'planned';
   }
@@ -2311,6 +2385,7 @@ export class Game {
         if (ok) this.shake(CONFIG.feel.shakeCrit);
         g.recover(hp, g.need);
         this.endQuiz();
+        this.callHelpers(g);
       });
       return;
     }
@@ -2810,6 +2885,12 @@ export class Game {
   debugHunt(save: Partial<SaveData>): void {
     this.save = { ...clearProgress(this.save), ...save };
     this.playHunt();
+  }
+
+  /** 개발용: 저장을 통째로 정하고 이번 주의 대장을 시작한다 */
+  debugWeek(save: Partial<SaveData>): void {
+    this.save = { ...clearProgress(this.save), ...save };
+    this.playWeek();
   }
 
   /** 개발용: 몬스터를 치우고 그 칸에 세운다 (구역 첫 화면 스크린샷, scripts/shots.mjs) */

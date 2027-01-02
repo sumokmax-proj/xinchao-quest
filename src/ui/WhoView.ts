@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { jamoOf } from '../core/korean';
 import { chosenCourse, course, saveCourse, type Course } from '../core/Lang';
 import type { SaveData } from '../core/Save';
 import { el } from './dom';
@@ -18,10 +19,28 @@ export function drawHangulTable(table: string[][][] | null): void {
       const b = document.createElement('b');
       b.textContent = jamo;
       b.lang = 'ko';
+      li.dataset.j = jamo;
       li.append(b, abc);
       ul.append(li);
     }
     box.append(ul);
+  }
+}
+
+/** 답한 말을 이루는 낱자를 표에서 차례로 반짝인다: 나무 = ㄴ ㅏ ㅁ ㅜ (설명 대신 눈으로) */
+export function lightJamo(text: string): void {
+  const box = el('jamo');
+  if (box.hidden) return;
+  const parts = jamoOf(text);
+  for (const li of box.querySelectorAll<HTMLElement>('li')) {
+    const i = parts.indexOf(li.dataset.j!);
+    const b = li.querySelector('b')!;
+    for (const e of [li, b]) e.getAnimations().forEach((a) => a.cancel());
+    if (i < 0) continue;
+    const time = { duration: 1600, delay: Math.min(i, 8) * 120 };
+    const ink = '#1f2a27';
+    li.animate([{ background: '#f2b84b', color: ink }, { background: '#f2b84b', color: ink, offset: 0.75 }, { background: 'transparent' }], time);
+    b.animate([{ color: ink }, { color: ink, offset: 0.75 }, {}], time);
   }
 }
 

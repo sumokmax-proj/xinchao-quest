@@ -28,6 +28,7 @@ import { getTheme } from '../render/themes';
 import { MONSTER_COLOR } from '../render/monsters';
 import { el, esc, fmtDong } from '../ui/dom';
 import { Hud } from '../ui/Hud';
+import { lightJamo } from '../ui/WhoView';
 import { burstWord, floatText, toScreen } from '../ui/Labels';
 import { chantHp, chantReaches, nextChant, PRAISE } from './Chant';
 import { hideEnd, hideStart, setStartNote, setStartProfile, showEnd, showStart, type EndSummary } from '../ui/Overlays';
@@ -2349,6 +2350,7 @@ export class Game {
     persist(this.save);
     const said = lesson(q);
     speak(said.vi);
+    lightJamo(said.vi);
     if (!g) {
       const at = quiz.chest!;
       const key = at.c + ',' + at.r;
@@ -2447,6 +2449,7 @@ export class Game {
     }
     persist(this.save);
     this.bubble.showPair(w.vi, w.ko);
+    lightJamo(w.vi);
     sfx.bump();
     speak(w.vi);
     this.timers.after(hearWait(w.vi, CONFIG.quiz.meet), () => {

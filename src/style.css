@@ -530,6 +530,7 @@ body.quizzing #quizLayer{z-index:6}
 .jamo[hidden]{display:none}
 .jamo ul{margin:0;padding:0;list-style:none}
 .jamo li{display:flex;gap:1px;align-items:baseline;font-size:12px;line-height:16px;color:var(--gold);white-space:nowrap}
+.jamo li{border-radius:4px}
 .jamo b{font-size:14px;color:var(--ink);width:14px}
 /* 표가 ← 버튼에 가리지 않게 버튼을 조금 오른쪽으로 */
 #game:has(#jamo:not([hidden])) .dpad{left:max(50%,206px)}

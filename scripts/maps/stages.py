@@ -80,7 +80,7 @@ NEW = [
  dict(id="cave", name="짱안 동굴 뱃길", map="cave-08", topics=["길 묻기"], power=7.6, damage=3.0, phrases=True),
  dict(id="bay", name="하롱베이", map="bay-09", topics=["주문"], power=8.4, damage=3.2, phrases=True)]
 # 스테이지 배율 (stage-design.md 4절의 톱니: 6에서 높고 7에서 낮아졌다가 다시)
-POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 2.2, 1.5), paddy=(5.0, 2.6, 1.5), fort=(6.2, 3.4, 1.5), sapa=(6.0, 5.2, 1.6), cave=(7.6, 5.7, 1.6), bay=(8.4, 5.6, 1.6), nest=(9.0, 6.0, 1.6))
+POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 3.0, 1.5), paddy=(5.0, 3.4, 1.5), fort=(6.2, 4.2, 1.5), sapa=(6.0, 7.6, 1.6), cave=(7.6, 6.9, 1.6), bay=(8.4, 6.8, 1.6), nest=(9.0, 8.2, 1.6))
 # 본편 피해만 올릴 때 심화·이번 주의 대장은 그대로 두려고 따로 적는 기준 피해 (결정 #58)
 REF_DAMAGE = dict(market=2.0, paddy=2.4, fort=2.9, sapa=4.8, cave=5.0, bay=5.0, nest=4.8)
 # 성조 구별 문제를 따로 내는 비율

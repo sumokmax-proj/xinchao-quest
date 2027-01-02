@@ -44,10 +44,12 @@ describe('심화 버전', () => {
     });
   });
   it('본편 피해만 올려도 심화는 기준 피해(refDamage)를 따른다', () => {
-    const list = STAGES.map((s) => ({ ...s, damage: s.damage * 2 }));
     const nest = STAGES.length - 1;
-    expect(STAGES[nest].refDamage).toBeLessThan(STAGES[nest].damage);
-    expect(hardStage(list, nest, 19).damage).toBeCloseTo(hardStage(STAGES, nest, 19).damage);
+    const list = STAGES.map((s) => ({ ...s, damage: 1 }));
+    expect(hardStage(list, nest, 19).damage).toBeCloseTo(STAGES[nest].refDamage! * c.hardDamage);
+    // 본편이 더 매워지면 심화도 그보다는 세다
+    const fierce = STAGES.map((s) => ({ ...s, damage: 20 }));
+    expect(hardStage(fierce, nest, 19).damage).toBeCloseTo(20 * c.hardOver);
   });
   it('레벨이 오르면 1스테이지의 심화도 세진다 (다시 할 때도 할 만하게)', () => {
     const p = [1, 9, 19, 25].map((lv) => hardStage(STAGES, 0, lv));

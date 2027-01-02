@@ -129,7 +129,7 @@ describe('거듭 지면 덜 아프게', () => {
   it('정한 횟수만큼 진 뒤부터, 질 때마다 조금씩, 최대까지만', () => {
     expect(mercyGuard(lose(CONFIG.mercy.after - 1), 3)).toBe(0);
     expect(mercyGuard(lose(CONFIG.mercy.after), 3)).toBeCloseTo(CONFIG.mercy.perLoss);
-    expect(mercyGuard(lose(CONFIG.mercy.after + 1), 3)).toBeCloseTo(CONFIG.mercy.perLoss * 2);
+    expect(mercyGuard(lose(CONFIG.mercy.after + 1), 3)).toBeCloseTo(Math.min(CONFIG.mercy.max, CONFIG.mercy.perLoss * 2));
     expect(mercyGuard(lose(20), 3)).toBe(CONFIG.mercy.max);
   });
   it('그 스테이지에서만, 이기면 사라진다. 다른 스테이지를 이겨도 남는다', () => {

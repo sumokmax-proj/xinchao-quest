@@ -19,6 +19,8 @@ export interface InputHandlers {
   blocked(): boolean;
   /** 지금 방향 입력이 "답"으로 쓰이는 중인가 (퀴즈, 마을 사람 질문) */
   answering(): boolean;
+  /** 누르고 있는 방향이 아직 살아 있나 (퀴즈·대화가 시작되면 멈춘다) */
+  walking(): boolean;
 }
 
 /** 키보드(방향키·WASD), 화면 D-pad, 스와이프를 같은 press/release로 바꾼다 */
@@ -122,7 +124,7 @@ function bindSwipe(canvas: HTMLCanvasElement, h: InputHandlers): void {
     }
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerId === pointer) apply(gesture.move(e.clientX, e.clientY, h.answering()));
+    if (e.pointerId === pointer) apply(gesture.move(e.clientX, e.clientY, h.answering(), h.walking()));
   });
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);

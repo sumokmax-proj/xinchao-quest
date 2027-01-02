@@ -80,6 +80,7 @@ async function boot(): Promise<void> {
     item: (slot) => game.eat(slot),
     blocked: isOverlayOpen,
     answering: () => game.answering,
+    walking: () => game.walking,
   });
   drawHangulTable(hangulTable);
   // 한글을 익힌 뒤에는 설정에서 표를 끌 수 있다 (자음·모음 스테이지도 함께 사라짐)

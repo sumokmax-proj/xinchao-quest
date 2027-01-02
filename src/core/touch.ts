@@ -40,6 +40,7 @@ export class SwipeGesture {
   private dir: Dir | null = null;
   private active = false;
   private startedAnswering = false;
+  private spent = false; // 이 터치로 이미 답했나
 
   constructor(private readonly min: number) {}
 
@@ -49,25 +50,34 @@ export class SwipeGesture {
     this.y = y;
     this.active = true;
     this.startedAnswering = answering;
+    this.spent = false;
     return out;
   }
 
-  move(x: number, y: number, answering: boolean): GestureAction[] {
-    if (!this.active || (answering && !this.startedAnswering)) return [];
+  /** walking: 게임이 아직 그 방향으로 걷는 중인가. 퀴즈·대화로 멈췄으면 false → 같은 방향으로 다시 밀어도 출발한다 */
+  move(x: number, y: number, answering: boolean, walking = true): GestureAction[] {
+    if (!this.active || (answering && (!this.startedAnswering || this.spent))) return [];
+    if (this.spent) {
+      // 밀어서 답한 손가락을 떼지 않았다: 퀴즈가 끝난 자리를 새 시작점으로
+      this.spent = this.startedAnswering = false;
+      this.x = x;
+      this.y = y;
+      return [];
+    }
     const next = swipeDirection(x - this.x, y - this.y, this.min);
     if (!next) return [];
     // 기준점을 손가락 위치로 옮겨서, 거기서 다시 밀면 방향을 바꿀 수 있게
     this.x = x;
     this.y = y;
     if (answering) {
-      this.active = false; // 한 번 터치로 답 하나
+      this.spent = true; // 한 번 터치로 답 하나
       return [
         { type: 'press', dir: next },
         { type: 'release', dir: next },
       ];
     }
-    if (next === this.dir) return [];
-    const out: GestureAction[] = this.dir ? [{ type: 'release', dir: this.dir }] : [];
+    if (next === this.dir && walking) return [];
+    const out: GestureAction[] = this.dir && this.dir !== next ? [{ type: 'release', dir: this.dir }] : [];
     this.dir = next;
     out.push({ type: 'press', dir: next });
     return out;

@@ -1567,6 +1567,10 @@ export class Game {
     this.held = this.held.filter((d) => d !== dir);
   }
 
+  get walking(): boolean {
+    return this.held.length > 0;
+  }
+
   releaseAll(): void {
     this.held = [];
   }

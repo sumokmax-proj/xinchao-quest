@@ -87,4 +87,23 @@ describe('스와이프 동작 (대고 있으면 계속 걷기)', () => {
     expect(s.move(150, 100, true)).toEqual([]);
     expect(s.up()).toEqual([]);
   });
+
+  it('밀어서 답한 손가락을 떼지 않고 이어서 밀어도 걷는다 (퀴즈가 끝난 자리부터 다시 잰다)', () => {
+    const s = g();
+    s.down(100, 100, true);
+    s.move(60, 100, true);
+    expect(s.move(20, 100, true)).toEqual([]); // 아직 퀴즈 중: 답은 한 번만
+    expect(s.move(15, 100, false)).toEqual([]); // 퀴즈가 끝남. 여기가 새 시작점
+    expect(s.move(15, 60, false)).toEqual([{ type: 'press', dir: 'up' }]);
+    expect(s.up()).toEqual([{ type: 'release', dir: 'up' }]);
+  });
+
+  it('걷다가 퀴즈·대화로 멈춘 뒤 같은 방향으로 다시 밀면 다시 걷는다', () => {
+    const s = g();
+    s.down(100, 100, false);
+    s.move(140, 100, false);
+    expect(s.move(180, 100, false, true)).toEqual([]); // 걷는 중이면 그대로
+    expect(s.move(200, 100, false, false)).toEqual([]); // 조금 흔들린 것은 아님
+    expect(s.move(220, 100, false, false)).toEqual([{ type: 'press', dir: 'right' }]);
+  });
 });

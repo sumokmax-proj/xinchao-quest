@@ -2451,6 +2451,12 @@ export class Game {
   paused = false;
 
   /** 진행 초기화 (설정은 남김). 부른 쪽에서 페이지를 새로 연다 */
+  /** 다른 기기에서 가져온 진행으로 바꾼다 (부른 쪽에서 페이지를 새로 연다) */
+  replaceSave(save: SaveData): void {
+    this.save = save;
+    persist(this.save);
+  }
+
   resetProgress(): void {
     this.save = clearProgress(this.save);
     persist(this.save);

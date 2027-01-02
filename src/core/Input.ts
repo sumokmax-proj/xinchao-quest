@@ -24,6 +24,7 @@ export interface InputHandlers {
 /** 키보드(방향키·WASD), 화면 D-pad, 스와이프를 같은 press/release로 바꾼다 */
 export function bindInput(canvas: HTMLCanvasElement, dpad: HTMLElement, h: InputHandlers): void {
   window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLTextAreaElement) return; // 글을 쓰는 중 (진행 옮기기 코드)
     // 숫자 1~4: 가방 칸, E·스페이스: 첫 칸
     const slot = e.key === 'e' || e.key === 'E' || e.key === ' ' ? 0 : '1234'.indexOf(e.key);
     if (slot >= 0 && e.key !== '' && !h.blocked()) {

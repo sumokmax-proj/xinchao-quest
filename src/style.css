@@ -59,6 +59,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tool.gear{width:34px;height:34px;padding:0;display:grid;place-items:center}
 .tool.gear::before{content:"";width:20px;height:20px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z' transform='translate(-1 0)'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z' transform='translate(-1 0)'/%3E%3C/svg%3E") center/contain no-repeat}
 #setOv{z-index:12}
+#moveOv{z-index:12;background:#13241f}
+#moveIn{width:100%;box-sizing:border-box;resize:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:14px/1.4 monospace;word-break:break-all;user-select:text;-webkit-user-select:text;touch-action:auto}
+#moveNote{min-height:2.6em;font-size:14px;color:var(--ink);word-break:keep-all}
+#btnMoveLoad.armed{background:var(--red);color:#fff}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:0 18px}
 .setrow b{color:var(--gold)}
 .setrow.danger{color:#f2a497}
@@ -485,3 +489,9 @@ body.quizzing #quizLayer{z-index:6}
 /* 낮은 화면에서는 카메라가 가까워 안내문이 주인공을 가린다 → 머리 위로 */
 @media (max-height:700px){.hint{bottom:calc(284px + env(safe-area-inset-bottom))}}
 @media (max-height:600px){.hint{bottom:calc(251px + env(safe-area-inset-bottom))}}
+/* 낮은 화면(작은 폰): 설정 줄이 많아도 제목까지 한 화면에 */
+@media (max-height:640px){
+  #setOv,#moveOv{gap:8px;padding-top:12px;padding-bottom:12px}
+  #setOv h2{margin:0;font-size:26px}
+  #setOv .btn{min-height:44px;height:44px;font-size:15px}
+}

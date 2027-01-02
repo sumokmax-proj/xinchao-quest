@@ -112,10 +112,20 @@
     <button type="button" class="btn ghost setrow" id="btnPixel"></button>
     <button type="button" class="btn ghost setrow" id="btnVibrate" hidden></button>
     <button type="button" class="btn ghost setrow" id="btnFxMenu" hidden>연출 스위치 <small>개발용</small></button>
+    <button type="button" class="btn ghost setrow" id="btnMove">진행 옮기기</button>
     <button type="button" class="btn ghost setrow danger" id="btnReset">진행 초기화</button>
     <p class="note" id="resetNote"></p>
     <button type="button" class="btn" id="btnSetClose">계속하기</button>
     <p class="note version" id="setVersion"></p>
+  </section>
+
+  <section class="overlay" id="moveOv" hidden>
+    <h2>진행 옮기기</h2>
+    <button type="button" class="btn ghost" id="btnMoveCopy"></button>
+    <textarea id="moveIn" rows="3" placeholder="받은 코드를 여기에 붙여 넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note" id="moveNote"></p>
+    <button type="button" class="btn" id="btnMoveLoad" hidden></button>
+    <button type="button" class="btn ghost" id="btnMoveClose">뒤로</button>
   </section>
 
   <section class="overlay" id="fxOv" hidden>

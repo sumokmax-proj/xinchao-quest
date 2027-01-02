@@ -70,7 +70,7 @@ function fillWords(id: string, words: Map<string, string>, pairs?: EndSummary['m
 }
 
 export const isOverlayOpen = (): boolean =>
-  !el('startOv').hidden || !el('endOv').hidden || !el('bookOv').hidden || !el('stageOv').hidden || !el('shopOv').hidden || !el('setOv').hidden || !el('fxOv').hidden;
+  !el('startOv').hidden || !el('endOv').hidden || !el('bookOv').hidden || !el('stageOv').hidden || !el('shopOv').hidden || !el('setOv').hidden || !el('fxOv').hidden || !el('moveOv').hidden;
 
 export function showStart(): void {
   el('startOv').hidden = false;

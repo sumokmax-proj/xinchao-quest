@@ -10,6 +10,8 @@ import { el } from './ui/dom';
 import { Hud } from './ui/Hud';
 import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
+import { bindMove } from './ui/MoveView';
+import words from './data/words.json';
 import { startPwa } from './pwa';
 import type * as THREE from 'three';
 
@@ -57,7 +59,7 @@ async function boot(): Promise<void> {
     if (landscape.matches) {
       game.paused = true;
       game.releaseAll();
-    } else if (el('setOv').hidden && el('fxOv').hidden && el('statusOv').hidden) game.paused = false;
+    } else if (el('setOv').hidden && el('fxOv').hidden && el('moveOv').hidden && el('statusOv').hidden) game.paused = false;
   };
   landscape.addEventListener('change', onRotate);
   onRotate();
@@ -157,6 +159,19 @@ async function boot(): Promise<void> {
     game.releaseAll();
   });
   el('btnSetClose').addEventListener('click', closeSettings);
+  const move = bindMove(
+    () => game.settings,
+    words,
+    (s) => {
+      game.replaceSave(s);
+      location.reload();
+    },
+    () => (el('setOv').hidden = false),
+  );
+  el('btnMove').addEventListener('click', () => {
+    el('setOv').hidden = true;
+    move.open();
+  });
   el('btnReset').addEventListener('click', () => {
     // 실수로 지우지 않게 3초 안에 한 번 더 눌러야 지워진다 (브라우저 확인창은 쓰지 않음)
     if (performance.now() - resetArmed < 3000) {

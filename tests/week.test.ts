@@ -4,7 +4,7 @@ import { CONFIG, type EnemyKind } from '../src/config';
 import { dayKey } from '../src/core/Daily';
 import { sanitizeProfile } from '../src/core/Progress';
 import { hardStage, refStage } from '../src/core/Replay';
-import { scaleEnemy, type StageData } from '../src/core/Stages';
+import { hasBegun, lastUnlocked, scaleEnemy, type StageData } from '../src/core/Stages';
 import { daysLeft, giant, weekBoss, weekKey, weekStage } from '../src/core/Week';
 import { getMap } from '../src/world/maps';
 
@@ -61,6 +61,11 @@ describe('이번 주의 대장', () => {
 });
 
 describe('자음·모음 스테이지가 앞에 있어도 세기가 같다', () => {
+  it('한글 표를 나중에 켜도 이미 시작한 사람이다', () => {
+    expect(hasBegun({})).toBe(false);
+    expect(hasBegun(rec(1))).toBe(true);
+    expect(lastUnlocked([hangul, ...S], rec(4))).toBe(5);
+  });
   it('심화와 기준 스테이지에 NaN이 없다', () => {
     const shifted = [hangul, ...S];
     for (const lv of [1, 9, 19, 30])

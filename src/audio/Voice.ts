@@ -6,7 +6,7 @@ let enabled = true;
 
 function loadVoices(): void {
   try {
-    voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(LEARN)) ?? null;
+    voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === LEARN) ?? null;
   } catch {
     voice = null;
   }

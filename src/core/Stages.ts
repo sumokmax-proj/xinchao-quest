@@ -64,6 +64,9 @@ export function isUnlocked(stages: readonly StageData[], records: StageRecords, 
   return (records[stages[index - 1].id]?.clears ?? 0) > 0;
 }
 
+/** 한 스테이지라도 깼나 (마을·판 보너스가 열리는 때). 나중에 앞에 스테이지가 생겨도(한글 표를 켠 사람) 그대로 */
+export const hasBegun = (records: StageRecords): boolean => Object.values(records).some((r) => r.clears > 0);
+
 /** 열린 스테이지 중 가장 뒤 (시작 화면에서 바로 이어 하기용) */
 export function lastUnlocked(stages: readonly StageData[], records: StageRecords): number {
   let i = 0;

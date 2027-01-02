@@ -77,7 +77,7 @@ import { pierceHp, styleOf, weaponFeel } from '../combat/Weapon';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { daysLeft, giant, giantName, weekBoss, weekKey, weekStage } from './Week';
-import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, waveWords, type StageData } from './Stages';
+import { finaleText, hasBegun, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, waveWords, type StageData } from './Stages';
 
 const STAGES = stagesData as StageData[];
 /** 자음·모음 스테이지를 뺀 원래 순서 ("2스테이지를 깬 뒤부터" 같은 조건용) */
@@ -300,7 +300,7 @@ export class Game {
 
   /** 1스테이지를 한 번이라도 깼나. 로그라이트 요소(판 보너스, 황금 고블린)는 그 뒤부터 */
   private get veteran(): boolean {
-    return (this.save.stages[STAGES[0].id]?.clears ?? 0) > 0;
+    return hasBegun(this.save.stages);
   }
 
   private get stage(): StageData {
@@ -463,7 +463,7 @@ export class Game {
   start(): void {
     unlockAudio();
     wakeVoice();
-    if (!this.save.stages[STAGES[0].id]) this.play(0);
+    if (!hasBegun(this.save.stages)) this.play(0);
     else this.enterVillage();
   }
 
@@ -587,7 +587,7 @@ export class Game {
   /** 결과 화면 → 마을 (아직 마을을 모르면 시작 화면) */
   toMenu(): void {
     hideEnd();
-    if (this.save.stages[STAGES[0].id]) this.enterVillage();
+    if (hasBegun(this.save.stages)) this.enterVillage();
     else {
       this.updateStartNote();
       showStart();
@@ -1174,7 +1174,7 @@ export class Game {
     persist(this.save);
     // 졌고, 마을을 알고, 살 수 있는 장비가 있으면: 그 자리에서만 한 줄로 알려준다
     const forge = !win && this.seen('village') ? this.forgeRows().find((r) => r.ok) : undefined;
-    const help = !win && this.save.stages[STAGES[0].id] ? suggestPurchase(SHOP, this.save.inventory, this.save.profile.gold) : null;
+    const help = !win && hasBegun(this.save.stages) ? suggestPurchase(SHOP, this.save.inventory, this.save.profile.gold) : null;
     const mat = this.material;
     const summary: EndSummary = {
       material: mat && this.matsGot ? L`${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
@@ -1225,7 +1225,7 @@ export class Game {
       if (this.ending) el('btnRetry').textContent = L('마을로 돌아가기');
       const loseToVillage = !win && this.veteran && !this.huntData;
       if (loseToVillage) el('btnRetry').textContent = L('마을에서 쉬고 다시');
-      el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? L('마을') : L('처음');
+      el('btnMenu').textContent = hasBegun(this.save.stages) ? L('마을') : L('처음');
       // 큰 버튼이 이미 마을로 가면 "마을" 버튼을 또 보여주지 않는다
       if (win && this.weekData) el('btnRetry').textContent = L('마을로 ▶');
       const bigGoesToVillage = this.ending || (win && !!this.weekData) || (win && !this.seen('village')) || loseToVillage;
@@ -2606,6 +2606,8 @@ export class Game {
 
   setHangul(reads: boolean): void {
     this.save.readsHangul = reads;
+    // 자음·모음 스테이지가 생기거나 없어지면 번호가 하나씩 밀리므로, 진 횟수는 새로 센다
+    this.save.profile = { ...this.save.profile, fails: 0 };
     persist(this.save);
   }
 

@@ -159,6 +159,11 @@ export function makeBot({ dodge = 0.7, wrongRate = 0.2, human = false, react = 0
       }
       return null;
     }
+    // 빨간 칸만 아니면 갈 수 있는 길: 돌아서지 않고 그 앞에서 기다렸다가 건넌다
+    // (예전에는 가시가 빨간 동안 "막혔다"고 보고 지난 구역 항아리를 부수러 내려가, 가시 앞을 끝없이 오르내렸다)
+    const todo = [...objs.filter((o) => o.kind === 'chest'), ...objs.filter((o) => o.kind === 'switch' || o.kind === 'lantern')];
+    const open = firstStep(s, p, (n) => (s.goal && n.r <= s.goal.row) || todo.some((o) => near(o, n) === 1), new Set());
+    if (open) return avoid.has(k(p.c + open.dc, p.r + open.dr)) ? null : open.key;
     // 길이 막혔으면 대나무·남은 항아리를 부순다
     // (지난 구역으로 되돌아와 있으면 막은 것이 앞 구역 것일 수 있으므로 구역을 가리지 않는다)
     const all = s.objects ?? [];

@@ -39,6 +39,7 @@ import { StageSelect } from '../ui/StageSelect';
 import { WordBook } from '../ui/WordBook';
 import { quizResultLine, type QuizResultInput } from '../combat/quizResult';
 import { huntGrow, huntMaterial, huntStage, huntTrail, openCell } from './Endless';
+import { addCup, makeOrders, orderKo, orderVi, sameOrder, type Order } from './Cafe';
 import { errandFind, errandOf, pathEnd, errandTarget, type Errand } from './Errand';
 import { StatusView } from '../ui/StatusView';
 import { equipped, statusSummary } from './Status';
@@ -73,6 +74,7 @@ import { burst, isStruggling, nextMomentum, noEffects, offerBonuses, pickupCells
 import { TWISTS, twistOf, twistStage, twistsFor, type TwistId } from './Twist';
 import { pickPhrase, pieceCells, stepOnPiece, syllables } from './PhrasePieces';
 import { makeDecor } from '../render/decor';
+import { makeStands, removeStands, showCups, type Stand } from '../render/cafeStands';
 import { animatePickup, disposeGroundArrow, disposePickup, makeGroundArrow, makePickup, type GroundArrow, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, freshQuestion, nextQuestions, questionsFor, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
@@ -116,6 +118,7 @@ export interface DebugSnapshot {
   mode: 'field' | 'village';
   cutscene: boolean;
   dialog: { open: boolean; asking: boolean; answer: 0 | 1 | null };
+  cafe: { ready: boolean; order: number[] | null; tray: number[]; stands: Cell[] };
   errand: { day: string; id: string; step: number; target: string | null } | null; // 오늘의 심부름과 지금 말을 걸 사람
   npcs: { id: string; c: number; r: number; role: string }[];
   overlay: string | null;
@@ -210,6 +213,8 @@ export class Game {
   private mode: 'field' | 'village' = 'field';
   private readonly cartoon = new Cartoon();
   private readonly dialog = new Dialog();
+  /** 카페 일손 돕기: 하는 중이면 주문들과 지금까지 담은 것 */
+  private cafe: { orders: Order[]; n: number; tray: Order; stands: Stand[] } | null = null;
   private npcs: { npc: Npc; group: THREE.Group; label: HTMLDivElement; rig: RiggedModel | null }[] = [];
   private askedQuestions = new Set<string>(); // 이미 나온 질문 (다 나올 때까지 겹치지 않게)
   private newDecor = new Set<string>(); // 방금 샀는데 아직 마을 사람이 말을 꺼내지 않은 꾸미기 물건
@@ -550,6 +555,7 @@ export class Game {
   private clearNpcs(): void {
     this.npcs.forEach((n) => n.label.remove());
     this.npcs = [];
+    this.closeCafe();
     this.dialog.reset();
   }
 
@@ -718,6 +724,7 @@ export class Game {
     const d = DIRS[dir];
     const c = this.player.c + d.dc;
     const r = this.player.r + d.dr;
+    if (this.takeCup(dir, c, r)) return true;
     const t = touchAt(VILLAGE, this.npcs.map((n) => n.npc), c, r, this.save.inventory.gear);
     if (t.kind === 'none') return false;
     this.player.face = faceAngle(d.dc, d.dr);
@@ -826,6 +833,120 @@ export class Game {
     setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold) + (mat ? ` · ${mat.vi} +${errandMats}` : ''), lines: answerLines(q) }), 700);
   }
 
+  /* ---------- 카페 일손 돕기 ---------- */
+
+  /** 오늘 도울 수 있나: 숫자를 배웠고(3스테이지), 카페가 있고, 마을 바닥을 쓰는 심부름 중이 아닐 때 */
+  private cafeReady(): boolean {
+    return !this.cafe && !!this.save.stages[STAGES[2].id]?.clears && this.save.cafe !== dayKey(new Date()) && !this.phrase && this.npcs.some((n) => n.npc.id === VILLAGE.cafe.host);
+  }
+
+  private closeCafe(): void {
+    removeStands(this.cafe?.stands ?? []);
+    this.cafe = null;
+  }
+
+  /** 음료 탁자에 부딪혔으면 한 잔 담고 true */
+  private takeCup(dir: Dir, c: number, r: number): boolean {
+    const cafe = this.cafe;
+    const i = cafe ? cafe.stands.findIndex((x) => x.at.c === c && x.at.r === r) : -1;
+    if (!cafe || i < 0) return false;
+    this.player.face = faceAngle(DIRS[dir].dc, DIRS[dir].dr);
+    this.player.wallBump();
+    this.held = []; // 꾹 눌러도 한 번에 한 잔
+    this.queued = null;
+    cafe.tray = addCup(cafe.tray, i);
+    const drink = VILLAGE.cafe.drinks[i];
+    showCups(cafe.stands[i], cafe.tray[i], drink.vi);
+    speak(drink.vi);
+    sfx.bump();
+    return true;
+  }
+
+  private sayOrder(npc: Npc): void {
+    const cafe = this.cafe!;
+    const vi = orderVi(cafe.orders[cafe.n], VILLAGE.cafe.drinks);
+    speak(vi);
+    this.dialog.say(npc.name, vi, '', undefined, undefined, { badge: `${cafe.n + 1} / ${cafe.orders.length}` });
+  }
+
+  private openCafe(npc: Npc): void {
+    if (this.mode !== 'village' || !this.cafeReady()) return;
+    const data = VILLAGE.cafe;
+    this.cafe = {
+      orders: makeOrders(data.drinks.length, CONFIG.village.cafeOrders, this.rng),
+      n: 0,
+      tray: data.drinks.map(() => 0),
+      stands: makeStands(this.scene, this.grid, data.stands, data.drinks, el('labels')),
+    };
+    this.sayOrder(npc);
+    this.refreshNpcLabels();
+  }
+
+  /** 카페 사장님: 도와달라고 하기 → 주문 부르기 → 건네받기. 처리했으면 true */
+  private talkCafe(npc: Npc): boolean {
+    const data = VILLAGE.cafe;
+    if (npc.id !== data.host) return false;
+    const cafe = this.cafe;
+    if (!cafe) {
+      if (!this.cafeReady()) return false;
+      const { options, answer } = questionOptions(data.ask, this.rng);
+      this.talkAnswer = answer;
+      speak(data.ask.q);
+      this.dialog.ask(npc.name, data.ask.q, data.ask.ko, options, (side) => {
+        this.talkAnswer = null;
+        if (side !== answer) {
+          speak(data.ask.wrong);
+          this.dialog.say(npc.name, 'Không sao!', '괜찮아요, 다음에 도와주세요.');
+          return;
+        }
+        speak(data.ask.right);
+        sfx.good();
+        this.dialog.mark(answer, side);
+        setTimeout(() => this.openCafe(npc), 800);
+      }, () => {
+        this.talkAnswer = null;
+      });
+      return true;
+    }
+    const order = cafe.orders[cafe.n];
+    if (cafe.tray.every((n) => n === 0)) {
+      this.sayOrder(npc); // 빈손이면 주문을 한 번 더
+      return true;
+    }
+    const heard = { vi: orderVi(order, data.drinks), ko: orderKo(order, data.drinks) };
+    const ok = sameOrder(cafe.tray, order);
+    cafe.tray = data.drinks.map(() => 0);
+    cafe.stands.forEach((x, i) => showCups(x, 0, data.drinks[i].vi));
+    if (!ok) {
+      sfx.bad();
+      speak(heard.vi);
+      this.dialog.say(npc.name, 'Không phải rồi!', '', undefined, undefined, { titleKo: '이게 아니에요, 다시 해 봐요', lines: [{ ...heard, strong: true }] });
+      return true;
+    }
+    sfx.good();
+    sfx.coin();
+    const gold = CONFIG.village.cafeGold;
+    this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
+    this.player.stats.gold = this.save.profile.gold;
+    this.countCorrect();
+    cafe.n++;
+    const done = cafe.n >= cafe.orders.length;
+    if (done) {
+      this.save.cafe = dayKey(new Date());
+      this.closeCafe();
+    }
+    persist(this.save);
+    this.updateHud();
+    this.drawDailyBars();
+    this.refreshNpcLabels();
+    this.dialog.say(npc.name, done ? 'Cảm ơn bạn nhiều nhé!' : 'Đúng rồi!', '', done ? undefined : () => this.cafe && this.sayOrder(npc), undefined, {
+      titleKo: done ? '정말 고마워요' : '맞아요',
+      badge: '+' + fmtDong(gold),
+      lines: [{ ...heard, strong: true }],
+    });
+    return true;
+  }
+
   private talk(npc: Npc): void {
     sfx.bump();
     const n = this.npcs.find((x) => x.npc === npc);
@@ -836,7 +957,7 @@ export class Game {
         setTimeout(() => n.rig?.play('Idle', { fade: 0.3 }), 1200);
       }
     }
-    if (this.talkErrand(npc)) return;
+    if (this.talkErrand(npc) || this.talkCafe(npc)) return;
     const collected = dexProgress(this.save.dex, WORDS).collected;
     switch (npc.role) {
       case 'lord': {
@@ -921,7 +1042,8 @@ export class Game {
       n.label.classList.toggle('errand', n.npc.id === next);
       const waiting = !!(e?.find || e?.path) && this.save.errand.step === 1 && e.from === n.npc.id;
       const fresh = !waiting && (n.npc.role === 'question' || n.npc.role === 'lord') && (!this.askedThisVisit.has(n.npc.id) || !!freshQuestion(VILLAGE, n.npc.id, this.newDecor));
-      n.label.classList.toggle('new', fresh && n.npc.id !== next);
+      const cafe = n.npc.id === VILLAGE.cafe.host && (!!this.cafe || this.cafeReady());
+      n.label.classList.toggle('new', (fresh || cafe) && n.npc.id !== next);
     }
   }
 
@@ -2475,6 +2597,11 @@ export class Game {
       n.label.style.left = s.x + 'px';
       n.label.style.top = s.y + 'px';
     }
+    for (const x of this.cafe?.stands ?? []) {
+      const s = toScreen(camera, x.group.position.x, 1.3, x.group.position.z);
+      x.label.style.left = s.x + 'px';
+      x.label.style.top = s.y + 'px';
+    }
     for (const g of this.goblins) {
       const pos = g.model.group.position;
       const s = toScreen(camera, pos.x, 1.3 * g.stats.scale, pos.z);
@@ -2549,7 +2676,7 @@ export class Game {
       running: this.running,
       result: this.result,
       // 걸을 수 있는 칸은 모두 '.'으로 (가시·드러난 모래톱·통나무 포함)
-      map: this.mode === 'field' ? this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.canStep(c, r) ? '.' : ch === '.' ? '#' : ch)).join('')) : this.grid.rows.map((row, r) => [...row].map((ch, c) => (VILLAGE.decor.some((d) => this.save.inventory.gear.includes(d.id) && d.at.some((a) => a.c === c && a.r === r)) ? 'd' : ch)).join('')),
+      map: this.mode === 'field' ? this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.canStep(c, r) ? '.' : ch === '.' ? '#' : ch)).join('')) : this.grid.rows.map((row, r) => [...row].map((ch, c) => (this.cafe?.stands.some((x) => x.at.c === c && x.at.r === r) || VILLAGE.decor.some((d) => this.save.inventory.gear.includes(d.id) && d.at.some((a) => a.c === c && a.r === r)) ? 'd' : ch)).join('')),
       player: { c: p.c, r: p.r, hp: p.stats.hp, maxHp: p.stats.maxHp, level: p.stats.level, gold: p.stats.gold, ready: p.ready },
       goblins: this.goblins
         .filter((g) => g.alive)
@@ -2590,6 +2717,7 @@ export class Game {
           }
         : null,
       device: { ...this.device },
+      cafe: { ready: this.mode === 'village' && this.cafeReady(), order: this.cafe?.orders[this.cafe.n].slice() ?? null, tray: this.cafe?.tray.slice() ?? [], stands: this.cafe?.stands.map((x) => x.at) ?? [] },
       errand: !errand ? null : { ...this.save.errand, target: errandTarget(errand, this.save.errand.step) },
       npcs: this.npcs.map((n) => ({ id: n.npc.id, c: n.npc.at.c, r: n.npc.at.r, role: n.npc.role })),
       music: musicState(),

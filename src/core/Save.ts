@@ -22,6 +22,7 @@ export interface SaveData {
   forge: ForgeState; // 재료와 무기·갑옷 강화 단계
   seen: string[]; // 이미 본 스토리 컷 (intro, village, king, ending)
   villageBuilt: number; // 마지막으로 마을에서 본 복구된 건물 수 (새로 지어지면 알려주기용)
+  cafe: string; // 카페 일을 마지막으로 도운 날 (하루 한 번)
   talks: string[]; // 맞게 대답해 본 마을 질문 (도감의 대화 탭)
   daily: DailyState; // 오늘의 목표와 연속 출석
   errand: ErrandState; // 오늘의 심부름이 어디까지 됐나
@@ -32,7 +33,7 @@ export interface SaveData {
 
 const KEY = 'xinchao-3d-v1';
 
-export const defaultSave = (): SaveData => ({ wrong: {}, sound: true, music: true, pixel: true, answeredQuiz: false, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, talks: [], fxOff: [], devOpen: false, daily: freshDaily(), errand: freshErrand(), review: {} });
+export const defaultSave = (): SaveData => ({ wrong: {}, sound: true, music: true, pixel: true, answeredQuiz: false, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, cafe: '', talks: [], fxOff: [], devOpen: false, daily: freshDaily(), errand: freshErrand(), review: {} });
 
 /** 저장된 글자(JSON)를 SaveData로. 내용이 깨져 있거나 예전 형식이어도 빠진 곳은 기본값으로 채운다 */
 export function parseSave(raw: string | null): SaveData {
@@ -57,6 +58,7 @@ export function parseSave(raw: string | null): SaveData {
       save.inventory = sanitizeInventory(parsed.inventory);
       save.forge = sanitizeForge(parsed.forge);
       if (Array.isArray(parsed.seen)) save.seen = parsed.seen.filter((x): x is string => typeof x === 'string');
+      if (typeof parsed.cafe === 'string') save.cafe = parsed.cafe;
       if (Array.isArray(parsed.talks)) save.talks = [...new Set(parsed.talks.filter((x): x is string => typeof x === 'string'))];
       if (typeof parsed.villageBuilt === 'number' && parsed.villageBuilt >= 0) save.villageBuilt = Math.floor(parsed.villageBuilt);
     }
@@ -85,5 +87,5 @@ export function persist(save: SaveData): void {
 
 /** 진행 초기화 (설정은 남긴다) */
 export function clearProgress(save: SaveData): SaveData {
-  return { ...save, wrong: {}, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, talks: [], answeredQuiz: false, daily: freshDaily(), errand: freshErrand(), review: {} };
+  return { ...save, wrong: {}, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, cafe: '', talks: [], answeredQuiz: false, daily: freshDaily(), errand: freshErrand(), review: {} };
 }

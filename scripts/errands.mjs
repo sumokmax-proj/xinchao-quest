@@ -2,6 +2,7 @@
  * 심부름 점검: village.json의 심부름을 하나도 빠짐없이, 부탁받기 → (전하기 / 찾아 오기 / 길 듣고 찾기) → 보상까지 직접 해 본다.
  * 중간에 일부러 한 번씩 틀려서 손해가 없는지도 보고, 가장 작은 폰(320×568)에서 대화 글이 넘치지 않는지 잰다.
  *   npm run errands            전부 (1분 안쪽)
+ *   npm run errands -- cafe    카페 일손 돕기만
  *   npm run errands -- candy   하나만. 스크린샷은 playtest-output/errand-*.png
  */
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -124,18 +125,84 @@ async function run(page, e) {
   }
 }
 
+/** 카페 일손 돕기: 수락 → 한 번 틀리게 건네기 → 주문 세 번 → 보상 */
+async function runCafe(page) {
+  const t0 = Date.now();
+  const snap = () => page.evaluate(() => window.__game.debugSnapshot());
+  const need = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const bump = async (to) => {
+    const s = await snap();
+    const d = DIRS.find((k) => s.map[to.r - k.dr]?.[to.c - k.dc] === '.' && !s.npcs.some((n) => n.c === to.c - k.dc && n.r === to.r - k.dr));
+    await page.evaluate(([c, r]) => window.__game.debugWarp(c, r), [to.c - d.dc, to.r - d.dr]);
+    await page.waitForFunction(() => window.__game.debugSnapshot().player.ready);
+    await page.keyboard.press(d.key);
+    await page.waitForTimeout(200);
+  };
+  const shut = async () => {
+    for (let i = 0; i < 4 && (await snap()).dialog.open; i++) {
+      await page.waitForTimeout(300);
+      await page.keyboard.press('ArrowUp');
+      await page.waitForTimeout(80);
+    }
+  };
+  try {
+    await page.evaluate(async (ids) => {
+      const g = window.__game;
+      const words = (await import(location.pathname + 'src/data/words.json?import')).default;
+      g.debugStart(3, { answeredQuiz: true, sound: false, music: false, seen: ['village', 'bonus'], villageBuilt: 99, stages: Object.fromEntries(ids.map((s) => [s, { clears: 1, best: 9, stars: 1 }])), dex: Object.fromEntries(words.slice(0, 40).map((w) => [w.vi, { right: 3, wrong: 0, first: 1 }])) });
+      const d = new Date();
+      g.save.errand = { day: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'), id: 'banhmi', step: 3 };
+      g.enterVillage();
+    }, STAGES.slice(0, 3).map((s) => s.id));
+    await page.waitForTimeout(300);
+    let s = await snap();
+    const host = s.npcs.find((n) => n.id === 'barista');
+    need(s.cafe.ready && host, '카페를 도울 수 없음');
+    await bump(host);
+    s = await snap();
+    await page.waitForTimeout(300);
+    await page.keyboard.press(s.dialog.answer === 0 ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForFunction(() => window.__game.debugSnapshot().cafe.order);
+    await shut();
+    const first = (await snap()).cafe.order;
+    await bump((await snap()).cafe.stands[first.findIndex((n) => !n)]); // 주문에 없는 음료
+    await bump(host);
+    need((await snap()).cafe.order.join() === first.join(), '틀리게 건넸는데 넘어감');
+    need((await snap()).profile.gold === 0, '틀렸는데 골드를 받음');
+    await shut();
+    for (let n = 0; n < 3; n++) {
+      s = await snap();
+      for (const [i, cups] of s.cafe.order.entries()) for (let k = 0; k < cups; k++) await bump(s.cafe.stands[i]);
+      need((await snap()).cafe.tray.join() === s.cafe.order.join(), '담은 잔 수가 다름');
+      await bump(host);
+      await shut();
+    }
+    s = await snap();
+    need(!s.cafe.order && !s.cafe.ready, '끝났는데 또 도울 수 있음');
+    need(s.profile.gold === 15000, `보상이 ${s.profile.gold}`);
+    console.log(`  카페 일손: 끝까지 됨 (${Math.round((Date.now() - t0) / 1000)}초)`);
+  } catch (x) {
+    problems.push(`카페 일손: ${x.message.split('\n')[0]}`);
+    await page.screenshot({ path: 'playtest-output/errand-cafe-fail.png' }).catch(() => {});
+  }
+}
+
 const queue = [...todo];
+const cafeToo = !only.length || only.includes('cafe');
 await Promise.all(
-  [0, 1, 2].map(async () => {
+  [0, 1, 2].map(async (lane) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     page.setDefaultTimeout(15000);
     page.on('pageerror', (x) => problems.push(`오류 ${x.message}`));
     await page.goto(url);
     await page.waitForFunction(() => window.__game);
+    if (lane === 0 && cafeToo) await runCafe(page);
     while (queue.length) await run(page, queue.shift()); // 저장은 심부름마다 처음부터 다시 정한다
   }),
 );
 await browser.close();
 await server.close();
-console.log(problems.length ? problems.map((p) => '- ' + p).join('\n') : `심부름 ${todo.length}개 모두 문제 없음`);
+console.log(problems.length ? problems.map((p) => '- ' + p).join('\n') : `심부름 ${todo.length}개${cafeToo ? '와 카페 일손' : ''} 모두 문제 없음`);
 process.exit(problems.length ? 1 : 0);

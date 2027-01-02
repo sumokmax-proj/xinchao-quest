@@ -1,4 +1,5 @@
 import type { Cell } from '../world/Grid';
+import type { CafeData } from './Cafe';
 import type { Errand } from './Errand';
 import { pick, type Rng } from './random';
 import { josa } from './korean';
@@ -51,6 +52,7 @@ export interface VillageData {
   /** 꾸미기 물건이 놓이는 칸 (상점 id) */
   decor: { id: string; at: Cell[]; say?: string }[];
   questions: VillageQuestion[];
+  cafe: CafeData;
   errands: Errand[];
 }
 

@@ -51,6 +51,12 @@
     {"id": "scooter", "at": [{"c": 8, "r": 12}], "say": "Bíp bíp!"},
     {"id": "peach", "at": [{"c": 3, "r": 8}]}
   ],
+  "cafe": {
+    "host": "barista",
+    "stands": [{"c": 4, "r": 13}, {"c": 6, "r": 13}, {"c": 8, "r": 13}],
+    "drinks": [{"vi": "cà phê", "ko": "커피", "color": "#8a5a34"}, {"vi": "trà đá", "ko": "아이스티", "color": "#e0a040"}, {"vi": "nước", "ko": "물", "color": "#8fd8ff"}],
+    "ask": {"q": "Hôm nay đông khách quá! Giúp tôi nhé?", "ko": "오늘 손님이 너무 많아요! 좀 도와줄래요?", "right": "Vâng, để tôi giúp.", "rightKo": "네, 도와드릴게요.", "wrong": "Để lần sau nhé.", "wrongKo": "다음에 할게요."}
+  },
   "questions": [
     { "q": "Ăn cơm chưa?", "ko": "밥 먹었어요? (인사)", "right": "Ăn rồi, cảm ơn.", "rightKo": "먹었어요, 고마워요.", "wrong": "Cơm ở đằng kia.", "wrongKo": "밥은 저기 있어요." },
     { "q": "Ăn được rau mùi không?", "ko": "고수 먹을 수 있어요?", "right": "Được, tôi thích rau mùi.", "rightKo": "네, 고수 좋아해요.", "wrong": "Rau mùi năm nghìn.", "wrongKo": "고수는 오천 동이에요." },

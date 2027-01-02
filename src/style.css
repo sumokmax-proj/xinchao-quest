@@ -355,6 +355,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .bchip.only{padding:1px 3px}
 .bicon{width:16px;height:16px;color:var(--c);flex:none}
 .bchip.pop{animation:starpop .4s ease-out}
+.npcname.drink{font-size:13px;color:#ffe2a8}
+.npcname.drink.on{background:var(--gold);color:#2a1a00}
 .npcname.new::after{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--gold);color:#2a1a00;font-weight:900;animation:teach .9s ease-in-out infinite}
 /* 스테이지 목록 위: 찾아 오기 부탁 (베트남어 그대로, 뜻은 안 알려 줌) */
 .stagenote{margin:0;align-self:center;max-width:100%;background:#f6efdc;color:#1f2a27;border-radius:12px 12px 12px 3px;padding:7px 12px;font-size:14px;font-weight:700}

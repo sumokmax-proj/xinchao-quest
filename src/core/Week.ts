@@ -46,7 +46,7 @@ export function weekStage(boss: WeekBoss, stages: readonly StageData[], level: n
   const kind = boss.kind as EnemyKind;
   const helper = boss.helper as EnemyKind;
   return {
-    id: WEEK_ID, name: L('이번 주의 대장'), map: boss.map, topics: [], power: ref.power, hp: ref.hp, damage: ref.damage, review: c.review, related: true, phrases: true, boss: true,
+    id: WEEK_ID, name: L('이번 주의 대장'), map: boss.map, topics: [], power: ref.power, hp: ref.hp, damage: ref.refDamage ?? ref.damage, review: c.review, related: true, phrases: true, boss: true,
     waves: [
       { label: L('대장의 부하들'), enemies: [helper, helper, helper] },
       { label: giantName(kind), enemies: [helper, helper, kind], giant: true },

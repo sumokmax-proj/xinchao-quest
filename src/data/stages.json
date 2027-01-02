@@ -221,7 +221,7 @@
       "음식"
     ],
     "power": 4.0,
-    "damage": 2.0,
+    "damage": 2.2,
     "waves": [
       {
         "label": "들개가 나타났다",
@@ -287,7 +287,8 @@
     ],
     "related": true,
     "hp": 1.5,
-    "tone": 0.1
+    "tone": 0.1,
+    "refDamage": 2.0
   },
   {
     "id": "paddy",
@@ -298,7 +299,7 @@
       "시간"
     ],
     "power": 5.0,
-    "damage": 2.4,
+    "damage": 2.6,
     "waves": [
       {
         "label": "개구리가 나타났다",
@@ -367,7 +368,8 @@
     ],
     "related": true,
     "hp": 1.5,
-    "tone": 0.2
+    "tone": 0.2,
+    "refDamage": 2.4
   },
   {
     "id": "fort",
@@ -375,7 +377,7 @@
     "map": "fort-06",
     "topics": [],
     "power": 6.2,
-    "damage": 2.9,
+    "damage": 3.4,
     "waves": [
       {
         "label": "요새 경비",
@@ -432,7 +434,8 @@
     "boss": true,
     "related": true,
     "hp": 1.5,
-    "tone": 0.15
+    "tone": 0.15,
+    "refDamage": 2.9
   },
   {
     "id": "sapa",
@@ -442,7 +445,7 @@
       "안부"
     ],
     "power": 6.0,
-    "damage": 4.8,
+    "damage": 5.2,
     "phrases": true,
     "waves": [
       {
@@ -505,7 +508,8 @@
         "zone": 2
       }
     ],
-    "hp": 1.6
+    "hp": 1.6,
+    "refDamage": 4.8
   },
   {
     "id": "cave",
@@ -515,7 +519,7 @@
       "길 묻기"
     ],
     "power": 7.6,
-    "damage": 5.0,
+    "damage": 5.7,
     "phrases": true,
     "waves": [
       {
@@ -577,7 +581,8 @@
         "zone": 2
       }
     ],
-    "hp": 1.6
+    "hp": 1.6,
+    "refDamage": 5.0
   },
   {
     "id": "bay",
@@ -587,7 +592,7 @@
       "주문"
     ],
     "power": 8.4,
-    "damage": 5.0,
+    "damage": 5.6,
     "phrases": true,
     "waves": [
       {
@@ -649,7 +654,8 @@
         "zone": 2
       }
     ],
-    "hp": 1.6
+    "hp": 1.6,
+    "refDamage": 5.0
   },
   {
     "id": "nest",
@@ -661,7 +667,7 @@
       "주문"
     ],
     "power": 9.0,
-    "damage": 4.8,
+    "damage": 6.0,
     "boss": true,
     "review": 0.6,
     "waves": [
@@ -714,6 +720,7 @@
       }
     ],
     "phrases": true,
-    "hp": 1.6
+    "hp": 1.6,
+    "refDamage": 4.8
   }
 ]

@@ -17,6 +17,8 @@ export interface StageData {
   hp?: number;
   /** 적 공격 피해 배율 (1 = 기본) */
   damage: number;
+  /** 심화·이번 주의 대장이 기준으로 삼는 피해 (없으면 damage). 본편 난이도만 따로 맞추려고 둔다 (결정 #58) */
+  refDamage?: number;
   waves: WaveData[];
   /** 맵을 좌우로 뒤집어 쓴다 */
   mirror?: boolean;

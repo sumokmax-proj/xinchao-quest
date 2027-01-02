@@ -56,7 +56,7 @@ export function hardStage(stages: readonly StageData[], index: number, level: nu
   const ref = refStage(stages, level, index, c);
   const over = Math.max(0, level - c.arrival[c.arrival.length - 1]);
   const grow = 1 + over * c.perLevelOver;
-  return { ...st, power: ref.power, hp: (ref.hp ?? 1) * c.hardHp * grow, damage: ref.damage * c.hardDamage * grow, related: true, hard: true };
+  return { ...st, power: ref.power, hp: (ref.hp ?? 1) * c.hardHp * grow, damage: (ref.refDamage ?? ref.damage) * c.hardDamage * grow, related: true, hard: true };
 }
 
 /** 이 스테이지에서 유령이 될 단어: 오답노트에 있는 이 스테이지 주제의 단어 (최대 max개) */

@@ -80,7 +80,9 @@ NEW = [
  dict(id="cave", name="짱안 동굴 뱃길", map="cave-08", topics=["길 묻기"], power=7.6, damage=3.0, phrases=True),
  dict(id="bay", name="하롱베이", map="bay-09", topics=["주문"], power=8.4, damage=3.2, phrases=True)]
 # 스테이지 배율 (stage-design.md 4절의 톱니: 6에서 높고 7에서 낮아졌다가 다시)
-POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 2.0, 1.5), paddy=(5.0, 2.4, 1.5), fort=(6.2, 2.9, 1.5), sapa=(6.0, 4.8, 1.6), cave=(7.6, 5.0, 1.6), bay=(8.4, 5.0, 1.6), nest=(9.0, 4.8, 1.6))
+POWER = dict(meadow=(1, 1, 1), bamboo=(1.7, 1.2, 1.4), river=(2.7, 1.55, 1.4), market=(4.0, 2.2, 1.5), paddy=(5.0, 2.6, 1.5), fort=(6.2, 3.4, 1.5), sapa=(6.0, 5.2, 1.6), cave=(7.6, 5.7, 1.6), bay=(8.4, 5.6, 1.6), nest=(9.0, 6.0, 1.6))
+# 본편 피해만 올릴 때 심화·이번 주의 대장은 그대로 두려고 따로 적는 기준 피해 (결정 #58)
+REF_DAMAGE = dict(market=2.0, paddy=2.4, fort=2.9, sapa=4.8, cave=5.0, bay=5.0, nest=4.8)
 # 성조 구별 문제를 따로 내는 비율
 TONE = dict(market=0.1, paddy=0.2, fort=0.15)
 have = {s["id"] for s in stages}
@@ -89,6 +91,7 @@ stages = [s for s in stages if s["id"] != "nest"] + [dict(n, waves=[]) for n in 
 nest.update(map="citadel-10", topics=["안부", "길 묻기", "주문"], phrases=True)
 for s in stages:
     s["power"], s["damage"], s["hp"] = POWER[s["id"]]
+    if s["id"] in REF_DAMAGE: s["refDamage"] = REF_DAMAGE[s["id"]]
     if s["id"] in ("market", "paddy", "fort"): s["related"] = True
     if s["id"] in TONE: s["tone"] = TONE[s["id"]]
 for s in stages:

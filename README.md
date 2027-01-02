@@ -47,5 +47,6 @@ npm test           # 단위 테스트
 npm run playtest   # 자동 플레이 점검 (봇이 끝까지 플레이, 결과는 playtest-output/)
 npm run sim        # 화면 없이 빠른 모의 플레이 (난이도 조정용)
 npm run fuzz       # 마구 누르기 점검
+npm run offline    # 인터넷이 끊겨도 켜지는지 점검 (먼저 npm run build)
 npm run errands    # 심부름 14개 점검
 ```

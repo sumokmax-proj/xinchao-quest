@@ -10,6 +10,7 @@ import { el } from './ui/dom';
 import { Hud } from './ui/Hud';
 import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
+import { startPwa } from './pwa';
 import type * as THREE from 'three';
 
 async function boot(): Promise<void> {
@@ -196,3 +197,4 @@ async function boot(): Promise<void> {
 }
 
 void boot();
+startPwa(__APP_VERSION__);

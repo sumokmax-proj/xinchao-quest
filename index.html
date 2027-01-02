@@ -90,6 +90,22 @@
     <button type="button" class="btn" id="btnStart">모험 시작</button>
     <button type="button" class="btn ghost" id="btnBook">단어 도감 <small id="bookCount"></small><i class="badge" id="bookBadge" hidden></i></button>
     <p class="note" id="startNote"></p>
+    <button type="button" class="whobtn" id="btnWho" aria-label="캐릭터 바꾸기" hidden></button>
+  </section>
+
+  <section class="overlay who" id="whoOv" hidden>
+    <h1>Xin Chào Quest</h1>
+    <div class="whopair">
+      <button type="button" data-course="vi" data-keep lang="ko"><span class="face"></span><b>한국어</b><small>베트남어를 배워요</small></button>
+      <button type="button" data-course="ko" data-keep lang="vi"><span class="face"></span><b>Tiếng Việt</b><small>Mình học tiếng Hàn</small></button>
+    </div>
+  </section>
+
+  <section class="overlay who" id="hangulOv" hidden>
+    <p class="hangul" lang="ko" data-keep>한글</p>
+    <h2>한글을 읽을 수 있어요?</h2>
+    <button type="button" class="btn" id="btnHangulYes">네, 읽을 수 있어요</button>
+    <button type="button" class="btn" id="btnHangulNo">아직 못 읽어요</button>
   </section>
 
   <section class="overlay book" id="stageOv" hidden>

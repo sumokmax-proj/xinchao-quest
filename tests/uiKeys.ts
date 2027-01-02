@@ -49,7 +49,7 @@ export function dataKeys(): Set<string> {
 /** index.html에 적혀 있는 한국어 (글자와 aria-label·placeholder·title) */
 export function pageKeys(): Set<string> {
   const html = readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  const body = html.slice(html.indexOf('<body'));
+  const body = html.slice(html.indexOf('<body')).replace(/<(\w+)[^>]*data-keep[^>]*>[\s\S]*?<\/\1>/g, ''); // data-keep은 번역하지 않는 글자
   const keys = new Set<string>();
   for (const m of body.matchAll(/>([^<]+)</g)) if (HANGUL.test(m[1])) keys.add(m[1].trim());
   for (const m of body.matchAll(/(?:aria-label|placeholder|title)="([^"]*)"/g)) if (HANGUL.test(m[1])) keys.add(m[1]);

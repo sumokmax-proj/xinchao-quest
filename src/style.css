@@ -504,3 +504,15 @@ body.quizzing #quizLayer{z-index:6}
   #setOv h2{margin:0;font-size:26px}
   #setOv .btn{min-height:44px;height:44px;font-size:15px}
 }
+/* 캐릭터 고르기 (결정 #54): 모자만 다른 두 사람. 글은 각자의 말로 */
+.overlay.who{z-index:12;background:var(--night)}
+.whopair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.whopair button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.whopair button.on{border-color:var(--gold)}
+.whopair .face{width:100%;max-width:130px}
+.whopair b{font-size:18px}
+.whopair small{font-size:13px;color:var(--muted);text-align:center}
+.whobtn{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:56px;height:56px;padding:4px;border-radius:50%;border:2px solid var(--gold);background:var(--panel);overflow:hidden}
+.whobtn svg,.face svg{display:block;width:100%}
+.hangul{margin:0;text-align:center;font-size:72px;font-weight:800;color:var(--ink);line-height:1.1}
+[data-course='ko'] #startOv .sub{display:none} /* 제목과 같은 글이라서 */

@@ -2495,6 +2495,11 @@ export class Game {
     persist(this.save);
   }
 
+  setHangul(reads: boolean): void {
+    this.save.readsHangul = reads;
+    persist(this.save);
+  }
+
   resetProgress(): void {
     this.save = clearProgress(this.save);
     persist(this.save);

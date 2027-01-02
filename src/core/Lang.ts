@@ -12,11 +12,13 @@ export type Course = 'vi' | 'ko'; // 배우는 말
 
 const KEY = 'xinchao-course';
 
-export function savedCourse(): Course {
+/** 고른 캐릭터. 아직 고른 적이 없으면 null */
+export function chosenCourse(): Course | null {
   try {
-    return localStorage.getItem(KEY) === 'ko' ? 'ko' : 'vi';
+    const c = localStorage.getItem(KEY);
+    return c === 'ko' || c === 'vi' ? c : null;
   } catch {
-    return 'vi'; // 저장을 막아 둔 브라우저, 단위 테스트
+    return null; // 저장을 막아 둔 브라우저, 단위 테스트
   }
 }
 
@@ -28,7 +30,7 @@ export function saveCourse(c: Course): void {
   }
 }
 
-export const course: Course = savedCourse();
+export const course: Course = chosenCourse() ?? 'vi';
 const VI = dict as Record<string, string>;
 
 /** 원문의 번역. 없으면 원문 (개발 중에는 콘솔에 알림) */
@@ -54,10 +56,12 @@ const HANGUL = /[가-힣]/;
 export function localizePage(root: Element): void {
   if (course !== 'ko') return;
   document.documentElement.lang = 'vi';
+  document.documentElement.dataset.course = course;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const text = n.nodeValue ?? '';
-    if (HANGUL.test(text)) n.nodeValue = text.replace(text.trim(), find(text.trim()));
+    // data-keep: 어느 화면에서나 그대로 둘 글자 (캐릭터 고르기)
+    if (HANGUL.test(text) && !n.parentElement?.closest('[data-keep]')) n.nodeValue = text.replace(text.trim(), find(text.trim()));
   }
   for (const attr of ['aria-label', 'placeholder', 'title']) {
     for (const e of root.querySelectorAll(`[${attr}]`)) {

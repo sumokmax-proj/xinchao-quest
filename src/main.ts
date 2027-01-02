@@ -11,6 +11,7 @@ import { el } from './ui/dom';
 import { Hud } from './ui/Hud';
 import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
+import { bindWho } from './ui/WhoView';
 import { bindMove } from './ui/MoveView';
 import { words } from './core/CourseData';
 import { localizePage } from './core/Lang';
@@ -80,6 +81,7 @@ async function boot(): Promise<void> {
     blocked: isOverlayOpen,
     answering: () => game.answering,
   });
+  bindWho(() => game.settings, (reads) => game.setHangul(reads));
   el('btnStart').addEventListener('click', () => game.start());
   el('btnRetry').addEventListener('click', () => game.retry());
   el('btnBook').addEventListener('click', () => game.openBook());

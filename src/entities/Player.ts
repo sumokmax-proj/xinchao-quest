@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { HeroModel } from '../render/models';
 import type { RiggedModel } from '../render/Rigged';
 import { weaponFeel, type WeaponStyle } from '../combat/Weapon';
+import { course } from '../core/Lang';
+import { makeHat } from '../render/hats';
 import { makeWeapon } from '../render/weapons';
 import type { Cell, Grid } from '../world/Grid';
 
@@ -127,11 +129,24 @@ export class Player {
     }
   }
 
+  /** 투구를 벗고 캐릭터의 모자를 쓴다 (갓·논라) */
+  private wearHat(): void {
+    const head = this.rig?.root.getObjectByName('head');
+    if (!head) return;
+    const helmet = head.getObjectByName('Knight_Helmet');
+    if (helmet) helmet.visible = false;
+    const hat = makeHat(course);
+    hat.position.set(0, 0.84, 0);
+    hat.scale.setScalar(0.76); // 위에서 내려다봐도 검·방패와 바라보는 쪽이 가려지지 않는 크기
+    head.add(hat);
+  }
+
   /** glTF 모델을 붙이고 임시 도형은 숨긴다 (베기 궤적은 그대로 쓴다) */
   attachRig(rig: RiggedModel): void {
     this.rig = rig;
     for (const child of this.model.group.children) if (child !== this.model.arc && child !== this.model.thrust) child.visible = false;
     this.model.group.add(rig.root);
+    this.wearHat();
     this.setShieldLook(this.shield);
     this.setWeapon(this.style);
     rig.play('Idle', { fade: 0 });

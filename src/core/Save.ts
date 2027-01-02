@@ -1,4 +1,5 @@
 import type { WrongNote } from '../combat/QuizSystem';
+import { course, type Course } from './Lang';
 import { sanitizeFxOff, type FxId } from './Fx';
 import { freshDaily, sanitizeDaily, type DailyState } from './Daily';
 import { freshErrand, sanitizeErrand, type ErrandState } from './Errand';
@@ -28,12 +29,14 @@ export interface SaveData {
   errand: ErrandState; // 오늘의 심부름이 어디까지 됐나
   review: ReviewState; // 틀린 단어의 부활(간격 복습) 일정
   fxOff: FxId[]; // 꺼 둔 타격 연출 (core/Fx.ts)
+  readsHangul: boolean | null; // 한국어 배우기: 한글을 읽을 수 있나 (null = 아직 묻지 않음)
   devOpen: boolean; // 개발용 "연출 스위치"를 열어 봤나 (설정의 버전 글자를 5번 누르면)
 }
 
-const KEY = 'xinchao-3d-v1';
+/** 캐릭터마다 따로 저장한다 (결정 #54). 예전부터 있던 저장은 베트남어를 배우는 한국인 캐릭터의 것 */
+export const saveKey = (c: Course): string => (c === 'ko' ? 'xinchao-3d-ko1' : 'xinchao-3d-v1');
 
-export const defaultSave = (): SaveData => ({ wrong: {}, sound: true, music: true, pixel: true, answeredQuiz: false, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, cafe: '', talks: [], fxOff: [], devOpen: false, daily: freshDaily(), errand: freshErrand(), review: {} });
+export const defaultSave = (): SaveData => ({ wrong: {}, sound: true, music: true, pixel: true, answeredQuiz: false, profile: freshProfile(), dex: {}, stages: {}, inventory: emptyInventory(), forge: freshForge(), seen: [], villageBuilt: 0, cafe: '', talks: [], fxOff: [], readsHangul: null, devOpen: false, daily: freshDaily(), errand: freshErrand(), review: {} });
 
 /** 저장된 글자(JSON)를 SaveData로. 내용이 깨져 있거나 예전 형식이어도 빠진 곳은 기본값으로 채운다 */
 export function parseSave(raw: string | null): SaveData {
@@ -54,6 +57,7 @@ export function parseSave(raw: string | null): SaveData {
       save.errand = sanitizeErrand(parsed.errand);
       save.review = sanitizeReview(parsed.review);
       if (typeof parsed.devOpen === 'boolean') save.devOpen = parsed.devOpen;
+      if (typeof parsed.readsHangul === 'boolean') save.readsHangul = parsed.readsHangul;
       save.stages = sanitizeStageRecords(parsed.stages);
       save.inventory = sanitizeInventory(parsed.inventory);
       save.forge = sanitizeForge(parsed.forge);
@@ -68,10 +72,14 @@ export function parseSave(raw: string | null): SaveData {
   return save;
 }
 
+/** 두 번째 캐릭터를 처음 만들 때: 소리·화면 설정만 이어받고 진행은 새로 시작한다 */
+export const withSettings = (fresh: SaveData, from: SaveData): SaveData => ({ ...fresh, sound: from.sound, music: from.music, pixel: from.pixel, fxOff: from.fxOff });
+
 /** 저장소가 막혀 있거나(사생활 보호 모드 등) 내용이 깨져 있어도 기본값으로 시작한다 */
 export function loadSave(): SaveData {
   try {
-    return parseSave(localStorage.getItem(KEY));
+    const raw = localStorage.getItem(saveKey(course));
+    return raw === null && course === 'ko' ? withSettings(defaultSave(), parseSave(localStorage.getItem(saveKey('vi')))) : parseSave(raw);
   } catch {
     return defaultSave();
   }
@@ -79,7 +87,7 @@ export function loadSave(): SaveData {
 
 export function persist(save: SaveData): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(save));
+    localStorage.setItem(saveKey(course), JSON.stringify(save));
   } catch {
     /* 저장 실패는 게임을 멈추지 않는다 */
   }

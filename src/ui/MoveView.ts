@@ -1,5 +1,5 @@
-import { L } from '../core/Lang';
-import { decodeSave, encodeSave, saveLine } from '../core/SaveCode';
+import { course, L } from '../core/Lang';
+import { codeOwner, decodeSave, encodeSave, saveLine } from '../core/SaveCode';
 import type { SaveData } from '../core/Save';
 import { el } from './dom';
 
@@ -45,7 +45,7 @@ export function bindMove(now: () => SaveData, words: readonly { vi: string }[], 
     take.hidden = !s;
     take.classList.remove('armed');
     take.textContent = L('이 진행으로 바꾸기');
-    note.textContent = s ? saveLine(s, words) : box.value.trim() ? L('코드가 온전하지 않아요. 처음부터 끝까지 붙여 넣어 주세요.') : '';
+    note.textContent = s ? saveLine(s, words) : codeOwner(box.value) !== null && codeOwner(box.value) !== course ? L('다른 캐릭터의 코드예요. 캐릭터를 바꾼 뒤에 붙여 넣어 주세요.') : box.value.trim() ? L('코드가 온전하지 않아요. 처음부터 끝까지 붙여 넣어 주세요.') : '';
   });
 
   take.addEventListener('click', () => {

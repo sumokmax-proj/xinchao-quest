@@ -1,9 +1,10 @@
-import { L } from './Lang';
+import { course, L, type Course } from './Lang';
 import { dexProgress } from './Progress';
 import { parseSave, type SaveData } from './Save';
 
 /**
  * 진행 옮기기: 저장 전체를 글자 코드 하나로 만들고 되돌린다 (다른 폰, 아이폰의 홈 화면 앱).
+ * 한국어 배우기 캐릭터의 코드는 XK로 시작한다 (다른 캐릭터에 붙여 넣으면 단어가 뒤섞이므로 받지 않는다)
  * 모양: XQ1.<검사 글자>.<내용>  — 내용은 저장 JSON을 줄여서(deflate) base64url로.
  * 줄이기를 못 하는 옛 브라우저는 XQ0 (줄이지 않음). 읽기는 둘 다 된다.
  */
@@ -24,16 +25,22 @@ export function checkMark(t: string): string {
 const through = async (b: Uint8Array<ArrayBuffer>, stream: GenericTransformStream): Promise<Uint8Array<ArrayBuffer>> =>
   new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(stream as ReadableWritablePair<Uint8Array, Uint8Array<ArrayBuffer>>)).arrayBuffer());
 
-export async function encodeSave(save: SaveData): Promise<string> {
+const MARK: Record<Course, string> = { vi: 'XQ', ko: 'XK' };
+
+/** 누구의 코드인가 */
+export const codeOwner = (code: string): Course | null => (/^\s*XQ[01]\./.test(code) ? 'vi' : /^\s*XK[01]\./.test(code) ? 'ko' : null);
+
+export async function encodeSave(save: SaveData, who: Course = course): Promise<string> {
   const raw = new TextEncoder().encode(JSON.stringify(save));
   const small = typeof CompressionStream === 'function';
   const body = toText(small ? await through(raw, new CompressionStream('deflate-raw')) : raw);
-  return `XQ${small ? 1 : 0}.${checkMark(body)}.${body}`;
+  return `${MARK[who]}${small ? 1 : 0}.${checkMark(body)}.${body}`;
 }
 
 /** 코드 → 저장. 모양이 다르거나 글자가 빠졌으면 null. 내용은 불러올 때와 똑같이 검사한다(parseSave) */
-export async function decodeSave(code: string): Promise<SaveData | null> {
-  const m = /^XQ([01])\.([0-9a-z]+)\.([\w-]+)$/.exec(code.replace(/\s+/g, ''));
+export async function decodeSave(code: string, who: Course = course): Promise<SaveData | null> {
+  if (codeOwner(code) !== who) return null;
+  const m = /^X[QK]([01])\.([0-9a-z]+)\.([\w-]+)$/.exec(code.replace(/\s+/g, ''));
   if (!m || checkMark(m[3]) !== m[2]) return null;
   try {
     const b = toBytes(m[3]);

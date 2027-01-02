@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG, type EnemyKind } from '../config';
 import stagesJson from '../data/stages.json';
 import wordsJson from '../data/words.json';
@@ -500,7 +501,7 @@ export class Game {
     this.beginRun();
     Hud.setPlace(null);
     playMusic('field');
-    banner(this.stage.name, this.save.profile.hunt ? `최고 기록 웨이브 ${this.save.profile.hunt}` : '어디까지 버틸까');
+    banner(this.stage.name, this.save.profile.hunt ? L`최고 기록 웨이브 ${this.save.profile.hunt}` : L('어디까지 버틸까'));
   }
 
   /** 사냥터의 다음 마당으로 바꿔 끼운다 (크기가 같아서 플레이어는 그 자리) */
@@ -625,7 +626,7 @@ export class Game {
     const eq = equipped(SHOP, this.save.inventory);
     const c = CONFIG.forge;
     const row = (slot: ForgeSlot, icon: string, effect: string): ForgeRow => ({ ...nextUpgrade(MATERIALS, this.save.forge, slot, this.save.profile.gold), slot, icon, effect });
-    return [row('weapon', eq.weapon?.id ?? 'sword1', `공격력 +${c.attackPerLevel}`), row('armor', eq.armor?.id ?? 'armor1', `받는 피해 -${Math.round(c.guardPerLevel * 100)}%`)];
+    return [row('weapon', eq.weapon?.id ?? 'sword1', L`공격력 +${c.attackPerLevel}`), row('armor', eq.armor?.id ?? 'armor1', L`받는 피해 -${Math.round(c.guardPerLevel * 100)}%`)];
   }
 
   /** 강화 단계를 주인공에게 보이게: 무기는 베기 색, 갑옷은 방패 */
@@ -644,7 +645,7 @@ export class Game {
     persist(this.save);
     sfx.coin();
     sfx.level();
-    toast(`<b>${slot === 'weapon' ? '무기' : '갑옷'} +${r.state[slot]}</b>`, 'level');
+    toast(`<b>${slot === 'weapon' ? L('무기') : L('갑옷')} +${r.state[slot]}</b>`, 'level');
     this.shop.render(this.save.inventory, r.gold);
     this.player.stats.gold = r.gold;
     this.updateHud();
@@ -686,7 +687,7 @@ export class Game {
     this.result = null;
     this.held = [];
     this.queued = null;
-    Hud.setPlace('씬짜오 마을');
+    Hud.setPlace(L('씬짜오 마을'));
     this.drawDailyBars();
     el('hint').hidden = true;
     this.updateHud();
@@ -703,7 +704,7 @@ export class Game {
     const rested = this.save.profile.hpLost > 0;
     this.loadVillage();
     this.placeInVillage();
-    if (rested) this.timers.after(1.4, () => toast('푹 쉬었어요 · <b>HP 가득</b>', 'good'));
+    if (rested) this.timers.after(1.4, () => toast(L('푹 쉬었어요 · <b>HP 가득</b>'), 'good'));
     this.askedThisVisit.clear();
     this.refreshNpcLabels();
     this.hideThings();
@@ -718,7 +719,7 @@ export class Game {
       if (fresh.length) {
         banner(fresh.map((b) => b.name).join(' · '), rebuiltSentence(fresh));
         sfx.level();
-      } else banner('씬짜오 마을', `모은 단어 ${collected}개`);
+      } else banner(L('씬짜오 마을'), L`모은 단어 ${collected}개`);
     });
   }
 
@@ -750,8 +751,8 @@ export class Game {
       if (collected < t.building.need) {
         this.dialog.say(
           t.building.name,
-          '…무너져 있다.',
-          `도감에 단어 ${t.building.need}개를 모으면 되살아나요 (지금 ${collected}개)`,
+          L('…무너져 있다.'),
+          L`도감에 단어 ${t.building.need}개를 모으면 되살아나요 (지금 ${collected}개)`,
           undefined,
           this.bookLink(collected),
         );
@@ -808,7 +809,7 @@ export class Game {
       if (side !== answer) {
         // 틀리면 부탁받은 말을 다시 보여 준다. 다시 말을 걸면 또 해 볼 수 있다
         sfx.bad();
-        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요, 다시 해 봐요', lines: step === 1 ? [e.ask, { vi: q.right, ko: q.rightKo, strong: true }] : answerLines(q) }), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: L('괜찮아요, 다시 해 봐요'), lines: step === 1 ? [e.ask, { vi: q.right, ko: q.rightKo, strong: true }] : answerLines(q) }), 700);
         return;
       }
       sfx.good();
@@ -833,7 +834,7 @@ export class Game {
     this.player.stats.gold = this.save.profile.gold;
     persist(this.save);
     this.updateHud();
-    setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold) + (mat ? ` · ${mat.vi} +${errandMats}` : ''), lines: answerLines(q) }), 700);
+    setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: L('잘했어요'), badge: '+' + fmtDong(gold) + (mat ? ` · ${mat.vi} +${errandMats}` : ''), lines: answerLines(q) }), 700);
   }
 
   /* ---------- 카페 일손 돕기 ---------- */
@@ -899,7 +900,7 @@ export class Game {
         this.talkAnswer = null;
         if (side !== answer) {
           speak(data.ask.wrong);
-          this.dialog.say(npc.name, 'Không sao!', '괜찮아요, 다음에 도와주세요.');
+          this.dialog.say(npc.name, 'Không sao!', L('괜찮아요, 다음에 도와주세요.'));
           return;
         }
         speak(data.ask.right);
@@ -923,7 +924,7 @@ export class Game {
     if (!ok) {
       sfx.bad();
       speak(heard.vi);
-      this.dialog.say(npc.name, 'Không phải rồi!', '', undefined, undefined, { titleKo: '이게 아니에요, 다시 해 봐요', lines: [{ ...heard, strong: true }] });
+      this.dialog.say(npc.name, 'Không phải rồi!', '', undefined, undefined, { titleKo: L('이게 아니에요, 다시 해 봐요'), lines: [{ ...heard, strong: true }] });
       return true;
     }
     sfx.good();
@@ -943,7 +944,7 @@ export class Game {
     this.drawDailyBars();
     this.refreshNpcLabels();
     this.dialog.say(npc.name, done ? 'Cảm ơn bạn nhiều nhé!' : 'Đúng rồi!', '', done ? undefined : () => this.cafe && this.sayOrder(npc), undefined, {
-      titleKo: done ? '정말 고마워요' : '맞아요',
+      titleKo: done ? L('정말 고마워요') : L('맞아요'),
       badge: '+' + fmtDong(gold),
       lines: [{ ...heard, strong: true }],
     });
@@ -967,20 +968,20 @@ export class Game {
         const goal = rebuildGoal(VILLAGE.buildings, collected);
         const stage = STAGES[lastUnlocked(STAGES, this.save.stages)];
         const sub = goal
-          ? `새 단어 ${goal.left}개만 더 익히면 ${josa(goal.name, '이', '가')} 되살아날 것이오. 다음 목적지: ${stage.name}`
-          : `마을이 완전히 살아났소! 다음 목적지: ${stage.name}`;
-        this.dialog.say(npc.name, 'Chào dũng sĩ!', `용사여, 반갑소. ${sub}`, undefined, goal ? this.bookLink(collected) : undefined);
+          ? L`새 단어 ${goal.left}개만 더 익히면 ${josa(goal.name, '이', '가')} 되살아날 것이오. 다음 목적지: ${stage.name}`
+          : L`마을이 완전히 살아났소! 다음 목적지: ${stage.name}`;
+        this.dialog.say(npc.name, 'Chào dũng sĩ!', L`용사여, 반갑소. ${sub}`, undefined, goal ? this.bookLink(collected) : undefined);
         this.askedThisVisit.add(npc.id);
         break;
       }
       case 'food':
-        this.shop.open(SHOP.filter((x) => x.shop === 'food'), this.save.inventory, this.save.profile.gold, '반미 가게', 'Bánh mì nóng đây! · 따끈한 반미 있어요!');
+        this.shop.open(SHOP.filter((x) => x.shop === 'food'), this.save.inventory, this.save.profile.gold, L('반미 가게'), L('Bánh mì nóng đây! · 따끈한 반미 있어요!'));
         break;
       case 'gear':
-        this.shop.open(SHOP.filter((x) => x.shop === 'gear'), this.save.inventory, this.save.profile.gold, '대장간', 'Kiếm tốt lắm đây! · 좋은 검 있어요!');
+        this.shop.open(SHOP.filter((x) => x.shop === 'gear'), this.save.inventory, this.save.profile.gold, L('대장간'), L('Kiếm tốt lắm đây! · 좋은 검 있어요!'));
         break;
       case 'decor':
-        this.shop.open(SHOP.filter((x) => x.shop === 'decor'), this.save.inventory, this.save.profile.gold, '마을 꾸미기', 'Hoa đẹp lắm đây! · 예쁜 꽃 있어요!');
+        this.shop.open(SHOP.filter((x) => x.shop === 'decor'), this.save.inventory, this.save.profile.gold, L('마을 꾸미기'), L('Hoa đẹp lắm đây! · 예쁜 꽃 있어요!'));
         break;
       case 'book':
         this.openBook();
@@ -996,7 +997,7 @@ export class Game {
   private askVillager(npc: Npc): void {
     const fresh = freshQuestion(VILLAGE, npc.id, this.newDecor);
     if (!fresh && this.askedThisVisit.has(npc.id)) {
-      this.dialog.say(npc.name, 'Hẹn gặp lại!', '또 봐요!');
+      this.dialog.say(npc.name, 'Hẹn gặp lại!', L('또 봐요!'));
       return;
     }
     const pool = questionsFor(VILLAGE, npc.id, this.save.inventory.gear);
@@ -1025,10 +1026,10 @@ export class Game {
         persist(this.save);
         this.updateHud();
         this.drawDailyBars();
-        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: '잘했어요', badge: '+' + fmtDong(gold) + (first ? ` · 대화 ${this.save.talks.length} / ${VILLAGE.questions.length}` : ''), lines: answerLines(q) }), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Giỏi quá!', '', undefined, undefined, { titleKo: L('잘했어요'), badge: '+' + fmtDong(gold) + (first ? L` · 대화 ${this.save.talks.length} / ${VILLAGE.questions.length}` : ''), lines: answerLines(q) }), 700);
       } else {
         sfx.bad();
-        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: '괜찮아요', lines: answerLines(q, true) }), 700);
+        setTimeout(() => this.dialog.say(npc.name, 'Không sao!', '', undefined, undefined, { titleKo: L('괜찮아요'), lines: answerLines(q, true) }), 700);
       }
       this.refreshNpcLabels();
     }, () => {
@@ -1070,8 +1071,8 @@ export class Game {
     this.beginRun();
     Hud.setPlace(null);
     playMusic(STAGES[index].boss ? 'boss' : 'field');
-    banner(this.stage.name + (hard ? ' · 심화' : this.stage.twist ? ' · ' + TWISTS[this.stage.twist].name : ''), '웨이브 1 · ' + this.stage.waves[0].label);
-    if (this.mercy) toast(`<b>이번엔 덜 아파요</b> 받는 피해 -${Math.round(this.mercy * 100)}%`, 'good');
+    banner(this.stage.name + (hard ? L(' · 심화') : this.stage.twist ? ' · ' + TWISTS[this.stage.twist].name : ''), L('웨이브 1 · ') + this.stage.waves[0].label);
+    if (this.mercy) toast(L`<b>이번엔 덜 아파요</b> 받는 피해 -${Math.round(this.mercy * 100)}%`, 'good');
   }
 
   private beginRun(): void {
@@ -1121,14 +1122,14 @@ export class Game {
     const help = !win && this.save.stages[STAGES[0].id] ? suggestPurchase(SHOP, this.save.inventory, this.save.profile.gold) : null;
     const mat = this.material;
     const summary: EndSummary = {
-      material: mat && this.matsGot ? `${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
-      tip: forge ? `지금 강화할 수 있어요: ${forge.slot === 'weapon' ? '무기' : '갑옷'} (${forge.effect}) · 대장간` : help ? `지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
+      material: mat && this.matsGot ? L`${mat.vi} (${mat.ko}) ${this.matsGot}개` : '',
+      tip: forge ? L`지금 강화할 수 있어요: ${forge.slot === 'weapon' ? L('무기') : L('갑옷')} (${forge.effect}) · 대장간` : help ? L`지금 살 수 있어요: ${help.ko} (${help.desc}) · 대장간 ${fmtDong(help.price)}` : '',
       win,
-      stageName: this.stage.name + (this.hardData ? ' 심화' : ''),
+      stageName: this.stage.name + (this.hardData ? L(' 심화') : ''),
       badges: win && !this.ending ? BADGES.map((b) => ({ id: b.id, name: b.name, got: got.includes(b.id), fresh: fresh.includes(b.id), have: !!this.save.stages[this.stage.id]?.badges?.includes(b.id) })) : [],
       stars,
       starHint:
-        stars === 1 ? `퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? `퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
+        stars === 1 ? L`퀴즈 정답률 ${CONFIG.stars.two * 100}%면 ★★` : stars === 2 ? L`퀴즈 정답률 ${CONFIG.stars.three * 100}%면 ★★★` : '',
       hasNext: win && !this.hardData && this.stageIndex + 1 < STAGES.length,
       isLast,
       hunt: this.huntData ? { wave, best: this.save.profile.hunt, fresh: freshHunt, ...huntTrail(this.huntData.waves, this.flow.index), goal: CONFIG.hunt.legs.at(-1)!.name } : null,
@@ -1164,11 +1165,11 @@ export class Game {
     const show = () => {
       this.drawDailyBars();
       showEnd(summary);
-      if (win && !this.seen('village')) el('btnRetry').textContent = '마을로 ▶';
-      if (this.ending) el('btnRetry').textContent = '마을로 돌아가기';
+      if (win && !this.seen('village')) el('btnRetry').textContent = L('마을로 ▶');
+      if (this.ending) el('btnRetry').textContent = L('마을로 돌아가기');
       const loseToVillage = !win && this.veteran && !this.huntData;
-      if (loseToVillage) el('btnRetry').textContent = '마을에서 쉬고 다시';
-      el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? '마을' : '처음';
+      if (loseToVillage) el('btnRetry').textContent = L('마을에서 쉬고 다시');
+      el('btnMenu').textContent = this.save.stages[STAGES[0].id] ? L('마을') : L('처음');
       // 큰 버튼이 이미 마을로 가면 "마을" 버튼을 또 보여주지 않는다
       const bigGoesToVillage = this.ending || (win && !this.seen('village')) || loseToVillage;
       el('btnMenu').hidden = bigGoesToVillage;
@@ -1216,7 +1217,7 @@ export class Game {
     this.drawDailyBars();
     const wc = Object.keys(this.save.wrong).length;
     const due = dueWords(this.save.review, dayKey(new Date())).length;
-    setStartNote(due ? `오늘 부활한 단어 ${due}개 · 다시 맞히면 보너스` : wc ? `지난번에 틀린 단어 ${wc}개가 더 자주 나와요.` : '');
+    setStartNote(due ? L`오늘 부활한 단어 ${due}개 · 다시 맞히면 보너스` : wc ? L`지난번에 틀린 단어 ${wc}개가 더 자주 나와요.` : '');
     const { collected, total } = dexProgress(this.save.dex, WORDS);
     setStartProfile(this.save.profile, collected, total, wc, fmtDong(this.save.profile.gold));
   }
@@ -1247,7 +1248,7 @@ export class Game {
     this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
     this.player.stats.gold += gold;
     this.timers.after(0.9, () => {
-      toast(`<b>오늘의 목표 달성!</b> +${fmtDong(gold)}${r.state.streak > 1 ? ` · ${r.state.streak}일 연속` : ''}`, 'level');
+      toast(L`<b>오늘의 목표 달성!</b> +${fmtDong(gold)}${r.state.streak > 1 ? L` · ${r.state.streak}일 연속` : ''}`, 'level');
       sfx.coin();
       this.updateHud();
     });
@@ -1262,7 +1263,7 @@ export class Game {
     this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
     this.player.stats.gold += gold;
     this.timers.after(0.5, () => {
-      toast(r.graduated ? `<b>${esc(vi)}</b> 완전히 익혔어요! +${fmtDong(gold)}` : `복습 성공 +${fmtDong(gold)}`, 'level');
+      toast(r.graduated ? L`<b>${esc(vi)}</b> 완전히 익혔어요! +${fmtDong(gold)}` : L`복습 성공 +${fmtDong(gold)}`, 'level');
       this.updateHud();
     });
   }
@@ -1359,11 +1360,11 @@ export class Game {
       bonuses: inVillage ? [] : this.bonusTaken.map((id) => BONUSES.find((b) => b.id === id)).filter((b): b is BonusDef => !!b),
       records: [
         // 전투 중에는 도감으로 넘어가지 않는다 (멈춘 판 위에 다른 창이 겹치지 않게)
-        { label: '단어 도감', value: `${dex.collected} / ${dex.total}`, book: inVillage },
-        { label: '정답률', value: pr.answered ? `${Math.round((pr.correct / pr.answered) * 100)}%` : '-' },
-        { label: '처치한 몬스터', value: `${pr.kills}마리` },
-        { label: '연속 출석', value: `${this.dailyNow().streak}일` },
-        { label: '총 플레이 시간', value: min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분` },
+        { label: L('단어 도감'), value: `${dex.collected} / ${dex.total}`, book: inVillage },
+        { label: L('정답률'), value: pr.answered ? `${Math.round((pr.correct / pr.answered) * 100)}%` : '-' },
+        { label: L('처치한 몬스터'), value: L`${pr.kills}마리` },
+        { label: L('연속 출석'), value: L`${this.dailyNow().streak}일` },
+        { label: L('총 플레이 시간'), value: min >= 60 ? L`${Math.floor(min / 60)}시간 ${min % 60}분` : L`${min}분` },
       ],
     });
   }
@@ -1371,7 +1372,7 @@ export class Game {
   /** 단어 도감 열기. 마을을 본 뒤라면 도감 위에 "다음 재건까지 N개" 한 줄을 붙인다 */
   openBook(tab?: 'dex' | 'wrong'): void {
     const goal = this.seen('village') ? rebuildGoal(VILLAGE.buildings, dexProgress(this.save.dex, WORDS).collected) : null;
-    const line = goal ? `${goal.name}까지 ${goal.left}개 · 몬스터 퀴즈를 맞히면 채워져요` : '';
+    const line = goal ? L`${goal.name}까지 ${goal.left}개 · 몬스터 퀴즈를 맞히면 채워져요` : '';
     this.book.open(WORDS, this.save.dex, this.save.wrong, tab, line, this.save.talks.length ? { all: VILLAGE.questions, got: this.save.talks } : undefined);
   }
 
@@ -1380,21 +1381,21 @@ export class Game {
     if (!this.seen('village')) return '';
     const after = dexProgress(this.save.dex, WORDS).collected;
     const done = newlyBuilt(VILLAGE.buildings, after - this.run.learned.size, after);
-    if (done.length) return `${done.map((b) => b.name).join(' · ')} 완성!`;
+    if (done.length) return L`${done.map((b) => b.name).join(' · ')} 완성!`;
     const goal = rebuildGoal(VILLAGE.buildings, after);
-    return goal ? `${goal.name}까지 ${goal.left}개` : '';
+    return goal ? L`${goal.name}까지 ${goal.left}개` : '';
   }
 
   /** 대화창 아래 "단어 도감 43 / 45 →" 버튼 (다음 재건 목표까지의 진행) */
   private bookLink(collected: number): DialogLink | undefined {
     const goal = rebuildGoal(VILLAGE.buildings, collected);
     if (!goal) return undefined;
-    return { label: `단어 도감 ${collected} / ${goal.need} →`, onClick: () => this.openBook('dex') };
+    return { label: L`단어 도감 ${collected} / ${goal.need} →`, onClick: () => this.openBook('dex') };
   }
 
   /** 상점 열기. food: 반미 가게, gear: 대장간 */
   openShop(kind: 'food' | 'gear'): void {
-    this.shop.open(SHOP.filter((x) => x.shop === kind), this.save.inventory, this.save.profile.gold, kind === 'food' ? '반미 가게' : '대장간');
+    this.shop.open(SHOP.filter((x) => x.shop === kind), this.save.inventory, this.save.profile.gold, kind === 'food' ? L('반미 가게') : L('대장간'));
   }
 
   private buyItem(id: string): void {
@@ -1406,7 +1407,7 @@ export class Game {
       persist(this.save);
       sfx.bump();
       const off = item.slot === 'style' && !this.save.inventory.style;
-      toast(`<b>${off ? '검' : esc(item.ko)}</b> 착용`, 'good');
+      toast(L`<b>${off ? L('검') : esc(item.ko)}</b> 착용`, 'good');
       this.showForge();
       this.shop.render(this.save.inventory, this.save.profile.gold);
       this.updateHud();
@@ -1420,7 +1421,7 @@ export class Game {
     if (item.kind === 'consumable' && WORDS.some((w) => w.vi === item.vi)) {
       const rec = recordAnswer(this.save.dex, item.vi, true, Date.now());
       this.save.dex = rec.dex;
-      if (rec.newlyLearned) toast(`<b>도감에 새 단어!</b> ${esc(item.vi)} = ${esc(item.ko)}`, 'level');
+      if (rec.newlyLearned) toast(L`<b>도감에 새 단어!</b> ${esc(item.vi)} = ${esc(item.ko)}`, 'level');
     }
     if (item.kind === 'decor') {
       this.placeDecor(id);
@@ -1445,7 +1446,7 @@ export class Game {
     const item = id ? SHOP.find((x) => x.id === id) : undefined;
     if (!item) return;
     if (!canEat(item, p.stats.hp, p.stats.maxHp)) {
-      toast('배불러요 · HP가 가득해요', '');
+      toast(L('배불러요 · HP가 가득해요'), '');
       return;
     }
     this.save.inventory = takeFromBag(this.save.inventory, slot).inv;
@@ -1468,7 +1469,7 @@ export class Game {
     const p = this.player;
     if (this.bonus.counter > 0 && !this.counterReady) {
       this.counterReady = true;
-      floatText(this.cam.camera, p.x, 1.9, p.z, '반격!', 'crit');
+      floatText(this.cam.camera, p.x, 1.9, p.z, L('반격!'), 'crit');
     }
     if (this.bonus.dodgeHeal <= 0 || p.stats.hp <= 0 || p.stats.hp >= p.stats.maxHp) return;
     const heal = Math.max(1, Math.round(p.stats.maxHp * this.bonus.dodgeHeal));
@@ -1547,7 +1548,7 @@ export class Game {
     if (goldenDay || index === this.goldenWave) this.timers.after(CONFIG.run.goldenDelay, () => this.spawnGolden());
     if (w.map) this.changeMap(w.map);
     Hud.setWave(index, this.huntData ? 0 : this.stage.waves.length);
-    if (!silent) banner('웨이브 ' + (index + 1), w.label);
+    if (!silent) banner(L('웨이브 ') + (index + 1), w.label);
   }
 
   private spawnGoblin(kind: EnemyKind, look: 'ghost' | 'elite' | null = null): Goblin {
@@ -1583,7 +1584,7 @@ export class Game {
     this.golden = 'out';
     sfx.coin();
     this.particles.spark(g.x, g.z, 14, MONSTER_COLOR.golden);
-    toast('<b>반짝!</b> 황금 고블린', 'level');
+    toast(L('<b>반짝!</b> 황금 고블린'), 'level');
     const escape = () => {
       if (g.gone || !g.alive || !this.running) return;
       // 퀴즈 중이면 끝날 때까지 기다린다
@@ -1596,7 +1597,7 @@ export class Game {
       g.gone = true;
       this.golden = 'escaped';
       sfx.bump();
-      toast('황금 고블린이 도망갔다…', '');
+      toast(L('황금 고블린이 도망갔다…'), '');
     };
     this.timers.after(CONFIG.run.goldenTime, escape);
   }
@@ -1660,7 +1661,7 @@ export class Game {
     this.afterPick = then;
     sfx.coin();
     // 처음 한 번만 한 줄로: 하나만 고를 수 있다는 것
-    if (!this.seen('bonus')) banner('웨이브 클리어!', n > 1 ? '하나를 골라 주우세요' : '주워 가세요');
+    if (!this.seen('bonus')) banner(L('웨이브 클리어!'), n > 1 ? L('하나를 골라 주우세요') : L('주워 가세요'));
     return true;
   }
 
@@ -1787,7 +1788,7 @@ export class Game {
     this.particles.spark(pk.model.group.position.x, pk.model.group.position.z, 14, def.color);
     this.clearPickups();
     sfx.level();
-    toast(`<b>${esc(def.name)}</b> ${esc(def.short)} · 이번 판`, 'level');
+    toast(L`<b>${esc(def.name)}</b> ${esc(def.short)} · 이번 판`, 'level');
     Hud.setBonuses(this.bonusTaken.map((id) => BONUSES.find((b) => b.id === id)).filter((b): b is BonusDef => !!b));
     this.updateHud();
     this.markSeen('bonus');
@@ -1802,7 +1803,7 @@ export class Game {
     this.save.profile = { ...this.save.profile, gold: this.save.profile.gold + gold };
     this.player.stats.gold += gold;
     this.timers.after(0.7, () => {
-      toast(`<b>${esc(vi)}</b> 복습 성공 +${fmtDong(gold)}`, 'level');
+      toast(L`<b>${esc(vi)}</b> 복습 성공 +${fmtDong(gold)}`, 'level');
       this.updateHud();
     });
   }
@@ -2095,7 +2096,7 @@ export class Game {
       g.hp = applyDamage(g.hp, dmg);
       g.blocked();
       sfx.clang();
-      if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, '막힘 ' + dmg, 'block');
+      if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, L('막힘 ') + dmg, 'block');
       if (this.fxo('sparks')) this.particles.spark(g.x, g.z, 8, '#9fd0ff');
       if (g.hp <= 0) this.startQuiz(g, false);
       return;
@@ -2105,7 +2106,7 @@ export class Game {
     const hpBefore = g.hp;
     g.hp = applyDamage(g.hp, damage);
     g.takeHit(DIRS[dir], { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
-    if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, (extra.label || (crit ? '크리티컬 ' : '')) + damage, crit || extra.label ? 'crit' : '');
+    if (this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, (extra.label || (crit ? L('크리티컬 ') : '')) + damage, crit || extra.label ? 'crit' : '');
     if (crit) sfx.crit();
     else sfx.hit();
     if (this.fxo('hitStop')) this.timeFx.hitStop(crit ? CONFIG.feel.hitStopCrit : CONFIG.feel.hitStop);
@@ -2454,7 +2455,7 @@ export class Game {
       floatText(this.cam.camera, p.x, 1.4, p.z, '+' + heal, 'heal');
     }
     for (const u of levelUps) {
-      toast(`<b>레벨 업!</b> Lv ${u.level} · 공격력 ${u.attack}`, 'level');
+      toast(L`<b>레벨 업!</b> Lv ${u.level} · 공격력 ${u.attack}`, 'level');
       sfx.level();
     }
     this.dropMaterial(g, revived);

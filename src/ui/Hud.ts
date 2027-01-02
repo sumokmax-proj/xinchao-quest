@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { expToNext } from '../combat/rules';
 import { bonusIcon } from './bonusIcons';
 import { el, fmtDong } from './dom';
@@ -32,7 +33,7 @@ export const Hud = {
       box.dataset.key = key;
       box.innerHTML = Array.from({ length: size }, (_, i) =>
         bag[i]
-          ? `<button type="button" class="bagslot" data-slot="${i}" aria-label="${i + 1}번 칸 먹기"><span class="sicon ${bag[i]}"></span></button>`
+          ? L`<button type="button" class="bagslot" data-slot="${i}" aria-label="${i + 1}번 칸 먹기"><span class="sicon ${bag[i]}"></span></button>`
           : `<span class="bagslot empty"></span>`,
       ).join('');
     }
@@ -45,7 +46,7 @@ export const Hud = {
   },
   /** total이 0이면 끝이 없는 판 (끝없는 사냥터) */
   setWave(index: number, total: number): void {
-    el('waveChip').textContent = `웨이브 ${index + 1}` + (total ? ` / ${total}` : '');
+    el('waveChip').textContent = L`웨이브 ${index + 1}` + (total ? ` / ${total}` : '');
   },
   /** 판 보너스: 방금 주운 것만 글로, 나머지는 물건 그림만 (사냥터에서는 아홉 개까지 쌓인다. 전체는 상태 화면에) */
   setBonuses(list: readonly { id: string; short: string; color: string }[]): void {
@@ -61,8 +62,8 @@ export const Hud = {
     box.classList.toggle('full', n >= need);
   },
   setToggles(pixel: boolean, sound: boolean, music: boolean): void {
-    el('btnMusic').innerHTML = `배경음 <b>${music ? '켬' : '끔'}</b>`;
-    el('btnPixel').innerHTML = `도트 모드 <b>${pixel ? '켬' : '끔'}</b>`;
-    el('btnSound').innerHTML = `소리 <b>${sound ? '켬' : '끔'}</b>`;
+    el('btnMusic').innerHTML = L`배경음 <b>${music ? L('켬') : L('끔')}</b>`;
+    el('btnPixel').innerHTML = L`도트 모드 <b>${pixel ? L('켬') : L('끔')}</b>`;
+    el('btnSound').innerHTML = L`소리 <b>${sound ? L('켬') : L('끔')}</b>`;
   },
 };

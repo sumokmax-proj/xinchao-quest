@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { syllables } from './PhrasePieces';
 import type { StageData, StageRecords } from './Stages';
 
@@ -8,11 +9,11 @@ import type { StageData, StageRecords } from './Stages';
 export type TwistId = 'fog' | 'mirror' | 'golden' | 'tone' | 'pieces';
 
 export const TWISTS: Record<TwistId, { name: string }> = {
-  fog: { name: '안개 낀 날' },
-  mirror: { name: '거꾸로 길' },
-  golden: { name: '황금 고블린의 날' },
-  tone: { name: '성조의 날' },
-  pieces: { name: '말 조각의 날' },
+  fog: { name: L('안개 낀 날') },
+  mirror: { name: L('거꾸로 길') },
+  golden: { name: L('황금 고블린의 날') },
+  tone: { name: L('성조의 날') },
+  pieces: { name: L('말 조각의 날') },
 };
 
 /** 이 스테이지가 이미 가진 규칙은 변형이 되지 않는다. tonePairs: 거기까지 배운 단어 중 성조 짝이 있는 단어 수 */

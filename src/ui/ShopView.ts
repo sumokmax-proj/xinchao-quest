@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { bagSize, canBuy, type Inventory, type ShopItem } from '../core/Shop';
 import type { ForgeSlot, UpgradeView } from '../core/Forge';
 import { el, fmtDong } from './dom';
@@ -62,10 +63,10 @@ export class ShopView {
     const body = document.createElement('span');
     body.className = 'sbody';
     const name = document.createElement('b');
-    name.textContent = (r.slot === 'weapon' ? '무기 ' : '갑옷 ') + (many ? '단련' : '강화');
+    name.textContent = (r.slot === 'weapon' ? L('무기 ') : L('갑옷 ')) + (many ? L('단련') : L('강화'));
     body.append(name);
     const small = document.createElement('small');
-    small.textContent = r.max ? '끝까지 강화했어요' : r.effect;
+    small.textContent = r.max ? L('끝까지 강화했어요') : r.effect;
     body.append(small);
     const bars = document.createElement('span');
     bars.className = 'fbars' + (many ? ' many' : '');
@@ -89,7 +90,7 @@ export class ShopView {
     btn.dataset.up = r.slot;
     btn.disabled = !r.ok;
     if (!r.max && !r.ok && r.parts.every((p) => p.have >= p.need)) btn.classList.add('poor'); // 재료는 됐고 골드만 모자람
-    btn.textContent = r.max ? '최고' : fmtDong(r.gold);
+    btn.textContent = r.max ? L('최고') : fmtDong(r.gold);
     btn.addEventListener('click', () => this.onUpgrade(r.slot));
     row.append(wrap, body, btn);
     if (many) row.append(bars); // 여러 줄은 글·버튼 아래에 줄 전체 너비로
@@ -115,7 +116,7 @@ export class ShopView {
       vi.lang = 'vi';
       vi.textContent = it.vi;
       const ko = document.createElement('small');
-      const have = it.kind === 'consumable' ? ` · 가방 ${inv.bag.length}/${bagSize(this.allItems, inv)}` : '';
+      const have = it.kind === 'consumable' ? L` · 가방 ${inv.bag.length}/${bagSize(this.allItems, inv)}` : '';
       ko.textContent = `${it.ko} · ${it.desc}${have}`;
       body.append(vi, ko);
       const btn = document.createElement('button');
@@ -123,8 +124,8 @@ export class ShopView {
       btn.className = 'buy';
       btn.dataset.id = it.id;
       btn.disabled = check !== 'ok' && !(trinket && (!worn || it.slot === 'style'));
-      const label: Record<string, string> = { owned: '가짐', full: '가방 가득', requires: '잠김' };
-      btn.textContent = worn ? (it.slot === 'style' ? '검으로' : '착용 중') : trinket ? '착용' : label[check] ?? fmtDong(it.price);
+      const label: Record<string, string> = { owned: L('가짐'), full: L('가방 가득'), requires: L('잠김') };
+      btn.textContent = worn ? (it.slot === 'style' ? L('검으로') : L('착용 중')) : trinket ? L('착용') : label[check] ?? fmtDong(it.price);
       if (check === 'gold') btn.classList.add('poor');
       btn.addEventListener('click', () => this.onBuy(it.id));
       row.append(icon, body, btn);

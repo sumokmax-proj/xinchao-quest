@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG } from '../config';
 import type { StageData, StageRecord, StageRecords } from './Stages';
 
@@ -8,10 +9,10 @@ export type BadgeId = 'nohit' | 'streak' | 'treasure' | 'swift';
 
 /** learn: 학습 행동(퀴즈)으로 얻는 배지 → 처음 얻을 때 재료를 준다. 나머지는 배지만 (결정 #15) */
 export const BADGES: { id: BadgeId; name: string; learn: boolean }[] = [
-  { id: 'streak', name: `연속 정답 ${CONFIG.replay.streakGoal}`, learn: true },
-  { id: 'treasure', name: '보물 퀴즈', learn: true },
-  { id: 'swift', name: `${CONFIG.replay.swiftSeconds / 60}분 안에`, learn: false },
-  { id: 'nohit', name: '안 맞고', learn: false },
+  { id: 'streak', name: L`연속 정답 ${CONFIG.replay.streakGoal}`, learn: true },
+  { id: 'treasure', name: L('보물 퀴즈'), learn: true },
+  { id: 'swift', name: L`${CONFIG.replay.swiftSeconds / 60}분 안에`, learn: false },
+  { id: 'nohit', name: L('안 맞고'), learn: false },
 ];
 
 /** 이번 판에서 이룬 배지 (이겼을 때만) */

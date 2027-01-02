@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import type { Cell } from '../world/Grid';
 import type { CafeData } from './Cafe';
 import type { Errand } from './Errand';
@@ -86,7 +87,7 @@ export function answerLines(q: VillageQuestion, wrong = false): TalkLine[] {
 export function rebuiltSentence(built: readonly Building[]): string {
   const groups = new Map<string, string[]>();
   for (const b of built) {
-    const verb = b.rebuilt ?? '다시 지어졌어요';
+    const verb = b.rebuilt ?? L('다시 지어졌어요');
     groups.set(verb, [...(groups.get(verb) ?? []), b.name]);
   }
   return [...groups].map(([verb, names]) => `${josa(names.join(' · '), '이', '가')} ${verb}!`).join(' ');

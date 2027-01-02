@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import type { Cell } from '../world/Grid';
 import { shuffle, type Rng } from './random';
 import type { VillageQuestion } from './Village';
@@ -23,7 +24,7 @@ export type Order = number[];
 
 export const MAX_CUPS = 3;
 const COUNT_VI = ['', 'một', 'hai', 'ba'];
-const COUNT_KO = ['', '한', '두', '세'];
+const COUNT_KO = ['', L('한'), L('두'), L('세')];
 
 /** 주문 세 번: 한 가지 → 두 가지 → 두 가지. 앞뒤 주문이 같지 않고, 두 가지면 잔 수가 서로 다르다 (무엇이 몇 잔인지 들어야 하게) */
 export function makeOrders(kinds: number, rounds: number, rng: Rng): Order[] {
@@ -41,7 +42,7 @@ export function makeOrders(kinds: number, rounds: number, rng: Rng): Order[] {
 
 const parts = (o: Order, drinks: readonly Drink[], say: (n: number, d: Drink) => string): string[] => o.flatMap((n, i) => (n ? [say(n, drinks[i])] : []));
 export const orderVi = (o: Order, drinks: readonly Drink[]): string => `Cho tôi ${parts(o, drinks, (n, d) => `${COUNT_VI[n]} cốc ${d.vi}`).join(' và ')} nhé.`;
-export const orderKo = (o: Order, drinks: readonly Drink[]): string => `${parts(o, drinks, (n, d) => `${d.ko} ${COUNT_KO[n]} 잔`).join(', ')} 주세요.`;
+export const orderKo = (o: Order, drinks: readonly Drink[]): string => L`${parts(o, drinks, (n, d) => L`${d.ko} ${COUNT_KO[n]} 잔`).join(', ')} 주세요.`;
 
 /** 음료에 한 번 부딪힘: 한 잔씩 늘고, 다 차면 다시 0 (잘못 담아도 되돌릴 수 있게) */
 export const addCup = (tray: Order, i: number): Order => tray.map((n, k) => (k === i ? (n + 1) % (MAX_CUPS + 1) : n));

@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { josa } from './korean';
 import type { Rng } from './random';
 import type { TwistId } from './Twist';
@@ -140,5 +141,5 @@ export function finaleText(stages: readonly StageData[], nameOf: (kind: string) 
   const last = stages[stages.length - 1];
   const boss = nameOf(last.waves[last.waves.length - 1].enemies[0]);
   const place = last.name.split(' · ')[0];
-  return { title: josa(boss, '을', '를') + ' 물리쳤어요!', sub: `마을 앞부터 ${place}까지, 베트남어로 길을 열었어요` };
+  return { title: L`${josa(boss, '을', '를')} 물리쳤어요!`, sub: L`마을 앞부터 ${place}까지, 베트남어로 길을 열었어요` };
 }

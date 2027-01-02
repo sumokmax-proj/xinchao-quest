@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { hasVietnameseVoice, speak } from '../audio/Voice';
 import { el } from './dom';
 import { badgeIcon } from './badges';
@@ -150,18 +151,18 @@ function drawTrail(h: EndSummary['hunt']): void {
 
 /** 클리어 / 쓰러짐 화면 */
 export function showEnd(s: EndSummary): void {
-  el('endTitle').textContent = s.win ? '스테이지 클리어' : '쓰러졌어요';
-  el('endSub').textContent = s.win ? `${s.stageName} 정화 완료` : `${s.stageName} · 틀린 단어는 다음 판에 더 자주 나와요`;
-  el('btnRetry').textContent = s.hasNext ? '다음 스테이지 ▶' : '다시 하기';
+  el('endTitle').textContent = s.win ? L('스테이지 클리어') : L('쓰러졌어요');
+  el('endSub').textContent = s.win ? L`${s.stageName} 정화 완료` : L`${s.stageName} · 틀린 단어는 다음 판에 더 자주 나와요`;
+  el('btnRetry').textContent = s.hasNext ? L('다음 스테이지 ▶') : L('다시 하기');
   el('endOv').classList.toggle('ending', !!s.ending);
   if (s.ending) {
     el('endTitle').textContent = s.ending.title;
     el('endSub').textContent = s.ending.sub;
   }
   if (s.hunt) {
-    el('endTitle').textContent = `웨이브 ${s.hunt.wave}까지!`;
-    el('endSub').textContent = s.hunt.fresh ? '새 최고 기록' : `최고 기록은 웨이브 ${s.hunt.best}`;
-    el('btnRetry').textContent = '한 번 더';
+    el('endTitle').textContent = L`웨이브 ${s.hunt.wave}까지!`;
+    el('endSub').textContent = s.hunt.fresh ? L('새 최고 기록') : L`최고 기록은 웨이브 ${s.hunt.best}`;
+    el('btnRetry').textContent = L('한 번 더');
   }
   el('endOv').classList.toggle('record', !!s.hunt?.fresh);
   drawTrail(s.hunt);
@@ -187,21 +188,21 @@ export function showEnd(s: EndSummary): void {
     }),
   );
   const acc = s.total ? Math.round((s.correct / s.total) * 100) : 0;
-  const time = (sec: number) => Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
+  const time = (sec: number) => Math.floor(sec / 60) + L('분 ') + (sec % 60) + L('초');
   const rows: [string, string][] = s.ending
     ? [
-        ['모은 단어', `${s.ending.collected} / ${s.ending.totalWords}`],
-        ['전체 정답률', s.ending.accuracy + '%'],
-        ['물리친 몬스터', s.ending.kills + '마리'],
-        ['총 플레이 시간', time(s.ending.totalSeconds)],
+        [L('모은 단어'), `${s.ending.collected} / ${s.ending.totalWords}`],
+        [L('전체 정답률'), s.ending.accuracy + '%'],
+        [L('물리친 몬스터'), s.ending.kills + L('마리')],
+        [L('총 플레이 시간'), time(s.ending.totalSeconds)],
       ]
     : [
-        ['퀴즈 정답률', `${acc}% (${s.correct}/${s.total})`],
-        ['처치한 몬스터', s.kills + '마리'],
-        ['레벨', 'Lv ' + s.level],
-        ['걸린 시간', time(s.seconds)],
-        ...(s.material ? ([['모은 재료', s.material]] as [string, string][]) : []),
-        ...(s.hp ? ([['남은 HP', `${s.hp.now} / ${s.hp.max} · 마을에서 회복`]] as [string, string][]) : []),
+        [L('퀴즈 정답률'), `${acc}% (${s.correct}/${s.total})`],
+        [L('처치한 몬스터'), s.kills + L('마리')],
+        [L('레벨'), 'Lv ' + s.level],
+        [L('걸린 시간'), time(s.seconds)],
+        ...(s.material ? ([[L('모은 재료'), s.material]] as [string, string][]) : []),
+        ...(s.hp ? ([[L('남은 HP'), L`${s.hp.now} / ${s.hp.max} · 마을에서 회복`]] as [string, string][]) : []),
       ];
   const dl = el('endStats');
   dl.replaceChildren();
@@ -214,9 +215,9 @@ export function showEnd(s: EndSummary): void {
     div.append(dt, dd);
     dl.appendChild(div);
   }
-  el('endLearnedHead').textContent = `새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
+  el('endLearnedHead').textContent = L`새로 배운 단어 ${s.learnedWords.size}개` + (s.rebuildNote ? ` · ${s.rebuildNote}` : '');
   fillWords('endLearned', s.learnedWords);
-  el('endWrongsHead').textContent = `틀린 단어 ${s.wrongWords.size}개` + (s.wrongWords.size ? ` · 되찾으면 +${s.recall.gold}` : '');
+  el('endWrongsHead').textContent = L`틀린 단어 ${s.wrongWords.size}개` + (s.wrongWords.size ? L` · 되찾으면 +${s.recall.gold}` : '');
   fillWords('endWrongs', s.wrongWords, s.mixedUp, s.recall);
   el('endOv').hidden = false;
   // 목록이 길어 잘리면 아래쪽을 흐리게 → "더 있으니 밀어 보라"는 표시. 끝까지 밀면 사라진다

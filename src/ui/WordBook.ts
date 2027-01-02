@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { CONFIG } from '../config';
 import { buildDex, buildWrongList, isCollected, type BookEntry, type Dex, type WrongEntry } from '../core/Progress';
 import { hasVietnameseVoice, speak } from '../audio/Voice';
@@ -96,7 +97,7 @@ export class WordBook {
     } else {
       const p = document.createElement('p');
       p.className = 'empty';
-      p.textContent = '틀린 단어가 없어요';
+      p.textContent = L('틀린 단어가 없어요');
       list.appendChild(p);
     }
   }

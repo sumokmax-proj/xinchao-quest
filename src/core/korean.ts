@@ -1,3 +1,5 @@
+import { course } from './Lang';
+
 /**
  * 한국어 조사 고르기 (순수 함수). 이름 끝 글자에 받침이 있으면 a("이"), 없으면 b("가").
  * 끝의 괄호 설명은 빼고 읽는다. 예: "축제 (등불)" → "축제" → 받침 없음 → "가"
@@ -17,5 +19,6 @@ export function hasFinal(word: string): boolean {
 
 /** josa("분수 광장", "이", "가") → "분수 광장이" */
 export function josa(word: string, a: string, b: string): string {
+  if (course === 'ko') return word; // 베트남어 화면에는 조사가 없다
   return word + (hasFinal(word) ? a : b);
 }

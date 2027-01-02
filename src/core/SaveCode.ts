@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { dexProgress } from './Progress';
 import { parseSave, type SaveData } from './Save';
 
@@ -45,4 +46,4 @@ export async function decodeSave(code: string): Promise<SaveData | null> {
 
 /** 바꾸기 전에 보여 줄 한 줄: 누구의 진행인지 알아볼 만큼만 */
 export const saveLine = (s: SaveData, words: readonly { vi: string }[]): string =>
-  `Lv ${s.profile.level} · 단어 ${dexProgress(s.dex, words).collected}개 · 스테이지 ${Object.values(s.stages).filter((x) => x.clears > 0).length}개`;
+  L`Lv ${s.profile.level} · 단어 ${dexProgress(s.dex, words).collected}개 · 스테이지 ${Object.values(s.stages).filter((x) => x.clears > 0).length}개`;

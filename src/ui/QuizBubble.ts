@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import type { Question } from '../combat/QuizSystem';
 import type { QuizResultLine } from '../combat/quizResult';
 import { el } from './dom';
@@ -42,7 +43,7 @@ export class QuizBubble {
   setHead(kind: 'phase' | 'revive' | 'talk' | null): void {
     this.phaseHead.hidden = !kind;
     this.phaseHead.classList.toggle('revive', kind === 'revive');
-    if (kind) this.phaseHead.textContent = { phase: '왕이 비틀거린다! 맞히면 큰 피해', revive: '부활한 단어! 맞히면 보너스', talk: '용이 말을 걸어온다' }[kind];
+    if (kind) this.phaseHead.textContent = { phase: L('왕이 비틀거린다! 맞히면 큰 피해'), revive: L('부활한 단어! 맞히면 보너스'), talk: L('용이 말을 걸어온다') }[kind];
   }
 
   /** 처음 퀴즈를 만난 사람에게 ←/→ 답 버튼을 깜빡여 보여준다 */
@@ -51,7 +52,7 @@ export class QuizBubble {
   }
 
   setQuestion(q: Question, remaining: number, isBoss: boolean): void {
-    this.kind.textContent = isBoss && remaining > 1 ? `${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
+    this.kind.textContent = isBoss && remaining > 1 ? L`${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
     this.root.classList.remove('result', 'good', 'bad');
     this.text.textContent = q.prompt;
     this.root.classList.toggle('hear', q.kind === 'hear');

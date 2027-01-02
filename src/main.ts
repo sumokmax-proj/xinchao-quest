@@ -1,3 +1,4 @@
+import { L } from './core/Lang';
 import './style.css';
 import { CONFIG } from './config';
 import { Game } from './core/Game';
@@ -12,11 +13,13 @@ import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
 import { bindMove } from './ui/MoveView';
 import words from './data/words.json';
+import { localizePage } from './core/Lang';
 import { startPwa } from './pwa';
 import type * as THREE from 'three';
 
 async function boot(): Promise<void> {
   const gameEl = el('game');
+  localizePage(document.body);
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -100,7 +103,7 @@ async function boot(): Promise<void> {
   /** 설정 창의 진동 버튼(지원 기기만)과 개발용 버튼(열었을 때만) */
   const syncSettings = () => {
     el('btnVibrate').hidden = !canVibrate();
-    el('btnVibrate').innerHTML = `진동 <b>${fxOn(game.settings.fxOff, 'vibrate') ? '켬' : '끔'}</b>`;
+    el('btnVibrate').innerHTML = L`진동 <b>${fxOn(game.settings.fxOff, 'vibrate') ? L('켬') : L('끔')}</b>`;
     el('btnFxMenu').hidden = !game.settings.devOpen;
   };
   const drawFxMenu = () =>
@@ -186,7 +189,7 @@ async function boot(): Promise<void> {
     }
     resetArmed = performance.now();
     el('btnReset').classList.add('armed');
-    el('resetNote').textContent = '레벨·골드·도감·스테이지가 모두 지워져요. 한 번 더 누르면 지워져요.';
+    el('resetNote').textContent = L('레벨·골드·도감·스테이지가 모두 지워져요. 한 번 더 누르면 지워져요.');
   });
   el('btnMusic').addEventListener('click', () => {
     game.toggleMusic();

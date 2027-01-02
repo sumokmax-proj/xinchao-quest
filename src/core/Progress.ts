@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG } from '../config';
 import type { HeroStats } from '../combat/rules';
 
@@ -139,7 +140,7 @@ export interface WrongEntry {
 export function buildDex(words: readonly { vi: string; ko: string; topic?: string }[], dex: Dex): BookTopic[] {
   const topics = new Map<string, BookTopic>();
   for (const w of words) {
-    const name = w.topic ?? '기타';
+    const name = w.topic ?? L('기타');
     let t = topics.get(name);
     if (!t) topics.set(name, (t = { topic: name, collected: 0, total: 0, entries: [] }));
     const e = dex[w.vi];

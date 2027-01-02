@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { pick, shuffle, type Rng } from './random';
 import type { Cell } from '../world/Grid';
 
@@ -80,7 +81,7 @@ export const nextMomentum = (cur: number, step: number, max: number, correct: bo
 export function burst(fx: RunEffects, ready: boolean, fresh: boolean): { add: number; label: string } {
   const counter = ready ? fx.counter : 0;
   const opener = fresh ? fx.opener : 0;
-  return { add: counter + opener, label: counter ? '반격 ' : opener ? '기습 ' : '' };
+  return { add: counter + opener, label: counter ? L('반격 ') : opener ? L('기습 ') : '' };
 }
 
 /** 이번 판 퀴즈가 어려운가: 2문제 이상 풀었고 틀린 비율이 limit 이상 */

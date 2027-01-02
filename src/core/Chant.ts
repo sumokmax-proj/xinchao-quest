@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG } from '../config';
 import type { Cell } from '../world/Grid';
 
@@ -8,9 +9,9 @@ import type { Cell } from '../world/Grid';
 
 /** 칭찬 한마디 (하노이에서 실제로 쓰는 말) */
 export const PRAISE: readonly { vi: string; ko: string }[] = [
-  { vi: 'Giỏi lắm!', ko: '아주 잘했어!' },
-  { vi: 'Hay quá!', ko: '멋지다!' },
-  { vi: 'Tuyệt vời!', ko: '훌륭해!' },
+  { vi: 'Giỏi lắm!', ko: L('아주 잘했어!') },
+  { vi: 'Hay quá!', ko: L('멋지다!') },
+  { vi: 'Tuyệt vời!', ko: L('훌륭해!') },
 ];
 
 /** 답 하나 뒤의 칸 수. 틀리면 0, 다 차면 그대로 (처치할 때 터짐) */

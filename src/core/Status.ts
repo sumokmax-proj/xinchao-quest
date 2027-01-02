@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG } from '../config';
 import { expToNext } from '../combat/rules';
 import { heroStatsFor, type Profile } from './Progress';
@@ -35,7 +36,7 @@ export interface StatusSummary {
   bagSlots: number;
 }
 
-const SLOT_LABEL: Record<SlotName, string> = { weapon: '무기', armor: '갑옷', trinket: '장신구' };
+const SLOT_LABEL: Record<SlotName, string> = { weapon: L('무기'), armor: L('갑옷'), trinket: L('장신구') };
 
 /** 칸마다 지금 효과를 내는 장비: 무기·갑옷은 가장 높은 단계(공격력·방어가 가장 큰 것), 장신구는 착용 중인 것 */
 export function equipped(items: readonly ShopItem[], inv: Inventory): Record<SlotName, ShopItem | null> {
@@ -62,27 +63,27 @@ export function statusSummary(p: Profile, inv: Inventory, items: readonly ShopIt
   const quiz = CONFIG.quiz.timeLimit;
   const stats: StatLine[] = [
     {
-      label: '공격력',
+      label: L('공격력'),
       value: String(base.attack + fx.attack),
-      base: `Lv ${p.level} 기본 ${base.attack}`,
-      gear: parts(eq.weapon && gear.attack && `${eq.weapon.ko} +${gear.attack}`, forge.weapon && `강화 +${fx.attack - gear.attack}`),
+      base: L`Lv ${p.level} 기본 ${base.attack}`,
+      gear: parts(eq.weapon && gear.attack && `${eq.weapon.ko} +${gear.attack}`, forge.weapon && L`강화 +${fx.attack - gear.attack}`),
     },
     {
-      label: '받는 피해',
+      label: L('받는 피해'),
       value: fx.guard ? '-' + pct(fx.guard) : '0%',
-      base: '기본 0%',
-      gear: parts(eq.armor && gear.guard && `${eq.armor.ko} -${pct(gear.guard)}`, forge.armor && `강화 ${forge.armor}단계`),
+      base: L('기본 0%'),
+      gear: parts(eq.armor && gear.guard && `${eq.armor.ko} -${pct(gear.guard)}`, forge.armor && L`강화 ${forge.armor}단계`),
     },
     {
-      label: '퀴즈 시간',
-      value: `${quiz + fx.quizTime}초`,
-      base: `기본 ${quiz}초`,
-      gear: eq.trinket && fx.quizTime ? `${eq.trinket.ko} +${fx.quizTime}초` : '',
+      label: L('퀴즈 시간'),
+      value: L`${quiz + fx.quizTime}초`,
+      base: L`기본 ${quiz}초`,
+      gear: eq.trinket && fx.quizTime ? L`${eq.trinket.ko} +${fx.quizTime}초` : '',
     },
     {
-      label: '크리티컬',
-      value: `${pct(pl.critChance)} · ${pl.critMultiplier}배`,
-      base: '기본',
+      label: L('크리티컬'),
+      value: L`${pct(pl.critChance)} · ${pl.critMultiplier}배`,
+      base: L('기본'),
       gear: '',
     },
   ];

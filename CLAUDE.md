@@ -39,6 +39,7 @@
 - Vite + TypeScript + three (npm). 직교 카메라, 위에서 약 60도, 세로 화면(모바일 우선)
 - 퀴즈·HUD는 HTML/CSS 오버레이 (3D 공간 텍스트 쓰지 않음)
 - 충돌은 타일 점유 체크 (물리 엔진 없음)
+- 화면에 나오는 한국어는 `L('…')`/`` L`…` ``로 감싸고 `src/data/ui-vi.json`에 베트남어를 넣는다 (`core/Lang.ts`. 빠지면 `tests/lang.test.ts`가 실패)
 - 데이터는 `src/data/*.json` (코드 수정 없이 단어·웨이브·맵 추가)
 - 저장은 localStorage (try/catch 필수). 나중에 Supabase
 - 배포: GitHub Actions → GitHub Pages (`main`에 merge되면 자동 배포)

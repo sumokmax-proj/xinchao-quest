@@ -4,6 +4,7 @@
  * 바꾸면 오너에게 "이전 값 → 새 값"을 표로 알린다.
  * 시간 단위는 모두 초(second).
  */
+import { L } from './core/Lang';
 import type { AttackPattern } from './combat/Telegraph';
 
 export const CONFIG = {
@@ -76,13 +77,13 @@ export const CONFIG = {
     tone: 0.15,
     cost: { goblin: 1, monkey: 1, wolf: 1, dog: 1.5, frog: 1.5, bat: 1.5, skelArcher: 1.5, goat: 2, skelWarrior: 2, crab: 2, buffalo: 2, brawler: 2, troll: 2.5 } as Partial<Record<string, number>>,
     legs: [
-      { name: '풀밭', map: 'hunt-meadow', enemies: ['goblin', 'monkey', 'brawler'], boss: 'boss' },
-      { name: '대나무 숲', map: 'hunt-bamboo', enemies: ['wolf', 'monkey', 'goblin'], boss: 'alphaWolf' },
-      { name: '논두렁', map: 'hunt-paddy', enemies: ['frog', 'dog', 'buffalo'], boss: 'boss' },
-      { name: '안개 고개', map: 'hunt-sapa', enemies: ['goat', 'wolf', 'troll'], boss: 'ogre' },
-      { name: '동굴', map: 'hunt-cave', enemies: ['bat', 'skelWarrior', 'skelArcher'], boss: 'troll' },
-      { name: '바닷가', map: 'hunt-bay', enemies: ['crab', 'bat', 'frog'], boss: 'ogre' },
-      { name: '용의 둥지', map: 'hunt-nest', enemies: ['skelWarrior', 'goat', 'bat', 'skelArcher'], boss: 'king' },
+      { name: L('풀밭'), map: 'hunt-meadow', enemies: ['goblin', 'monkey', 'brawler'], boss: 'boss' },
+      { name: L('대나무 숲'), map: 'hunt-bamboo', enemies: ['wolf', 'monkey', 'goblin'], boss: 'alphaWolf' },
+      { name: L('논두렁'), map: 'hunt-paddy', enemies: ['frog', 'dog', 'buffalo'], boss: 'boss' },
+      { name: L('안개 고개'), map: 'hunt-sapa', enemies: ['goat', 'wolf', 'troll'], boss: 'ogre' },
+      { name: L('동굴'), map: 'hunt-cave', enemies: ['bat', 'skelWarrior', 'skelArcher'], boss: 'troll' },
+      { name: L('바닷가'), map: 'hunt-bay', enemies: ['crab', 'bat', 'frog'], boss: 'ogre' },
+      { name: L('용의 둥지'), map: 'hunt-nest', enemies: ['skelWarrior', 'goat', 'bat', 'skelArcher'], boss: 'king' },
     ],
   },
 
@@ -148,7 +149,7 @@ export const CONFIG = {
       scale: 1,
       pattern: 'single', // 공격 모양 (combat/Telegraph.ts)
       range: 1,
-      name: '고블린',
+      name: L('고블린'),
       phases: [], // 지역 보스만: HP가 이 비율 아래로 내려갈 때마다 퀴즈
     },
     boss: {
@@ -164,7 +165,7 @@ export const CONFIG = {
       scale: 1.35,
       pattern: 'single',
       range: 1,
-      name: '대장 고블린',
+      name: L('대장 고블린'),
       phases: [],
     },
     /** 마을 앞 풀밭: 느리고 오래 버틴다. 앞 세 칸을 넓게 후려침 → 뒤로 물러서서 피한다 */
@@ -181,7 +182,7 @@ export const CONFIG = {
       scale: 1.15,
       pattern: 'wide',
       range: 1,
-      name: '덩치 고블린',
+      name: L('덩치 고블린'),
       phases: [],
     },
     /** 대나무 숲: 빠르고 약함. 예고가 짧다 */
@@ -198,7 +199,7 @@ export const CONFIG = {
       scale: 0.9,
       pattern: 'single',
       range: 1,
-      name: '원숭이',
+      name: L('원숭이'),
       phases: [],
     },
     /** 홍강 둑길: 느리고 단단함. 앞으로 2칸 들이받기 */
@@ -215,7 +216,7 @@ export const CONFIG = {
       scale: 1.1,
       pattern: 'line2',
       range: 1,
-      name: '물소',
+      name: L('물소'),
       phases: [],
     },
     /** 시장 골목: 앞 칸과 좌우까지 물어뜯기 */
@@ -232,7 +233,7 @@ export const CONFIG = {
       scale: 0.95,
       pattern: 'wide',
       range: 1,
-      name: '들개',
+      name: L('들개'),
       phases: [],
     },
     /** 논두렁: 떨어진 곳에서 일직선으로 물총 */
@@ -249,7 +250,7 @@ export const CONFIG = {
       scale: 0.9,
       pattern: 'ranged',
       range: 4,
-      name: '개구리',
+      name: L('개구리'),
       phases: [],
     },
     /** 고블린 요새의 지역 보스: 3칸 휘두르기와 주변 8칸 내려찍기를 번갈아 */
@@ -266,7 +267,7 @@ export const CONFIG = {
       scale: 1.7,
       pattern: 'slam',
       range: 1,
-      name: '고블린 왕',
+      name: L('고블린 왕'),
       phases: [2 / 3, 1 / 3],
     },
     /** 로그라이트: 가끔 나타나 도망 다니는 황금 고블린. 공격하지 않고, 잡아서 퀴즈를 맞히면 골드를 많이 준다 */
@@ -283,7 +284,7 @@ export const CONFIG = {
       scale: 0.85,
       pattern: 'single',
       range: 1,
-      name: '황금 고블린',
+      name: L('황금 고블린'),
       phases: [],
       flee: true,
     },
@@ -301,7 +302,7 @@ export const CONFIG = {
       scale: 0.95,
       pattern: 'single',
       range: 1,
-      name: '늑대',
+      name: L('늑대'),
       phases: [],
       ai: 'pack',
       leapCooldown: 3.5, // 뛰어들기 사이 간격
@@ -320,7 +321,7 @@ export const CONFIG = {
       scale: 1.25,
       pattern: 'single',
       range: 1,
-      name: '우두머리 늑대',
+      name: L('우두머리 늑대'),
       phases: [],
       ai: 'pack',
       leapCooldown: 4.5,
@@ -340,7 +341,7 @@ export const CONFIG = {
       scale: 1,
       pattern: 'single',
       range: 1,
-      name: '스켈레톤 전사',
+      name: L('스켈레톤 전사'),
       phases: [],
       ai: 'shield',
       rig: 'skel-warrior.glb',
@@ -359,7 +360,7 @@ export const CONFIG = {
       scale: 1,
       pattern: 'ranged',
       range: 6,
-      name: '스켈레톤 궁수',
+      name: L('스켈레톤 궁수'),
       phases: [],
       ai: 'archer',
       rig: 'skel-archer.glb',
@@ -378,7 +379,7 @@ export const CONFIG = {
       scale: 1.35,
       pattern: 'wide',
       range: 1,
-      name: '트롤',
+      name: L('트롤'),
       phases: [],
       ai: 'regen',
     },
@@ -396,7 +397,7 @@ export const CONFIG = {
       scale: 1.45,
       pattern: 'smash3',
       range: 5, // 돌진 거리
-      name: '오우거',
+      name: L('오우거'),
       phases: [],
       ai: 'ogre',
     },
@@ -414,7 +415,7 @@ export const CONFIG = {
       scale: 1.05,
       pattern: 'single',
       range: 4, // 들이받기 거리
-      name: '산염소',
+      name: L('산염소'),
       phases: [],
       ai: 'ram',
       push: 2, // 맞으면 밀려나는 칸
@@ -434,7 +435,7 @@ export const CONFIG = {
       scale: 1,
       pattern: 'cross',
       range: 3,
-      name: '동굴 박쥐',
+      name: L('동굴 박쥐'),
       phases: [],
       ai: 'bat',
     },
@@ -452,7 +453,7 @@ export const CONFIG = {
       scale: 1.1,
       pattern: 'sides',
       range: 2,
-      name: '집게 게',
+      name: L('집게 게'),
       phases: [],
       ai: 'crab',
     },
@@ -470,7 +471,7 @@ export const CONFIG = {
       scale: 1.6, // 2에서 줄임: 날개가 옆칸의 플레이어를 가렸음
       pattern: 'breath',
       range: 1,
-      name: '용',
+      name: L('용'),
       phases: [0.7, 0.4], // 불덩이 비 단계(마지막)가 HP 40%만큼 이어지게
       ai: 'dragon',
     },

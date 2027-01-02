@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 /**
  * 카툰 컷 그림 (낙서풍 SVG). 외부 그림 파일 없이 코드로 그린다.
  * 모든 그림은 viewBox 0 0 300 190. 굵은 선(#2a2018), 평평한 색.
@@ -109,7 +110,7 @@ export const ART: Record<string, string> = {
   <path d="M120 130l-90-30v60z" fill="#fff7b0" opacity=".75"/>
   <circle cx="124" cy="130" r="8" fill="#fff7b0" ${S}/>
   ${hero(64, 168, { tie: true, mood: 'shock' })}
-  <text x="150" y="40" font-size="26" font-weight="900" fill="#fff" stroke="${INK}" stroke-width="1.5">빠앙—!!</text>`,
+  <text x="150" y="40" font-size="26" font-weight="900" fill="#fff" stroke="${INK}" stroke-width="1.5">${L('빠앙—!!')}</text>`,
   /** 눈을 떠 보니 풀밭, 손에는 검 */
   wake: `${sky('#8fd0f0', '#d8f0ff')}
   <circle cx="250" cy="40" r="20" fill="#ffe680" ${S}/>
@@ -141,7 +142,7 @@ export const ART: Record<string, string> = {
   <rect x="20" y="60" width="40" height="100" fill="#56535c" ${S}/><rect x="240" y="60" width="40" height="100" fill="#56535c" ${S}/>
   <path d="M30 50l10-20 10 20z M250 50l10-20 10 20z" fill="#ffb040" ${S}/>
   ${goblinKing(150, 168)}
-  <text x="190" y="40" font-size="20" font-weight="900" fill="#ffd84a" stroke="${INK}" stroke-width="1">쿵!</text>`,
+  <text x="190" y="40" font-size="20" font-weight="900" fill="#ffd84a" stroke="${INK}" stroke-width="1">${L('쿵!')}</text>`,
   /** 고블린 왕이 쓰러졌다 */
   kingDown: `${sky('#f2c8a0', '#ffe8c8')}
   ${ground('#7c7884', 150)}
@@ -154,7 +155,7 @@ export const ART: Record<string, string> = {
   <rect x="10" y="70" width="46" height="92" fill="#6e5a56" ${S}/><rect x="244" y="70" width="46" height="92" fill="#6e5a56" ${S}/>
   <path d="M6 70h54l-27-22z M240 70h54l-27-22z" fill="#a8382a" ${S}/>
   ${dragon(150, 172)}
-  <text x="214" y="40" font-size="20" font-weight="900" fill="#ffb040" stroke="${INK}" stroke-width="1">화르륵!</text>`,
+  <text x="214" y="40" font-size="20" font-weight="900" fill="#ffb040" stroke="${INK}" stroke-width="1">${L('화르륵!')}</text>`,
   /** 용이 쓰러졌다 */
   dragonDown: `${sky('#f6c89a', '#ffe8c8')}
   ${ground('#8a5e50', 150)}

@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 /**
  * 퀴즈 결과 한 줄 (순수 함수). 말풍선 안과 알림(toast)에 같은 문장을 쓴다.
  * strong 부분만 굵게: 맞히면 "정답!", 틀리면 정답 단어.
@@ -25,17 +26,17 @@ export function quizResultLine(r: QuizResultInput): QuizResultLine {
   const pair = ` ${r.vi} = ${r.ko}`;
   switch (r.kind) {
     case 'kill':
-      return { good: true, before: '', strong: '정답!', after: pair };
+      return { good: true, before: '', strong: L('정답!'), after: pair };
     case 'next':
-      return { good: true, before: '', strong: '정답!', after: `${pair} · 한 문제 더` };
+      return { good: true, before: '', strong: L('정답!'), after: L`${pair} · 한 문제 더` };
     case 'phase':
       // "에게"는 받침과 상관없음
-      return { good: true, before: '', strong: '정답!', after: `${pair} · ${r.bossName ?? ''}에게 큰 피해` };
+      return { good: true, before: '', strong: L('정답!'), after: L`${pair} · ${r.bossName ?? ''}에게 큰 피해` };
     case 'chest':
-      return { good: true, before: '', strong: '정답!', after: `${pair} · 보물상자가 열렸어요` };
+      return { good: true, before: '', strong: L('정답!'), after: L`${pair} · 보물상자가 열렸어요` };
     case 'charm':
-      return { good: false, before: '부적이 지켜줬어요 · 정답은 ', strong: r.answer, after: '' };
+      return { good: false, before: L('부적이 지켜줬어요 · 정답은 '), strong: r.answer, after: '' };
     case 'wrong':
-      return { good: false, before: `${r.timeout ? '시간 초과' : '오답'} · 정답은 `, strong: r.answer, after: r.shown ? ` (${r.shown})` : '' };
+      return { good: false, before: L`${r.timeout ? L('시간 초과') : L('오답')} · 정답은 `, strong: r.answer, after: r.shown ? ` (${r.shown})` : '' };
   }
 }

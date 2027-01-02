@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { CONFIG } from '../config';
 import { pick, shuffle, type Rng } from '../core/random';
 import { recoverHp } from './rules';
@@ -121,13 +122,13 @@ export function makeQuestion(
   if (siblings.length && rng() < toneChance) {
     const sib = pick(rng, siblings);
     const [a, b] = shuffle(rng, [word.vi, sib.vi]);
-    return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: '성조 주의 · 베트남어로?', options: [a, b], answer: word.vi };
+    return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: L('성조 주의 · 베트남어로?'), options: [a, b], answer: word.vi };
   }
   if (word.blank && rng() < CONFIG.quiz.blankChance) {
     const [right, wrong] = word.blank;
     const at = word.vi.indexOf(right);
     const [a, b] = shuffle(rng, [right, wrong]);
-    return { word, kind: 'blank', viToKo: false, prompt: word.ko, around: [word.vi.slice(0, at).trim(), word.vi.slice(at + right.length).trim()], kindLabel: '빈칸에 들어갈 말은?', options: [a, b], answer: right };
+    return { word, kind: 'blank', viToKo: false, prompt: word.ko, around: [word.vi.slice(0, at).trim(), word.vi.slice(at + right.length).trim()], kindLabel: L('빈칸에 들어갈 말은?'), options: [a, b], answer: right };
   }
   // 같은 단어나 뜻·글자가 같은 단어는 오답 보기로 쓰지 않는다
   let other = related ? relatedFoil(words, word, rng) : undefined;
@@ -140,7 +141,7 @@ export function makeQuestion(
     kind: 'normal',
     viToKo,
     prompt: viToKo ? word.vi : word.ko,
-    kindLabel: viToKo ? '무슨 뜻?' : '베트남어로?',
+    kindLabel: viToKo ? L('무슨 뜻?') : L('베트남어로?'),
     options: [a, b],
     answer: viToKo ? word.ko : word.vi,
   };
@@ -152,7 +153,7 @@ export function makeQuestion(
  */
 export function toHearing(q: Question, known: boolean, rng: Rng, chance: number = CONFIG.quiz.hearChance): Question {
   if (!known || q.kind !== 'normal' || !q.viToKo || rng() >= chance) return q;
-  return { ...q, kind: 'hear', kindLabel: '잘 들어 보세요' };
+  return { ...q, kind: 'hear', kindLabel: L('잘 들어 보세요') };
 }
 
 /**
@@ -163,7 +164,7 @@ export function toReply(q: Question, known: boolean, rng: Rng, chance: number = 
   const reply = q.word.reply;
   if (!known || !reply || (q.kind !== 'normal' && q.kind !== 'blank') || rng() >= chance) return q;
   const [a, b] = shuffle(rng, [reply[0], reply[2]]);
-  return { word: q.word, kind: 'reply', viToKo: false, prompt: q.word.vi, kindLabel: '뭐라고 대답할까?', options: [a, b], answer: reply[0] };
+  return { word: q.word, kind: 'reply', viToKo: false, prompt: q.word.vi, kindLabel: L('뭐라고 대답할까?'), options: [a, b], answer: reply[0] };
 }
 
 /** 최종 보스의 마지막 대화: 남은 문제 수(need)에 맞는 대사. 틀리면 처음부터 다시 말을 건다. 아직 못 맞혀 본 말이면 null (보통 문제로) */

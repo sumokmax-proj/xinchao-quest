@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import { dexProgress, type Dex } from '../core/Progress';
 import { isUnlocked, stageWords, type StageData, type StageRecords } from '../core/Stages';
 import type { Material } from '../core/Forge';
@@ -39,7 +40,7 @@ export class StageSelect {
       const topics = document.createElement('small');
       const { main } = stageWords(words, stages, i);
       const prog = dexProgress(dex, main);
-      topics.textContent = (st.topics.length ? st.topics.join(' · ') : st.review ? '복습 위주 · 모든 단어' : '모든 단어') + ` · 단어 ${prog.collected}/${prog.total}`;
+      topics.textContent = (st.topics.length ? st.topics.join(' · ') : st.review ? L('복습 위주 · 모든 단어') : L('모든 단어')) + L` · 단어 ${prog.collected}/${prog.total}`;
       body.append(name, topics);
       b.append(num, body);
       // 깬 스테이지만 별 3칸 (빈 칸이 "다시 하면 더 받을 수 있다"는 표시)
@@ -58,7 +59,7 @@ export class StageSelect {
         b.classList.add('today');
         const t = document.createElement('em');
         t.className = 'twist';
-        t.textContent = `오늘 · ${today.name}`;
+        t.textContent = L`오늘 · ${today.name}`;
         body.append(t);
       }
       const extra = document.createElement('span');
@@ -77,7 +78,7 @@ export class StageSelect {
       const ghosts = ghostWords(main, wrong).length;
       if (ghosts) {
         const g = document.createElement('em');
-        g.textContent = `유령 ${ghosts}`;
+        g.textContent = L`유령 ${ghosts}`;
         extra.append(g);
       }
       body.append(extra);
@@ -87,7 +88,7 @@ export class StageSelect {
       h.type = 'button';
       h.className = 'hard' + (rec.hard ? ' done' : '');
       h.dataset.hard = st.id;
-      h.textContent = '심화';
+      h.textContent = L('심화');
       h.addEventListener('click', () => this.onPick(i, true));
       row.append(b, h);
       list.appendChild(row);
@@ -97,8 +98,8 @@ export class StageSelect {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'stage hunt';
-      b.innerHTML = '<span class="num">∞</span><span class="body"><b>끝없는 사냥터</b><small></small></span>';
-      b.querySelector('small')!.textContent = hunt.best ? `최고 기록 웨이브 ${hunt.best}` : '어디까지 버틸까';
+      b.innerHTML = L('<span class="num">∞</span><span class="body"><b>끝없는 사냥터</b><small></small></span>');
+      b.querySelector('small')!.textContent = hunt.best ? L`최고 기록 웨이브 ${hunt.best}` : L('어디까지 버틸까');
       if (hunt.material) {
         const chip = document.createElement('small');
         chip.className = 'smat';

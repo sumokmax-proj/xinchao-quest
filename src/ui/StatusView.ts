@@ -1,3 +1,4 @@
+import { L } from '../core/Lang';
 import type { StatusSummary } from '../core/Status';
 import { bonusIcon } from './bonusIcons';
 import { el } from './dom';
@@ -46,7 +47,7 @@ export class StatusView {
     const head = node('div', 'sthead');
     head.append(node('b', 'stlv', `Lv ${s.level}`));
     const bars = node('div', 'stbars');
-    bars.append(this.bar('HP', s.hp, s.maxHp, 'hp'), this.bar('EXP', s.exp, s.expNext, 'exp', `다음 레벨까지 ${Math.max(0, s.expNext - s.exp)}`));
+    bars.append(this.bar('HP', s.hp, s.maxHp, 'hp'), this.bar('EXP', s.exp, s.expNext, 'exp', L`다음 레벨까지 ${Math.max(0, s.expNext - s.exp)}`));
     head.append(bars);
     list.append(head);
 
@@ -64,7 +65,7 @@ export class StatusView {
     list.append(dl);
 
     // 장비 3칸
-    list.append(node('h3', 'topic', '장비'));
+    list.append(node('h3', 'topic', L('장비')));
     for (const sl of s.slots) {
       const row = node('div', 'wrow strow' + (sl.item ? '' : ' empty'));
       row.append(node('span', 'sicon ' + (sl.item?.id ?? 'none')));
@@ -73,13 +74,13 @@ export class StatusView {
         const vi = node('b', '', sl.item.vi);
         vi.lang = 'vi';
         body.append(vi, node('span', '', `${sl.item.ko} · ${sl.item.desc}`));
-      } else body.append(node('b', '', sl.label), node('span', '', '대장간'));
+      } else body.append(node('b', '', sl.label), node('span', '', L('대장간')));
       row.append(body);
       list.append(row);
     }
 
     // 가방
-    list.append(this.topic('가방', `${s.bag.length} / ${s.bagSlots}`));
+    list.append(this.topic(L('가방'), `${s.bag.length} / ${s.bagSlots}`));
     const bag = node('div', 'stbag');
     bag.style.gridTemplateColumns = `repeat(${s.bagSlots}, 1fr)`;
     for (let i = 0; i < s.bagSlots; i++) {
@@ -97,7 +98,7 @@ export class StatusView {
 
     // 이번 판 보너스
     if (x.bonuses.length) {
-      list.append(node('h3', 'topic', '이번 판 보너스'));
+      list.append(node('h3', 'topic', L('이번 판 보너스')));
       const row = node('div', 'stchips');
       for (const b of x.bonuses) {
         const chip = node('span', 'bchip');
@@ -110,7 +111,7 @@ export class StatusView {
     }
 
     // 기록
-    list.append(node('h3', 'topic', '기록'));
+    list.append(node('h3', 'topic', L('기록')));
     const rec = node('dl', 'strecords');
     for (const r of x.records) {
       const box = r.book ? node('button', 'strec book') : node('div', 'strec');

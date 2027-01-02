@@ -1,3 +1,4 @@
+import { L } from './Lang';
 import { CONFIG, type EnemyKind } from '../config';
 import { WALK_TILES } from '../world/devices';
 import type { Cell } from '../world/Grid';
@@ -43,7 +44,7 @@ export function huntWave(index: number, rng: Rng, order: readonly number[], c: C
   const special = index % c.every === c.every - 2 ? (many >= 3 && rng() < 0.5 ? 'pack' : 'elite') : null;
   if (special === 'pack') {
     const k = pick(rng, kinds.filter((x) => c.cost[x] === low));
-    return { label: `${CONFIG.enemies[k].name} 떼!`, enemies: Array.from({ length: many }, () => k), map };
+    return { label: L`${CONFIG.enemies[k].name} 떼!`, enemies: Array.from({ length: many }, () => k), map };
   }
   const enemies: EnemyKind[] = [];
   let left = huntBudget(index, c);
@@ -59,13 +60,13 @@ export function huntWave(index: number, rng: Rng, order: readonly number[], c: C
   }
   if (last) enemies.push(leg.boss as EnemyKind);
   if (!enemies.length) enemies.push(leg.enemies[0] as EnemyKind);
-  return { label: last ? `${leg.name}의 대장` : special ? '정예 등장!' : leg.name, enemies, map, ...(special ? { elite: true } : {}) };
+  return { label: last ? L`${leg.name}의 대장` : special ? L('정예 등장!') : leg.name, enemies, map, ...(special ? { elite: true } : {}) };
 }
 
 /** 사냥터를 스테이지 데이터 모양으로 (나머지 게임 규칙은 스테이지와 똑같이 돈다) */
 export function huntStage(rng: Rng, c: Cfg = CONFIG.hunt): StageData {
   const order = huntOrder(rng, c);
-  return { id: HUNT_ID, name: '끝없는 사냥터', map: c.legs[order[0]].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, order, c)) };
+  return { id: HUNT_ID, name: L('끝없는 사냥터'), map: c.legs[order[0]].map, topics: [], power: c.power, hp: c.hp, damage: c.damage, review: c.review, tone: c.tone, related: true, waves: Array.from({ length: c.maxWaves }, (_, i) => huntWave(i, rng, order, c)) };
 }
 
 /** 결과 화면의 지나온 길: 들른 마당 이름들과, 용의 둥지까지 아직 못 간 곳의 수 (둥지에 닿았으면 0) */

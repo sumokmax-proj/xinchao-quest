@@ -7,15 +7,16 @@ import { seeded } from './helpers';
 
 const words = jamoWords((k) => k);
 const table = new Map(hangul.table.flat().map(([a, b]) => [a, b]));
-/** 받침 없는 글자를 표대로 읽는다 */
+/** 글자를 표대로 읽는다 (받침은 표의 자음 소리 그대로인 ㄴㅁㅇ만) */
 const INITIAL = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
 const VOWEL = [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
 const read = (text: string) =>
   [...text].map((ch) => {
     const n = ch.charCodeAt(0) - 0xac00;
-    expect(n % 28, ch + '에는 받침이 없어야 한다').toBe(0);
+    const end = ({ 0: '', 4: 'n', 16: 'm', 21: 'ng' } as Record<number, string>)[n % 28];
+    expect(end, ch + '의 받침은 아직 가르치지 않는다').toBeDefined();
     const c = INITIAL[Math.floor(n / 588)];
-    return (c === 'ㅇ' ? '' : table.get(c)) + table.get(VOWEL[Math.floor((n % 588) / 28)])!;
+    return (c === 'ㅇ' ? '' : table.get(c)) + table.get(VOWEL[Math.floor((n % 588) / 28)])! + end;
   }).join(' ');
 
 describe('한글 읽기 스테이지', () => {

@@ -1,3 +1,4 @@
+import koreanTalk from '../data/korean-talk.json';
 import { L } from '../core/Lang';
 import { CONFIG } from '../config';
 import { pick, shuffle, type Rng } from '../core/random';
@@ -9,7 +10,7 @@ export interface Word {
   topic?: string;
   /** 비슷한 상황의 짝 문장 (회화 표현의 헷갈리는 오답 보기) */
   pair?: string;
-  /** 빈칸 문제: [문장에서 비울 말, 틀린 말]. 틀린 말은 넣으면 뜻이 달라지는 것으로 사람이 정한다 */
+  /** 빈칸 문제: [문장에서 비울 말, 틀린 말, (같은 글자가 앞에 또 있으면) 그 앞까지의 글]. 틀린 말은 넣으면 뜻이 달라지는 것으로 사람이 정한다 */
   blank?: string[];
   /** 대답 고르기 문제: [알맞은 대답, 그 뜻, 엉뚱한 대답]. 이 말을 들었을 때 할 말 */
   reply?: string[];
@@ -27,7 +28,7 @@ export interface Question {
   /** true: 베트남어를 보고 뜻 고르기 / false: 한국어를 보고 베트남어 고르기 */
   viToKo: boolean;
   prompt: string;
-  /** 빈칸 문제: 빈칸 앞과 뒤의 베트남어 */
+  /** 빈칸 문제: 빈칸 앞과 뒤의 글 (띄어쓰기까지 그대로. 한국어 조사는 앞말에 붙는다) */
   around?: [string, string];
   kindLabel: string;
   /** [왼쪽 답, 오른쪽 답] */
@@ -38,8 +39,12 @@ export interface Question {
 /** 오답노트: 베트남어 단어 → 점수. 틀리면 1, 맞힐 때마다 +1, 3이 되면 빠진다 */
 export type WrongNote = Record<string, number>;
 
+/** 한글 자모에서 헷갈리는 소리를 하나로: ㄱㅋㄲ, ㄷㅌㄸ, ㅂㅍㅃ, ㅅㅆ, ㅈㅊㅉ. 받침은 뺀다(밥·밤·방) */
+const LIKE: Record<string, string> = { ᄏ: 'ᄀ', ᄁ: 'ᄀ', ᄐ: 'ᄃ', ᄄ: 'ᄃ', ᄑ: 'ᄇ', ᄈ: 'ᄇ', ᄊ: 'ᄉ', ᄎ: 'ᄌ', ᄍ: 'ᄌ' };
+
 /**
  * 성조·모음 부호를 뗀 기본 글자. bạn·bán·bàn → "ban", mua·mưa → "mua", chợ·chờ → "cho".
+ * 한국어는 방·빵·밥, 공·콩, 자요·짜요처럼 첫소리와 받침만 다른 것이 같은 값이 된다.
  * 이 값이 같은 단어끼리는 "소리가 비슷해서 헷갈리는 짝"이다.
  */
 export function toneBase(vi: string): string {
@@ -48,6 +53,8 @@ export function toneBase(vi: string): string {
     base = vi
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u11a8-\u11ff]/g, '')
+      .replace(/[\u1101-\u1111]/g, (x) => LIKE[x] ?? x)
       .replace(/đ/g, 'd')
       .replace(/Đ/g, 'D')
       .toLowerCase()
@@ -59,10 +66,15 @@ export function toneBase(vi: string): string {
 /** 단어마다 한 번만 계산 (짝을 찾을 때 모든 단어끼리 비교하므로 매번 하면 퀴즈가 뜰 때 멈칫한다) */
 const baseCache = new Map<string, string>();
 
+const noEnd = (s: string) => s.normalize('NFD').replace(/[\u11a8-\u11ff]/g, '');
+const endOnly = (s: string) => s.normalize('NFD').replace(/[\u1101-\u1111]/g, (x) => LIKE[x] ?? x);
+/** 한국어는 첫소리만 다르거나(방·빵) 받침만 다른(밥·밤) 것만 짝. 둘 다 다르면(저·천) 헷갈리지 않는다 */
+const oneApart = (a: string, b: string): boolean => !/[가-힣]/.test(a) || noEnd(a) === noEnd(b) || endOnly(a) === endOnly(b);
+
 /** word와 기본 글자가 같은 다른 단어들 (성조 구별 문제의 오답 보기 후보) */
 export function toneSiblings(words: readonly Word[], word: Word): Word[] {
   const base = toneBase(word.vi);
-  return words.filter((w) => w !== word && w.vi !== word.vi && toneBase(w.vi) === base);
+  return words.filter((w) => w !== word && w.vi !== word.vi && toneBase(w.vi) === base && oneApart(w.vi, word.vi));
 }
 
 /** 성조만 다른 짝이 있는 단어 */
@@ -88,6 +100,12 @@ export function tonePair(q: Question, words: readonly Word[]): [Word, Word] | nu
   const other = words.find((w) => w.vi !== q.answer && q.options.includes(w.vi));
   return other ? [q.word, other] : null;
 }
+
+/** 받침 뒤 / 받침 없는 말 뒤에 오는 한국어 조사 */
+const PARTICLES = koreanTalk.particles as [string, string][];
+/** 조사를 고르는 빈칸 문제면 그 두 조사 [받침 뒤, 받침 없을 때]. 틀렸을 때 규칙을 알려 주려고 */
+export const particlePair = (q: Question): [string, string] | null =>
+  (q.kind === 'blank' && PARTICLES.find((p) => p.every((x) => q.options.includes(x)))) || null;
 
 /** 최근에 나온 단어를 뺀 목록. 다 빠지면 원래대로 */
 export function rested<W extends { vi: string }>(words: readonly W[], recent: readonly string[]): readonly W[] {
@@ -124,13 +142,13 @@ export function makeQuestion(
   if (siblings.length && rng() < toneChance) {
     const sib = pick(rng, siblings);
     const [a, b] = shuffle(rng, [word.vi, sib.vi]);
-    return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: L('성조 주의 · 베트남어로?'), options: [a, b], answer: word.vi };
+    return { word, kind: 'tone', viToKo: false, prompt: word.ko, kindLabel: word.read ? L('어느 글자일까?') : L('성조 주의 · 베트남어로?'), options: [a, b], answer: word.vi };
   }
   if (word.blank && rng() < CONFIG.quiz.blankChance) {
-    const [right, wrong] = word.blank;
-    const at = word.vi.indexOf(right);
+    const [right, wrong, before] = word.blank;
+    const at = before?.length ?? word.vi.indexOf(right);
     const [a, b] = shuffle(rng, [right, wrong]);
-    return { word, kind: 'blank', viToKo: false, prompt: word.ko, around: [word.vi.slice(0, at).trim(), word.vi.slice(at + right.length).trim()], kindLabel: L('빈칸에 들어갈 말은?'), options: [a, b], answer: right };
+    return { word, kind: 'blank', viToKo: false, prompt: word.ko, around: [word.vi.slice(0, at), word.vi.slice(at + right.length)], kindLabel: L('빈칸에 들어갈 말은?'), options: [a, b], answer: right };
   }
   // 같은 단어나 뜻·글자가 같은 단어는 오답 보기로 쓰지 않는다
   let other = related ? relatedFoil(words, word, rng) : undefined;

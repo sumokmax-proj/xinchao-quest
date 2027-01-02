@@ -30,6 +30,18 @@
     {"vi": "비누", "ko": "pi nu", "topic": "글자 읽기"},
     {"vi": "소리", "ko": "sô ri", "topic": "글자 읽기"},
     {"vi": "그네", "ko": "kư nê", "topic": "글자 읽기"},
-    {"vi": "어머니", "ko": "o mo ni", "topic": "글자 읽기"}
+    {"vi": "어머니", "ko": "o mo ni", "topic": "글자 읽기"},
+    {"vi": "ㅑ", "ko": "ya", "topic": "모음"},
+    {"vi": "ㅕ", "ko": "yo", "topic": "모음"},
+    {"vi": "ㅛ", "ko": "yô", "topic": "모음"},
+    {"vi": "ㅠ", "ko": "yu", "topic": "모음"},
+    {"vi": "ㅊ", "ko": "ch'", "topic": "자음"},
+    {"vi": "ㅋ", "ko": "k'", "topic": "자음"},
+    {"vi": "ㅌ", "ko": "t'", "topic": "자음"},
+    {"vi": "ㅍ", "ko": "p'", "topic": "자음"},
+    {"vi": "강", "ko": "kang", "topic": "글자 읽기"},
+    {"vi": "산", "ko": "san", "topic": "글자 읽기"},
+    {"vi": "감", "ko": "kam", "topic": "글자 읽기"},
+    {"vi": "창", "ko": "ch'ang", "topic": "글자 읽기"}
   ]
 }

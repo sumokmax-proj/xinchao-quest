@@ -627,7 +627,7 @@ async function playOnce(context, url, run) {
       continue;
     }
     // 아니면 마을에 들러 쉬고(HP 가득) 장을 보고 성문으로 (졌으면 큰 버튼이 "마을에서 쉬고 다시")
-    if (bigText.includes('마을')) await page.click('#btnRetry');
+    if (/마을|[Ll]àng/.test(bigText)) await page.click('#btnRetry');
     else await page.click('#btnMenu');
     await page.waitForTimeout(600);
     if (!(await villageRoutine(page, rng, shot, flags))) {

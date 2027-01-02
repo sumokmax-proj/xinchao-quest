@@ -61,7 +61,7 @@ export class QuizBubble {
       // 뜻 한 줄 + 빈칸이 있는 베트남어 한 줄
       const line = document.createElement('span');
       line.lang = LEARN;
-      line.append(q.around[0] + ' ', document.createElement('i'), (/^[?!.,]/.test(q.around[1]) ? '' : ' ') + q.around[1]);
+      line.append(q.around[0], document.createElement('i'), q.around[1]);
       this.text.append(line);
     }
     this.root.classList.toggle('tone', q.kind === 'tone');

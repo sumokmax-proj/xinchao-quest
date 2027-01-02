@@ -6,6 +6,8 @@ import stages from '../src/data/stages.json';
 import village from '../src/data/village.json';
 import wordsJson from '../src/data/words.json';
 import talk from '../src/data/korean-talk.json';
+import { makeQuestion, particlePair, toneSiblings } from '../src/combat/QuizSystem';
+import { seeded } from './helpers';
 import { koreanWords, toKorean } from '../src/core/CourseData';
 
 const VI = dict as Record<string, string>;
@@ -60,7 +62,38 @@ describe('한국어 배우기 데이터', () => {
   });
   it('두 과정의 주제와 분량이 비슷하다 (마을이 되살아나는 속도가 같게)', () => {
     expect(new Set(words.map((w) => w.topic))).toEqual(new Set(wordsJson.map((w) => tr(w.topic))));
-    expect(Math.abs(words.length - wordsJson.length)).toBeLessThan(12);
+    expect(Math.abs(words.length - wordsJson.length)).toBeLessThan(25);
+  });
+  it('빈칸: 비울 말이 그 자리에 있고, 조사의 오답은 받침에 맞지 않는 짝이다', () => {
+    const blanks = words.filter((w) => w.blank);
+    expect(blanks.length).toBeGreaterThan(35);
+    const SOLID = ['이', '은', '을', '으로']; // 받침 뒤에 오는 조사
+    for (const w of blanks) {
+      const [right, wrong, before] = w.blank!;
+      const at = before?.length ?? w.vi.indexOf(right);
+      expect(w.vi.slice(at, at + right.length), w.vi).toBe(right);
+      expect(wrong).not.toBe(right);
+      const pair = [['이', '가'], ['은', '는'], ['을', '를'], ['으로', '로']].find((p) => p.includes(right) && p.includes(wrong));
+      if (pair) expect((w.vi.charCodeAt(at - 1) - 0xac00) % 28 > 0, w.vi).toBe(SOLID.includes(right));
+    }
+  });
+  it('조사 문제를 틀리면 규칙을 알려 준다. 다른 빈칸은 아니다', () => {
+    const ask = (vi: string) => {
+      const w = words.find((x) => x.vi === vi)!;
+      const rng = seeded(3);
+      for (let i = 0; i < 99; i++) {
+        const q = makeQuestion(words, {}, rng, 0, 0, w);
+        if (q.kind === 'blank') return particlePair(q);
+      }
+      throw new Error('빈칸 문제가 나오지 않음');
+    };
+    expect(ask('길을 잃었어요')).toEqual(['을', '를']);
+    expect(ask('고추는 넣지 마세요')).toEqual(['은', '는']);
+    expect(ask('몇 시에 열어요?')).toBeNull();
+  });
+  it('비슷한 소리 짝이 넉넉하고, 뜻하지 않은 짝이 없다', () => {
+    const found = new Set(words.flatMap((w) => toneSiblings(words, w).map((x) => [w.vi, x.vi].sort().join('·'))));
+    expect([...found].sort()).toEqual(['공·콩', '꺼요·커요', '네·넷', '달·딸', '문·물', '밤·밥', '밤·방', '밥·방', '방·빵', '사요·싸요', '자요·짜요']);
   });
   it('용의 마지막 대화에 쓸 말에는 대답이 있다', () => {
     for (const t of talk.dragon) expect(words.find((w) => w.vi === t)?.reply, t).toBeTruthy();

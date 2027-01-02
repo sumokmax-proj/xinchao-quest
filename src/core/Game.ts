@@ -3,7 +3,7 @@ import { course, LEARN, L } from './Lang';
 import koreanTalk from '../data/korean-talk.json';
 import { CONFIG, type EnemyKind } from '../config';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, particlePair, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2356,6 +2356,8 @@ export class Game {
 
   /** 성조 문제를 틀리면: 헷갈린 두 말을 뜻과 함께 나란히 (퀴즈가 끝난 뒤 알림으로) */
   private comparePair(q: Question): void {
+    const rule = particlePair(q);
+    if (rule) this.pendingToasts.push([L`받침이 있으면 <b>${rule[0]}</b>, 없으면 <b>${rule[1]}</b>`, '']);
     const pair = tonePair(q, WORDS);
     if (!pair) return;
     this.run.mixedUp.set(pair[0].vi, pair[1]);

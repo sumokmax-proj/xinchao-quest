@@ -1,6 +1,15 @@
 // @ts-expect-error node 타입 패키지를 따로 깔지 않아서
 import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { toKorean, toKoreanWords } from '../src/core/CourseData';
+import type { Word } from '../src/combat/QuizSystem';
+import bonuses from '../src/data/bonuses.json';
+import materials from '../src/data/materials.json';
+import shop from '../src/data/shop.json';
+import stages from '../src/data/stages.json';
+import story from '../src/data/story.json';
+import village from '../src/data/village.json';
+import words from '../src/data/words.json';
 
 const HANGUL = /[가-힣]/;
 /** 화면에 나오지 않는 것: 개발자용 오류 메시지, 조사("이"/"가")를 고르는 곳 */
@@ -26,6 +35,15 @@ export function codeKeys(): { keys: Set<string>; bare: string[] } {
     visit(sf);
   }
   return { keys, bare };
+}
+
+/** 데이터 파일에서 번역해 쓰는 한국어 (toKorean이 tr에 넘기는 것 그대로) */
+export function dataKeys(): Set<string> {
+  const keys = new Set<string>();
+  const note = (k: string) => (keys.add(k), k);
+  for (const d of [stages, bonuses, materials, shop, story, village]) toKorean(d, note);
+  toKoreanWords(words as Word[], note);
+  return keys;
 }
 
 /** index.html에 적혀 있는 한국어 (글자와 aria-label·placeholder·title) */

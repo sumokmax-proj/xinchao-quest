@@ -1,12 +1,6 @@
+import { bonuses as bonusesData, materials as materialsData, shop as shopData, stages as stagesData, story as storyData, village as villageData, words as wordsData } from './CourseData';
 import { L } from './Lang';
 import { CONFIG, type EnemyKind } from '../config';
-import stagesJson from '../data/stages.json';
-import wordsJson from '../data/words.json';
-import shopJson from '../data/shop.json';
-import materialsJson from '../data/materials.json';
-import villageJson from '../data/village.json';
-import storyJson from '../data/story.json';
-import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
 import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
@@ -83,13 +77,13 @@ import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeF
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
 
-const STAGES = stagesJson as StageData[];
-const WORDS = wordsJson as Word[];
-const SHOP = shopJson as ShopItem[];
-const MATERIALS = materialsJson as Material[];
-const VILLAGE = villageJson as VillageData;
-const STORY = storyJson as Record<string, Panel[]>;
-const BONUSES = bonusesJson as BonusDef[];
+const STAGES = stagesData as StageData[];
+const WORDS = wordsData as Word[];
+const SHOP = shopData as ShopItem[];
+const MATERIALS = materialsData as Material[];
+const VILLAGE = villageData as VillageData;
+const STORY = storyData as Record<string, Panel[]>;
+const BONUSES = bonusesData as BonusDef[];
 const VILLAGE_MAP = '__village';
 /** KayKit 캐릭터로 보여줄 NPC (look → 파일) */
 const NPC_RIGS: Record<string, string> = { smith: 'npc-barbarian.glb', teacher: 'npc-mage.glb', guard: 'npc-rogue.glb' };

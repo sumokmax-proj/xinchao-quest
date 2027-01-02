@@ -12,7 +12,7 @@ import { Hud } from './ui/Hud';
 import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
 import { bindMove } from './ui/MoveView';
-import words from './data/words.json';
+import { words } from './core/CourseData';
 import { localizePage } from './core/Lang';
 import { startPwa } from './pwa';
 import type * as THREE from 'three';

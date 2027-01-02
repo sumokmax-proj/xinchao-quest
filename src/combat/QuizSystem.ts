@@ -166,6 +166,12 @@ export function toReply(q: Question, known: boolean, rng: Rng, chance: number = 
   return { word: q.word, kind: 'reply', viToKo: false, prompt: q.word.vi, kindLabel: '뭐라고 대답할까?', options: [a, b], answer: reply[0] };
 }
 
+/** 최종 보스의 마지막 대화: 남은 문제 수(need)에 맞는 대사. 틀리면 처음부터 다시 말을 건다. 아직 못 맞혀 본 말이면 null (보통 문제로) */
+export function bossLine(talk: readonly string[], need: number, words: readonly Word[], known: (vi: string) => boolean): Word | null {
+  const vi = talk[talk.length - need];
+  return (vi !== undefined && known(vi) && words.find((w) => w.vi === vi && w.reply)) || null;
+}
+
 /** 답한 뒤 보여 주고 들려줄 말과 뜻: 대답 고르기는 그 대답, 나머지는 문제의 단어 */
 export const lesson = (q: Question): { vi: string; ko: string } => (q.kind === 'reply' && q.word.reply ? { vi: q.word.reply[0], ko: q.word.reply[1] } : { vi: q.word.vi, ko: q.word.ko });
 

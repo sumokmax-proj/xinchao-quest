@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { lesson, makeQuestion, toReply, type Word } from '../src/combat/QuizSystem';
+import { CONFIG } from '../src/config';
+import { bossLine, lesson, makeQuestion, toReply, type Word } from '../src/combat/QuizSystem';
 import wordsJson from '../src/data/words.json';
 import { seeded } from './helpers';
 
@@ -34,6 +35,13 @@ describe('대답 고르기', () => {
       n++;
     }
     expect(n).toBe(300);
+  });
+  it('용의 마지막 대화: 남은 문제 수 순서대로, 못 맞혀 본 말이면 보통 문제로', () => {
+    const talk = CONFIG.dragon.talk;
+    expect(talk).toHaveLength(CONFIG.enemies.dragon.quizCount);
+    expect([3, 2, 1].map((n) => bossLine(talk, n, words, () => true)?.vi)).toEqual(talk);
+    expect(bossLine(talk, 3, words, () => false)).toBeNull();
+    expect(bossLine(talk, 4, words, () => true)).toBeNull();
   });
   it('대답이 없는 말과 성조 문제는 그대로', () => {
     const rng = seeded(4);

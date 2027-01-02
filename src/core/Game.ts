@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2015,6 +2015,8 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
+    const line = g?.kind === 'dragon' && !phase ? bossLine(CONFIG.dragon.talk, g.need, WORDS, (vi) => isCollected(this.save.dex, vi)) : null;
+    if (line) return toReply(makeQuestion(WORDS, {}, this.rng, 0, 0, line), true, this.rng, 1);
     const picked = this.pickQuestion(g, phase);
     const known = isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong);
     const asked = toReply(picked, known, this.rng);
@@ -2048,7 +2050,8 @@ export class Game {
   private showQuestion(): void {
     if (!this.quiz) return;
     const revive = isDue(this.save.review, this.quiz.question.word.vi, dayKey(new Date()));
-    this.bubble.setHead(this.quiz.phase ? 'phase' : revive ? 'revive' : null);
+    const talking = this.quiz.goblin?.kind === 'dragon' && !this.quiz.phase && this.quiz.question.kind === 'reply';
+    this.bubble.setHead(this.quiz.phase ? 'phase' : talking ? 'talk' : revive ? 'revive' : null);
     this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
     const hear = this.quiz.question.kind === 'hear';
     this.quiz.hush = hear ? hearWait(this.quiz.question.word.vi) : 0;
@@ -2258,7 +2261,7 @@ export class Game {
   }
 
   private killGoblin(g: Goblin, revived: boolean): void {
-    this.endQuiz();
+    this.endQuiz(true, g.boss ? CONFIG.feel.slowMoBossTime : 0);
     this.player.swing();
     sfx.kill();
     g.kill();
@@ -2305,16 +2308,19 @@ export class Game {
   private quizResult(input: QuizResultInput): void {
     const r = quizResultLine(input);
     this.bubble.showResult(r);
-    this.pendingToasts.push([`${esc(r.before)}<b>${esc(r.strong)}</b>${esc(r.after)}`, r.good ? 'good' : 'bad']);
+    const t = input.kind === 'next' ? quizResultLine({ ...input, kind: 'kill' }) : r; // 알림은 퀴즈가 끝난 뒤에 뜨므로 "한 문제 더"는 뺀다
+    this.pendingToasts.push([`${esc(t.before)}<b>${esc(t.strong)}</b>${esc(t.after)}`, t.good ? 'good' : 'bad']);
   }
 
-  /** flush=false: 판을 새로 시작할 때처럼 남은 결과 알림을 버린다 */
-  private endQuiz(flush = true): void {
+  /** flush=false: 판을 새로 시작할 때처럼 남은 결과 알림을 버린다. wait: 알림을 이만큼(초) 늦게 (쓰러지는 대장을 가리지 않게) */
+  private endQuiz(flush = true, wait = 0): void {
     this.quiz = null;
     this.bubble.hide();
     const list = this.pendingToasts;
     this.pendingToasts = [];
-    if (flush) for (const [html, cls] of list) toast(html, cls);
+    const show = () => list.forEach(([html, cls]) => toast(html, cls));
+    if (flush && wait) this.timers.after(wait, show);
+    else if (flush) show();
   }
 
   /* ---------- 매 프레임 ---------- */

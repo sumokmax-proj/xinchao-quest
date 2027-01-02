@@ -486,6 +486,7 @@ export const CONFIG = {
     meteorDensity: 0.5, // 반경 안 칸 중 불덩이 비율 (피할 칸은 늘 남김)
     push: 2, // 날개 바람에 맞으면 밀려나는 칸 수
     damageMul: { breath: 1, tail: 0.8, gust: 0.5, meteor: 0.7 } as Record<string, number>,
+    talk: ['Bạn tên là gì?', 'Bạn khỏe không?', 'Chúc ngủ ngon'], // 마지막 세 문제: 이름을 묻고, 안부를 묻고, 잠든다 (대답 고르기)
   },
 
   /** 트롤·오우거 (entities/bruteBrain.ts) */

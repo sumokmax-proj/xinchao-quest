@@ -7,7 +7,7 @@ import villageJson from '../data/village.json';
 import storyJson from '../data/story.json';
 import bonusesJson from '../data/bonuses.json';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, toHearing, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2016,7 +2016,9 @@ export class Game {
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
     const picked = this.pickQuestion(g, phase);
-    const q = canSpeak() ? toHearing(picked, isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong), this.rng) : picked;
+    const known = isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong);
+    const asked = toReply(picked, known, this.rng);
+    const q = canSpeak() ? toHearing(asked, known, this.rng) : asked;
     const keep = CONFIG.quiz.recentSkip;
     this.recentWords = keep ? [...this.recentWords, q.word.vi].slice(-keep) : [];
     return q;
@@ -2050,7 +2052,7 @@ export class Game {
     this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
     const hear = this.quiz.question.kind === 'hear';
     this.quiz.hush = hear ? hearWait(this.quiz.question.word.vi) : 0;
-    if (hear) speak(this.quiz.question.word.vi);
+    if (hear || this.quiz.question.kind === 'reply') speak(this.quiz.question.word.vi); // 대답 고르기: 몬스터가 말을 거는 것처럼
   }
 
   /** 듣기 문제의 글자를 누르면 다시 들려준다 */
@@ -2102,28 +2104,29 @@ export class Game {
       this.bubble.setTeach(false);
     }
     persist(this.save);
-    speak(q.word.vi);
+    const said = lesson(q);
+    speak(said.vi);
     if (!g) {
       const at = quiz.chest!;
       const key = at.c + ',' + at.r;
       if (ok) {
         this.run.correct++;
         sfx.good();
-        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.answer, kind: 'chest' });
+        this.quizResult({ ...said, answer: q.answer, kind: 'chest' });
         this.timers.after(CONFIG.quiz.finishDelay, () => this.openChest(at));
       } else {
         // 틀리면 상자는 닫힌 채로 남는다. 다시 풀 수 있지만 보상은 줄어든다
         this.run.wrong.set(q.word.vi, q.word.ko);
         this.chestTries.set(key, (this.chestTries.get(key) ?? 0) + 1);
         sfx.bad();
-        this.quizResult({ vi: q.word.vi, ko: q.word.ko, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : q.word.ko });
+        this.quizResult({ ...said, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null, kind: 'wrong', shown: q.viToKo ? q.word.vi : said.ko });
         this.comparePair(q);
         this.timers.after(CONFIG.quiz.recoverDelay, () => this.endQuiz());
       }
       return;
     }
     const outcome = resolveQuiz(g.need, ok, g.maxHp, g.stats.quizCount);
-    const base = { vi: q.word.vi, ko: q.word.ko, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null };
+    const base = { ...said, answer: q.kind === 'blank' ? q.word.vi : q.answer, timeout: side === null };
 
     if (quiz.phase) {
       // 지역 보스 HP 단계 퀴즈: 맞히면 추가 피해, 틀리면 조금 회복. 어느 쪽이든 전투 재개
@@ -2174,7 +2177,7 @@ export class Game {
     } else {
       this.run.wrong.set(q.word.vi, q.word.ko);
       sfx.bad();
-      const shown = q.viToKo ? q.word.vi : q.word.ko;
+      const shown = q.viToKo ? q.word.vi : said.ko;
       this.quizResult({ ...base, kind: 'wrong', shown });
       this.comparePair(q);
       this.timers.after(CONFIG.quiz.recoverDelay, () => {

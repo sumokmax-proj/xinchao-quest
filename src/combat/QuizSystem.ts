@@ -10,11 +10,13 @@ export interface Word {
   pair?: string;
   /** 빈칸 문제: [문장에서 비울 말, 틀린 말]. 틀린 말은 넣으면 뜻이 달라지는 것으로 사람이 정한다 */
   blank?: string[];
+  /** 대답 고르기 문제: [알맞은 대답, 그 뜻, 엉뚱한 대답]. 이 말을 들었을 때 할 말 */
+  reply?: string[];
   status?: string; // "check": Claude 1차 검수에서 자신이 없어 사람 확인이 필요한 것 (note에 이유)
 }
 
-/** normal: 뜻 ↔ 베트남어 / tone: 성조만 다른 단어 중에서 뜻에 맞는 것 고르기 / blank: 문장의 빈칸에 들어갈 말 */
-export type QuestionKind = 'normal' | 'tone' | 'blank' | 'hear';
+/** normal: 뜻 ↔ 베트남어 / tone: 성조만 다른 단어 중에서 뜻에 맞는 것 고르기 / blank: 문장의 빈칸에 들어갈 말 / hear: 소리로 먼저 / reply: 들은 말에 베트남어로 대답 */
+export type QuestionKind = 'normal' | 'tone' | 'blank' | 'hear' | 'reply';
 
 export interface Question {
   word: Word;
@@ -152,6 +154,20 @@ export function toHearing(q: Question, known: boolean, rng: Rng, chance: number 
   if (!known || q.kind !== 'normal' || !q.viToKo || rng() >= chance) return q;
   return { ...q, kind: 'hear', kindLabel: '잘 들어 보세요' };
 }
+
+/**
+ * 대답 고르기로 바꾸기: 몬스터가 베트남어로 말을 걸고, 알맞은 베트남어 대답을 고른다.
+ * 한국어가 하나도 없으므로 이미 맞혀 본 말(known)에만 쓴다.
+ */
+export function toReply(q: Question, known: boolean, rng: Rng, chance: number = CONFIG.quiz.replyChance): Question {
+  const reply = q.word.reply;
+  if (!known || !reply || (q.kind !== 'normal' && q.kind !== 'blank') || rng() >= chance) return q;
+  const [a, b] = shuffle(rng, [reply[0], reply[2]]);
+  return { word: q.word, kind: 'reply', viToKo: false, prompt: q.word.vi, kindLabel: '뭐라고 대답할까?', options: [a, b], answer: reply[0] };
+}
+
+/** 답한 뒤 보여 주고 들려줄 말과 뜻: 대답 고르기는 그 대답, 나머지는 문제의 단어 */
+export const lesson = (q: Question): { vi: string; ko: string } => (q.kind === 'reply' && q.word.reply ? { vi: q.word.reply[0], ko: q.word.reply[1] } : { vi: q.word.vi, ko: q.word.ko });
 
 /** 듣기 문제의 글자가 나타날 때까지(초): 말이 길수록 늦게, 소리가 끝난 뒤에 */
 export const hearWait = (vi: string, c: { hearReveal: number; hearPerSyllable: number } = CONFIG.quiz): number => c.hearReveal + c.hearPerSyllable * vi.trim().split(/\s+/).length;

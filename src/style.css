@@ -79,7 +79,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .banner small{display:table;margin-left:auto;margin-right:auto;font-family:var(--font-body);font-size:14px;font-weight:700;color:var(--ink);-webkit-text-stroke:0;text-shadow:none;margin-top:6px;background:rgba(10,20,17,.7);border-radius:999px;padding:3px 12px}
 /* 위쪽 상태판의 실제 아래쪽(--under, main.ts가 잰다) 밑에 차례로: 말 조각 표시 → 알림 */
 .toasts{position:absolute;z-index:6;top:var(--under,118px);left:50%;transform:translateX(-50%);display:grid;gap:6px;width:calc(100% - 32px);pointer-events:none}
-.toast{background:var(--ink);color:#1f2a27;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:drop .25s ease-out}
+.toast{word-break:keep-all;overflow-wrap:anywhere;background:var(--ink);color:#1f2a27;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:drop .25s ease-out}
 .toast b{font-weight:800}
 .toast.good{background:var(--good)}
 .toast.bad{background:#f2a497}

@@ -89,6 +89,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
     if (last && !last.result && s.result) did[s.result === 'win' ? '승리' : '패배']++;
     if (last && last.device.chests < s.device.chests) did.상자++;
     if ((last?.phrase?.got ?? 0) < (s.phrase?.got ?? 0)) did.말조각++;
+    if (s.quiz?.kind === 'reply' && last?.quiz?.kind !== s.quiz.kind) did.대답 = (did.대답 ?? 0) + 1;
     if (s.quiz?.kind === 'hear' && last?.quiz?.kind !== s.quiz.kind) did.듣기 = (did.듣기 ?? 0) + 1;
     if (!last?.ending && s.ending) did.엔딩++;
     last = s;

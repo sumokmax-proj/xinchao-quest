@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { hearWait, makeQuestion, toHearing, type Word } from '../src/combat/QuizSystem';
 import wordsJson from '../src/data/words.json';
-
-const seeded = (a: number) => () => {
-  a = (a + 0x6d2b79f5) | 0;
-  let t = Math.imul(a ^ (a >>> 15), 1 | a);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+import { seeded } from './helpers';
 
 const words = wordsJson as Word[];
 

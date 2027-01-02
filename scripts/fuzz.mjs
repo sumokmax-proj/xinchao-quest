@@ -56,7 +56,7 @@ async function fuzzInPage({ seed, seconds, ids, botUrl, only, hunted }) {
       wrong: rng() < 0.5 ? { 'xin chào': 1, 'cảm ơn': 1, mẹ: 1 } : {},
       forge: { mats: Object.fromEntries(['tre', 'vayca', 'thep', 'phale', 'ngoctrai', 'vayrong'].map((m) => [m, int(80)])), weapon: only ? 10 : int(11), armor: only ? 10 : int(11), dry: 0 },
       profile: { ...g.settings.profile, level: only ? 25 : 1 + int(22), exp: 0, gold: int(3e6), runs: fresh ? 0 : 3, hpLost: int(60) },
-      inventory: { bag: ['banhmi', 'pho'].slice(0, int(3)), gear: ['sword1', 'armor1', 'armor2'].slice(0, int(4)), trinket: null },
+      inventory: { bag: ['banhmi', 'pho'].slice(0, int(3)), gear: ['spear', 'hammer', ...['sword1', 'armor1', 'armor2'].slice(0, int(4))], trinket: null, style: [undefined, 'spear', 'hammer'][int(3)] },
     }));
   const bot = makeBot({ dodge: 0.6, wrongRate: 0.3, human: false, react: 0.1, rng });
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };

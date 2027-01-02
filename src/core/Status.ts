@@ -93,7 +93,10 @@ export function statusSummary(p: Profile, inv: Inventory, items: readonly ShopIt
     .map((x) => ({ id: x.id, vi: x.vi, ko: x.ko }));
   const slots: SlotView[] = (['weapon', 'armor', 'trinket'] as const).map((slot) => {
     const it = eq[slot];
-    return { slot, label: SLOT_LABEL[slot], item: it ? { id: it.id, vi: it.vi, ko: it.ko, desc: it.desc } : null };
+    // 창·망치를 들었으면 무기 칸에 그것을 (공격력은 그대로라 위 능력치에서 보인다)
+    const held = slot === 'weapon' ? items.find((x) => x.slot === 'style' && x.id === inv.style) : undefined;
+    const show = held ?? it;
+    return { slot, label: SLOT_LABEL[slot], item: show ? { id: show.id, vi: show.vi, ko: show.ko, desc: show.desc } : null };
   });
   return {
     level: p.level,

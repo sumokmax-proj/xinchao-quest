@@ -69,8 +69,8 @@ describe('장신구는 하나만', () => {
     expect(equip(ITEMS, a, 'charm')).toBe(a);
     expect(equip(ITEMS, a, 'sword1')).toBe(a);
   });
-  it('장비는 모두 무기·갑옷·장신구 칸 중 하나', () => {
-    ITEMS.filter((x) => x.kind === 'gear').forEach((x) => expect(['weapon', 'armor', 'trinket']).toContain(x.slot));
+  it('장비는 모두 무기·갑옷·장신구·무기 종류 칸 중 하나', () => {
+    ITEMS.filter((x) => x.kind === 'gear').forEach((x) => expect(['weapon', 'armor', 'trinket', 'style']).toContain(x.slot));
   });
 });
 

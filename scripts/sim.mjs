@@ -34,6 +34,7 @@ const base = {
   wrongRate: Number(opt('wrong-rate', 0.2)),
   react: Number(opt('react', 0.2)),
   gear: opt('gear', '').split(',').filter(Boolean),
+  style: opt('style', undefined), // spear·hammer (무기 종류)
   bag: opt('bag', '').split(',').filter(Boolean),
   forge: opt('forge', '').split(',').filter(Boolean).map(Number), // --forge 2,1 = 무기 +2, 갑옷 +1
   ids: STAGES.map((s) => s.id),
@@ -114,7 +115,7 @@ async function playInPage(o) {
     answeredQuiz: true, sound: false, music: false, stages, seen: ['village', 'bonus'],
     forge: { mats: {}, weapon: o.forge[0] ?? 0, armor: o.forge[1] ?? 0, dry: 0 },
     profile: { ...game.settings.profile, level: o.level, exp: 0, gold: 0, runs: 1, hpLost: 0 },
-    inventory: { bag: o.bag, gear: o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null },
+    inventory: { bag: o.bag, gear: o.style ? [...o.gear, o.style] : o.gear, trinket: o.gear.find((g) => ['hourglass', 'charm', 'lunchbox'].includes(g)) ?? null, style: o.style },
   };
   if (o.hunt) game.debugHunt(save);
   else game.debugStart(o.stage, save, o.hard, o.twist);

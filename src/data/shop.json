@@ -5,6 +5,8 @@
   { "id": "caPheTrung", "shop": "food", "vi": "cà phê trứng", "ko": "에그커피", "desc": "집중 · 다음 퀴즈 3개 +2초", "kind": "consumable", "price": 25000, "quizBoost": 2, "quizBoostCount": 3 },
   { "id": "sword1", "shop": "gear", "vi": "kiếm thép", "ko": "강철 검", "desc": "무기 · 공격력 +6", "kind": "gear", "slot": "weapon", "price": 100000, "attack": 6 },
   { "id": "sword2", "shop": "gear", "vi": "kiếm vàng", "ko": "황금 검", "desc": "무기 · 공격력 +14", "kind": "gear", "slot": "weapon", "price": 400000, "attack": 14, "requires": "sword1" },
+  { "id": "spear", "shop": "gear", "vi": "cây giáo", "ko": "창", "desc": "바로 뒤의 적까지 꿰뚫음 · 조금 약함", "kind": "gear", "slot": "style", "price": 150000, "style": "spear" },
+  { "id": "hammer", "shop": "gear", "vi": "cây búa", "ko": "망치", "desc": "묵직한 한 방, 방패도 뚫음 · 느림", "kind": "gear", "slot": "style", "price": 150000, "style": "hammer" },
   { "id": "armor1", "shop": "gear", "vi": "áo giáp da", "ko": "가죽 갑옷", "desc": "갑옷 · 받는 피해 -15%", "kind": "gear", "slot": "armor", "price": 100000, "guard": 0.15 },
   { "id": "armor2", "shop": "gear", "vi": "áo giáp sắt", "ko": "철 갑옷", "desc": "갑옷 · 받는 피해 -30%", "kind": "gear", "slot": "armor", "price": 400000, "guard": 0.3, "requires": "armor1" },
   { "id": "hourglass", "shop": "gear", "vi": "đồng hồ cát", "ko": "모래시계", "desc": "장신구 · 퀴즈 시간 늘 +2초", "kind": "gear", "slot": "trinket", "price": 120000, "quizTime": 2 },

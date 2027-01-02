@@ -648,6 +648,12 @@ export const CONFIG = {
     shakeDecay: 1.4,
   },
 
+  // 무기 종류 (결정 #53). power: 공격력 배수, cooldown: 공격 간격(초), pierce: 바로 뒤의 적에게 가는 피해 비율, breaks: 방패를 뚫나
+  weapon: {
+    sword: { power: 1, cooldown: 0.36, pierce: 0, breaks: false },
+    spear: { power: 0.92, cooldown: 0.36, pierce: 1, breaks: false },
+    hammer: { power: 1.65, cooldown: 0.62, pierce: 0, breaks: true },
+  },
   feel: {
     knockback: 0.22, // 맞은 고블린이 밀려나는 거리
     hitFlash: 0.12,

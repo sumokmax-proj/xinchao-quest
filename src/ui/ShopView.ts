@@ -103,8 +103,8 @@ export class ShopView {
     if (this.items.some((x) => x.kind === 'gear')) for (const r of this.forgeRows()) list.appendChild(this.forgeRow(r));
     for (const it of this.items) {
       const check = canBuy(it, inv, gold, this.allItems);
-      const trinket = it.slot === 'trinket' && check === 'owned';
-      const worn = trinket && inv.trinket === it.id;
+      const trinket = (it.slot === 'trinket' || it.slot === 'style') && check === 'owned';
+      const worn = trinket && (it.slot === 'style' ? inv.style : inv.trinket) === it.id;
       const row = document.createElement('div');
       row.className = 'shoprow' + (check === 'owned' && !trinket ? ' owned' : '') + (worn ? ' worn' : '');
       const icon = document.createElement('span');
@@ -122,9 +122,9 @@ export class ShopView {
       btn.type = 'button';
       btn.className = 'buy';
       btn.dataset.id = it.id;
-      btn.disabled = check !== 'ok' && !(trinket && !worn);
+      btn.disabled = check !== 'ok' && !(trinket && (!worn || it.slot === 'style'));
       const label: Record<string, string> = { owned: '가짐', full: '가방 가득', requires: '잠김' };
-      btn.textContent = worn ? '착용 중' : trinket ? '착용' : label[check] ?? fmtDong(it.price);
+      btn.textContent = worn ? (it.slot === 'style' ? '검으로' : '착용 중') : trinket ? '착용' : label[check] ?? fmtDong(it.price);
       if (check === 'gold') btn.classList.add('poor');
       btn.addEventListener('click', () => this.onBuy(it.id));
       row.append(icon, body, btn);

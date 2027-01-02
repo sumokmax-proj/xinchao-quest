@@ -4,6 +4,8 @@ import { easeInOut, lerp, lerpAngle } from '../core/math';
 import * as THREE from 'three';
 import type { HeroModel } from '../render/models';
 import type { RiggedModel } from '../render/Rigged';
+import { weaponFeel, type WeaponStyle } from '../combat/Weapon';
+import { makeWeapon } from '../render/weapons';
 import type { Cell, Grid } from '../world/Grid';
 
 /** 검사. 칸 위치(c, r)는 즉시 바뀌고, 화면 위치(x, z)는 0.15초 동안 따라간다 */
@@ -21,6 +23,8 @@ export class Player {
   private lungeT = 1;
   /** KayKit 검사 모델 (불러오면 임시 도형 대신 보인다) */
   private rig: RiggedModel | null = null;
+  private style: WeaponStyle = 'sword';
+  private held: THREE.Object3D | null = null; // 손에 든 창·망치
   private shield: { part: string; color: string; scale: number } | null = null;
   private shieldMat: THREE.MeshLambertMaterial | null = null;
   private pose: 'live' | 'hit' | 'dead' | 'cheer' = 'live';
@@ -82,13 +86,27 @@ export class Player {
   swing(): void {
     this.swingT = 0;
     // 베기 동작을 공격 간격 안에 끝낸다 (손맛 기준값은 그대로, 보이는 동작만 맞춤)
-    this.rig?.play(Math.random() < 0.5 ? '1H_Melee_Attack_Slice_Horizontal' : '1H_Melee_Attack_Chop', { once: true, seconds: CONFIG.player.attackCooldown, fade: 0.05, restart: true });
+    // 창·망치는 내리꽂는 동작만
+    this.rig?.play(this.style === 'sword' && Math.random() < 0.5 ? '1H_Melee_Attack_Slice_Horizontal' : '1H_Melee_Attack_Chop', { once: true, seconds: weaponFeel(this.style).cooldown, fade: 0.05, restart: true });
   }
 
   /** 베기 궤적의 색과 크기 (무기 강화 단계) */
   setSwingLook(look: { color: string; scale: number }): void {
+    this.model.thrust.material.color.set(look.color);
     this.model.arc.material.color.set(look.color);
     this.model.arc.scale.setScalar(look.scale);
+  }
+
+  /** 오른손 무기를 바꿔 든다. 모델을 아직 내려받는 중이면 붙을 때 적용한다 */
+  setWeapon(style: WeaponStyle): void {
+    this.style = style;
+    const hand = this.rig?.root.getObjectByName('handslotr') ?? this.rig?.root.getObjectByName('handslot.r');
+    if (!this.rig || !hand) return;
+    this.held?.removeFromParent();
+    this.held = makeWeapon(style);
+    if (this.held) hand.add(this.held);
+    const sword = this.rig.root.getObjectByName('1H_Sword');
+    if (sword) sword.visible = !this.held;
   }
 
   /** 왼손 방패 (갑옷 강화 단계). 모델을 아직 내려받는 중이면 붙을 때 적용한다 */
@@ -112,9 +130,10 @@ export class Player {
   /** glTF 모델을 붙이고 임시 도형은 숨긴다 (베기 궤적은 그대로 쓴다) */
   attachRig(rig: RiggedModel): void {
     this.rig = rig;
-    for (const child of this.model.group.children) if (child !== this.model.arc) child.visible = false;
+    for (const child of this.model.group.children) if (child !== this.model.arc && child !== this.model.thrust) child.visible = false;
     this.model.group.add(rig.root);
     this.setShieldLook(this.shield);
+    this.setWeapon(this.style);
     rig.play('Idle', { fade: 0 });
   }
 
@@ -158,13 +177,16 @@ export class Player {
       this.swingT = Math.min(1, this.swingT + dt / CONFIG.player.swingDuration);
       const t = this.swingT;
       m.pivot.rotation.x = t < 0.25 ? lerp(0.55, -0.9, t / 0.25) : t < 0.6 ? lerp(-0.9, 2.1, (t - 0.25) / 0.35) : lerp(2.1, 0.55, (t - 0.6) / 0.4);
-      m.arc.material.opacity = t > 0.3 && t < 0.75 ? 0.75 * (1 - (t - 0.3) / 0.45) : 0;
+      const trail = t > 0.3 && t < 0.75 ? 0.75 * (1 - (t - 0.3) / 0.45) : 0;
+      m.arc.material.opacity = this.style === 'spear' ? 0 : trail;
+      m.thrust.material.opacity = this.style === 'spear' ? trail : 0;
       const s = Math.sin(t * Math.PI) * 0.14;
       lx = Math.sin(this.face) * s;
       lz = Math.cos(this.face) * s;
     } else {
       m.pivot.rotation.x = 0.55;
       m.arc.material.opacity = 0;
+      m.thrust.material.opacity = 0;
     }
     if (this.lungeT < 1) {
       this.lungeT += dt * 6;

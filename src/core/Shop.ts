@@ -5,8 +5,9 @@
  *   장신구(모래시계·행운 부적·도시락통)는 **하나만 착용**하고 대장간에서 바꿔 낀다
  */
 import { CONFIG } from '../config';
+import type { WeaponStyle } from '../combat/Weapon';
 
-export type GearSlot = 'weapon' | 'armor' | 'trinket';
+export type GearSlot = 'weapon' | 'armor' | 'trinket' | 'style';
 
 export interface ShopItem {
   id: string;
@@ -30,6 +31,7 @@ export interface ShopItem {
   attack?: number; // 공격력 +
   guard?: number; // 받는 피해 감소 비율
   bagSlots?: number; // 가방 +칸
+  style?: WeaponStyle; // 무기 종류 (싸우는 방법, combat/Weapon.ts)
   requires?: string; // 먼저 가지고 있어야 하는 장비
 }
 
@@ -37,11 +39,12 @@ export interface Inventory {
   bag: string[]; // 가방에 든 음식 id (칸 순서대로)
   gear: string[]; // 산 장비와 마을 꾸미기 물건 id
   trinket: string | null; // 착용 중인 장신구 id
+  style?: string; // 들고 있는 창·망치 id. 없으면 검
 }
 
 export const emptyInventory = (): Inventory => ({ bag: [], gear: [], trinket: null });
 
-const copyInv = (inv: Inventory): Inventory => ({ bag: inv.bag.slice(), gear: inv.gear.slice(), trinket: inv.trinket });
+const copyInv = (inv: Inventory): Inventory => ({ bag: inv.bag.slice(), gear: inv.gear.slice(), trinket: inv.trinket, ...(inv.style && { style: inv.style }) });
 
 export type BuyCheck = 'ok' | 'gold' | 'full' | 'owned' | 'requires';
 
@@ -92,14 +95,22 @@ export function buy(item: ShopItem, inv: Inventory, gold: number, items: readonl
   else {
     next.gear.push(item.id);
     if (item.slot === 'trinket' && !next.trinket) next.trinket = item.id;
+    if (item.slot === 'style') next.style = item.id; // 새 무기는 바로 들어 본다
   }
   return { inv: next, gold: gold - item.price, ok: true };
 }
 
-/** 가진 장신구로 바꿔 끼기. 없는 장신구면 그대로 */
+/** 가진 장신구·무기로 바꿔 끼기. 들고 있는 창·망치를 다시 고르면 검으로. 없는 것이면 그대로 */
 export function equip(items: readonly ShopItem[], inv: Inventory, id: string): Inventory {
   const it = items.find((x) => x.id === id);
-  if (!it || it.slot !== 'trinket' || !inv.gear.includes(id)) return inv;
+  if (!it || !inv.gear.includes(id)) return inv;
+  if (it.slot === 'style') {
+    const next = copyInv(inv);
+    if (inv.style === id) delete next.style;
+    else next.style = id;
+    return next;
+  }
+  if (it.slot !== 'trinket') return inv;
   return { ...copyInv(inv), trinket: id };
 }
 
@@ -135,6 +146,7 @@ export function sanitizeInventory(raw: unknown): Inventory {
       for (let i = 0; i < n && inv.bag.length < CONFIG.food.bagSlots; i++) inv.bag.push(id);
     }
   }
+  if (typeof r.style === 'string' && inv.gear.includes(r.style)) inv.style = r.style;
   // 예전 저장: 장신구를 여러 개 가졌으면 하나만 착용 (부적 → 모래시계 순)
   if (typeof r.trinket === 'string' && inv.gear.includes(r.trinket)) inv.trinket = r.trinket;
   else inv.trinket = LEGACY_TRINKETS.find((id) => inv.gear.includes(id)) ?? null;

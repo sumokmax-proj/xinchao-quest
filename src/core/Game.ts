@@ -77,6 +77,7 @@ import { makeDecor } from '../render/decor';
 import { makeStands, removeStands, showCups, type Stand } from '../render/cafeStands';
 import { animatePickup, disposeGroundArrow, disposePickup, makeGroundArrow, makePickup, type GroundArrow, type PickupModel } from '../render/pickups';
 import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVillageQuestion, freshQuestion, nextQuestions, questionsFor, rebuildGoal, questionOptions, touchAt, type Npc, type VillageData, type VillageQuestion } from './Village';
+import { pierceHp, styleOf, weaponFeel } from '../combat/Weapon';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
 import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
@@ -106,6 +107,7 @@ export interface DebugSnapshot {
   wave: { index: number; total: number };
   stage: { index: number; id: string; total: number; unlocked: number };
   bag: string[];
+  style: string;
   trinket: string | null;
   gear: string[];
   twist: string | null;
@@ -629,6 +631,7 @@ export class Game {
   /** 강화 단계를 주인공에게 보이게: 무기는 베기 색, 갑옷은 방패 */
   private showForge(): void {
     this.player.setSwingLook(swingLook(this.save.forge.weapon));
+    this.player.setWeapon(styleOf(SHOP, this.save.inventory));
     this.player.setShieldLook(shieldLook(this.save.forge.armor));
   }
 
@@ -1379,12 +1382,14 @@ export class Game {
   private buyItem(id: string): void {
     const item = SHOP.find((x) => x.id === id);
     if (!item) return;
-    // 이미 가진 장신구를 누르면 바꿔 끼기 (장신구는 하나만, 결정 #30)
-    if (item.slot === 'trinket' && this.save.inventory.gear.includes(id)) {
+    // 이미 가진 장신구·무기를 누르면 바꿔 끼기 (하나만, 결정 #30·#53)
+    if ((item.slot === 'trinket' || item.slot === 'style') && this.save.inventory.gear.includes(id)) {
       this.save.inventory = equip(SHOP, this.save.inventory, id);
       persist(this.save);
       sfx.bump();
-      toast(`<b>${esc(item.ko)}</b> 착용`, 'good');
+      const off = item.slot === 'style' && !this.save.inventory.style;
+      toast(`<b>${off ? '검' : esc(item.ko)}</b> 착용`, 'good');
+      this.showForge();
       this.shop.render(this.save.inventory, this.save.profile.gold);
       this.updateHud();
       return;
@@ -1404,6 +1409,7 @@ export class Game {
       this.newDecor.add(id);
       this.refreshNpcLabels(); // 곁의 사람이 알아본다 (느낌표)
     }
+    if (item.slot === 'style') this.showForge();
     persist(this.save);
     sfx.coin();
     speak(item.vi);
@@ -2040,15 +2046,33 @@ export class Game {
     this.updateHud();
   }
 
+  /** 창: 맞은 적 바로 뒤에 선 적도 함께 찔린다 (쓰러뜨리지는 않음) */
+  private pierce(front: Goblin, dir: Dir, damage: number): void {
+    const d = DIRS[dir];
+    const g = this.goblinAt(front.c + d.dc, front.r + d.dr);
+    if (!g || g === front || g.dazed) return;
+    const shielded = g.blocks(this.player.cell);
+    const hp = pierceHp(g.hp, g.maxHp, Math.max(1, Math.round(damage * (shielded ? CONFIG.skeleton.blockRatio : 1))), g.stats.phases, g.phasesDone);
+    const dealt = g.hp - hp;
+    g.hp = hp;
+    if (shielded) g.blocked();
+    else g.takeHit(d, { flash: this.fxo('flash'), knockback: this.fxo('knockback'), squash: this.fxo('squash') });
+    if (dealt && this.fxo('numbers')) floatText(this.cam.camera, g.x, 1.3, g.z, String(dealt), shielded ? 'block' : '');
+    if (this.fxo('sparks')) this.particles.spark(g.x, g.z, CONFIG.feel.hitSparks, '#ffffff');
+  }
+
   private attack(g: Goblin, dir: Dir): void {
     const p = this.player;
-    p.attackCooldown = CONFIG.player.attackCooldown;
+    const style = styleOf(SHOP, this.save.inventory);
+    const feel = weaponFeel(style);
+    p.attackCooldown = feel.cooldown;
     p.swing();
     sfx.swing();
     const extra = burst(this.bonus, this.counterReady, g.hp >= g.maxHp);
-    const rolled = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum + extra.add)), this.rng, CONFIG.player, this.bonus.crit);
+    const rolled = rollDamage(Math.round(p.stats.attack * (1 + this.waveAtk + this.momentum + extra.add) * feel.power), this.rng, CONFIG.player, this.bonus.crit);
     // 스켈레톤 전사의 방패: 앞에서 때리면 "탱" 하고 피해가 크게 준다 (옆·뒤로 돌아가라는 신호)
-    if (g.blocks(p.cell)) {
+    if (feel.pierce) this.pierce(g, dir, rolled.damage * feel.pierce);
+    if (g.blocks(p.cell) && !feel.breaks) {
       const dmg = Math.max(1, Math.round(rolled.damage * CONFIG.skeleton.blockRatio));
       g.hp = applyDamage(g.hp, dmg);
       g.blocked();
@@ -2069,6 +2093,7 @@ export class Game {
     if (this.fxo('hitStop')) this.timeFx.hitStop(crit ? CONFIG.feel.hitStopCrit : CONFIG.feel.hitStop);
     if (this.fxo('sparks')) this.particles.spark(g.x, g.z, crit ? CONFIG.feel.hitSparks * 2 : CONFIG.feel.hitSparks, crit ? '#ffdf6b' : '#ffffff');
     this.shake(crit ? CONFIG.feel.shakeCrit : CONFIG.feel.shakeHit);
+    if (style === 'hammer') this.wave(g.x, g.z, 0.9, '#ffe9b0'); // 묵직하게 쿵
     if (g.hp <= 0) this.startQuiz(g, false);
     else if (g.stats.phases.length) {
       const ph = crossedPhase(hpBefore, g.hp, g.maxHp, g.stats.phases, g.phasesDone);
@@ -2732,6 +2757,7 @@ export class Game {
       overlay: ['statusOv', 'shopOv', 'bookOv', 'stageOv', 'endOv', 'startOv'].find((id) => !el(id).hidden) ?? null,
       bag: this.save.inventory.bag.slice(),
       trinket: this.save.inventory.trinket,
+      style: styleOf(SHOP, this.save.inventory),
       gear: this.save.inventory.gear.slice(),
       hard: !!this.hardData,
       twist: this.stage.twist ?? null,

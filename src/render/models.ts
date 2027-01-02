@@ -6,6 +6,7 @@ export interface HeroModel {
   group: THREE.Group;
   pivot: THREE.Group; // 검 회전축
   arc: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; // 베기 궤적
+  thrust: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>; // 찌르기 궤적 (창)
 }
 
 export function makeHero(): HeroModel {
@@ -59,7 +60,13 @@ export function makeHero(): HeroModel {
   g.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o !== arc) o.castShadow = true;
   });
-  return { group: g, pivot, arc };
+  // 창의 찌르기 궤적: 앞으로 두 칸 뻗는 줄
+  const thrust = new THREE.Mesh(new THREE.ConeGeometry(0.16, 2.1, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
+  thrust.rotation.x = Math.PI / 2;
+  thrust.scale.z = 0.2;
+  thrust.position.set(0, 0.55, 1.35);
+  g.add(thrust);
+  return { group: g, pivot, arc, thrust };
 }
 
 export interface GoblinModel {

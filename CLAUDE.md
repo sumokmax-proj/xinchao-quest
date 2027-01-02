@@ -6,6 +6,7 @@
 - 스테이지·재미 기획 (재미 정의, 10스테이지, 난이도, 파밍, 반복 플레이): `docs/stage-design.md` — 스테이지·밸런스 작업 전에 먼저 읽는다
 - 지금까지의 결정과 남은 질문: `docs/decisions-log.md`
 - 레퍼런스 조사: `docs/reference-games-research.md`
+- 한국어 배우기(베트남인 캐릭터) 기획: `docs/korean-course.md` (결정 #54)
 - 스토리·컨셉 구상: `docs/story-concept.md` (2026-11-24 반영 허락, 반영 방식은 기획서 "게임 구성")
 - 손맛의 기준: `prototype/action-3d.html` (한 파일 Three.js 프로토타입, 실제로 재밌다고 검증됨)
 

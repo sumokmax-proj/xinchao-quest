@@ -53,6 +53,11 @@ async function boot(): Promise<void> {
   // 위쪽 상태판은 보너스를 주우면 길어진다 → 알림·말 조각 표시가 늘 그 아래에 오게 실제 높이를 잰다
   const hud = document.querySelector<HTMLElement>('.hud')!;
   new ResizeObserver(() => gameEl.style.setProperty('--under', hud.offsetHeight + 8 + 'px')).observe(hud);
+  // 알림·말 조각 목표가 있으면 그 아래로 차례차례 (앞으로 가라는 화살표가 가려지지 않게)
+  for (const [id, name] of [['phraseGoal', '--goal'], ['toasts', '--toasts']] as const) {
+    const box = el(id);
+    new ResizeObserver(() => gameEl.style.setProperty(name, (box.offsetHeight ? box.offsetHeight + 6 : 0) + 'px')).observe(box);
+  }
   // 폰을 가로로 돌리면 (화면 높이가 낮은 가로) "세로로 돌려 주세요"를 띄우고 게임을 멈춘다
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
   const onRotate = () => {

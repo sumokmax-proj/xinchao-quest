@@ -221,7 +221,7 @@
       "음식"
     ],
     "power": 4.0,
-    "damage": 1.8,
+    "damage": 2.0,
     "waves": [
       {
         "label": "들개가 나타났다",
@@ -298,7 +298,7 @@
       "시간"
     ],
     "power": 5.0,
-    "damage": 2.1,
+    "damage": 2.4,
     "waves": [
       {
         "label": "개구리가 나타났다",
@@ -375,7 +375,7 @@
     "map": "fort-06",
     "topics": [],
     "power": 6.2,
-    "damage": 2.5,
+    "damage": 2.9,
     "waves": [
       {
         "label": "요새 경비",
@@ -442,7 +442,7 @@
       "안부"
     ],
     "power": 6.0,
-    "damage": 4.0,
+    "damage": 4.8,
     "phrases": true,
     "waves": [
       {
@@ -515,7 +515,7 @@
       "길 묻기"
     ],
     "power": 7.6,
-    "damage": 4.7,
+    "damage": 5.0,
     "phrases": true,
     "waves": [
       {
@@ -587,7 +587,7 @@
       "주문"
     ],
     "power": 8.4,
-    "damage": 4.5,
+    "damage": 5.0,
     "phrases": true,
     "waves": [
       {

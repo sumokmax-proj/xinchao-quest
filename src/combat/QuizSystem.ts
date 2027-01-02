@@ -216,6 +216,9 @@ export function bossLine(talk: readonly string[], need: number, words: readonly 
 /** 답한 뒤 보여 주고 들려줄 말과 뜻: 대답 고르기는 그 대답, 나머지는 문제의 단어 */
 export const lesson = (q: Question): { vi: string; ko: string } => (q.kind === 'reply' && q.word.reply ? { vi: q.word.reply[0], ko: q.word.reply[1] } : { vi: q.word.vi, ko: q.word.ko });
 
+/** 막타에 터져 나올 글자: 배우는 말. 한글 자모는 낱자만 크게 띄우면 막대기처럼 보여서 읽는 법을 같이 */
+export const finisher = (q: Question): string => (q.word.read ? `${q.word.vi} = ${q.word.ko}` : lesson(q).vi);
+
 /** 듣기 문제의 글자가 나타날 때까지(초): 말이 길수록 늦게, 소리가 끝난 뒤에 */
 export const hearWait = (vi: string, c: { hearReveal: number; hearPerSyllable: number } = CONFIG.quiz): number => c.hearReveal + c.hearPerSyllable * (vi.match(/[가-힣]/g)?.length ?? vi.trim().split(/\s+/).length);
 

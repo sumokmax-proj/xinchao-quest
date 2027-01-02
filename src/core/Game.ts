@@ -3,7 +3,7 @@ import { course, LEARN, L } from './Lang';
 import koreanTalk from '../data/korean-talk.json';
 import { CONFIG, type EnemyKind } from '../config';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, particlePair, secondChance, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { finisher, recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, particlePair, secondChance, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2530,7 +2530,7 @@ export class Game {
   }
 
   private killGoblin(g: Goblin, revived: boolean): void {
-    const said = this.quiz && lesson(this.quiz.question).vi; // 막타가 된 말
+    const said = this.quiz && finisher(this.quiz.question); // 막타가 된 말
     this.endQuiz(true, g.boss ? CONFIG.feel.slowMoBossTime : 0);
     this.player.swing();
     sfx.kill();

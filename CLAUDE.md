@@ -130,6 +130,7 @@ tests/               순수 로직 단위 테스트 (vitest)
 - `npm run sim -- --stage 4,5 --runs 12` 빠른 모의 플레이 (화면 없이 클리어율·시간을 많이 잰다. 난이도 조정용)
 - 맵·웨이브는 `scripts/maps/build.py`, `stages.py`의 그림·표를 고치고 실행하면 JSON이 만들어진다
 - `npm run fuzz` 마구 누르기 점검 (아무 버튼이나 누르며 숨은 오류·갇힘 찾기, 1분 안쪽)
+- `npm run tour` 메뉴 돌아다니기 점검 (진짜 화면을 누르며 설정·캐릭터·한글 표를 중간에 마구 바꾸기, 한 판 약 80초. 화면·설정을 고치면 실행)
 - `npm run errands` 심부름 점검 (모든 심부름과 카페 일손을 부탁부터 보상까지, 약 2분. 심부름·마을을 고치면 실행)
 - `npm run offline` 인터넷이 끊겨도 켜지는지 점검 (먼저 `npm run build`. `public/sw.js`를 고치면 실행)
 - `npm run playtest` 자동 플레이 점검 (봇이 끝까지 플레이, 리포트·스크린샷은 `playtest-output/`). 한국어 배우기는 `-- --course ko`(한글 읽음)·`ko0`(못 읽음)

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { bossLine, lesson, makeQuestion, toReply, type Word } from '../src/combat/QuizSystem';
 import wordsJson from '../src/data/words.json';
+import stages from '../src/data/stages.json';
+import type { StageData } from '../src/core/Stages';
 import { seeded } from './helpers';
 
 const words = wordsJson as Word[];
@@ -35,6 +37,16 @@ describe('대답 고르기', () => {
       n++;
     }
     expect(n).toBe(300);
+  });
+  it('고블린 왕의 대화: 6스테이지까지 배운 말만, 대답이 있다', () => {
+    const talk = CONFIG.quiz.kingTalk;
+    expect(talk).toHaveLength(CONFIG.enemies.king.quizCount);
+    const before = (stages as StageData[]).slice(0, 5).flatMap((s) => s.topics);
+    for (const t of talk) {
+      const w = words.find((x) => x.vi === t)!;
+      expect(w.reply, t).toBeTruthy();
+      expect(before).toContain(w.topic);
+    }
   });
   it('용의 마지막 대화: 남은 문제 수 순서대로, 못 맞혀 본 말이면 보통 문제로', () => {
     const talk = CONFIG.dragon.talk;

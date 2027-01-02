@@ -2252,7 +2252,9 @@ export class Game {
 
   /** 지역 보스의 마지막 문제는 어려운 문제 (성조 구별이 가능하면 성조 문제) */
   private newQuestion(g: Goblin | null, phase: boolean): Question {
-    const line = g?.kind === 'dragon' && !phase ? bossLine(course === 'ko' ? koreanTalk.dragon : CONFIG.dragon.talk, g.need, WORDS, (vi) => isCollected(this.save.dex, vi)) : null;
+    const ko = course === 'ko';
+    const talk = g?.kind === 'dragon' ? (ko ? koreanTalk.dragon : CONFIG.dragon.talk) : g?.kind === 'king' ? (ko ? koreanTalk.king : CONFIG.quiz.kingTalk) : null;
+    const line = g && talk && !phase ? bossLine(talk, g.need, WORDS, (vi) => isCollected(this.save.dex, vi)) : null;
     if (line) return toReply(makeQuestion(WORDS, {}, this.rng, 0, 0, line), true, this.rng, 1);
     const picked = this.pickQuestion(g, phase);
     const known = isCollected(this.save.dex, picked.word.vi) && !(picked.word.vi in this.save.wrong);
@@ -2287,8 +2289,8 @@ export class Game {
   private showQuestion(): void {
     if (!this.quiz) return;
     const revive = isDue(this.save.review, this.quiz.question.word.vi, dayKey(new Date()));
-    const talking = this.quiz.goblin?.kind === 'dragon' && !this.quiz.phase && this.quiz.question.kind === 'reply';
-    this.bubble.setHead(this.quiz.phase ? 'phase' : talking ? 'talk' : revive ? 'revive' : null);
+    const talking = ['dragon', 'king'].includes(this.quiz.goblin?.kind ?? '') && !this.quiz.phase && this.quiz.question.kind === 'reply';
+    this.bubble.setHead(this.quiz.phase ? 'phase' : talking ? (this.quiz.goblin?.kind === 'king' ? 'king' : 'talk') : revive ? 'revive' : null);
     this.bubble.setQuestion(this.quiz.question, this.quiz.phase ? 1 : (this.quiz.goblin?.need ?? 1), this.quiz.goblin?.boss ?? false);
     const hear = this.quiz.question.kind === 'hear';
     this.quiz.hush = hear ? hearWait(this.quiz.question.word.vi) : 0;

@@ -95,6 +95,9 @@ describe('한국어 배우기 데이터', () => {
     const found = new Set(words.flatMap((w) => toneSiblings(words, w).map((x) => [w.vi, x.vi].sort().join('·'))));
     expect([...found].sort()).toEqual(['공·콩', '꺼요·커요', '네·넷', '달·딸', '문·물', '밤·밥', '밤·방', '밥·방', '방·빵', '사요·싸요', '자요·짜요']);
   });
+  it('고블린 왕의 대화에 쓸 말에는 대답이 있다', () => {
+    for (const t of talk.king) expect(words.find((w) => w.vi === t)?.reply, t).toBeTruthy();
+  });
   it('용의 마지막 대화에 쓸 말에는 대답이 있다', () => {
     for (const t of talk.dragon) expect(words.find((w) => w.vi === t)?.reply, t).toBeTruthy();
   });

@@ -573,6 +573,7 @@ export const CONFIG = {
     similarChance: 0.7, // 회화 표현: 오답 보기로 비슷한 상황의 짝 문장이 나올 확률 (나머지는 같은 주제의 다른 문장)
     blankChance: 0.4, // 회화 문장: 뜻 고르기 대신 빈칸 문제가 나올 확률
     hearChance: 0.35, // 이미 배운 말의 뜻 고르기가 듣기 문제로 바뀔 확률 (베트남어 음성이 있는 기기에서만)
+    kingTalk: ['Quả này ngọt không?', 'Cá này tươi không?', 'xin lỗi'], // 고블린 왕의 마지막 세 문제: 배고픈 왕이 먹을 것을 묻다가 사과한다 (용은 dragon.talk)
     replyChance: 0.35, // 이미 맞혀 본 회화 문장이 대답 고르기 문제로 바뀔 확률
     hearReveal: 1.4, // 듣기 문제: 이만큼(+ 음절마다 hearPerSyllable) 지나면 글자가 나타나고, 퀴즈 시간은 그때부터 줄어든다(초)
     hearPerSyllable: 0.2, // 실제 음성을 재 보니 한 음절 1.4초, 다섯 음절 2.1초쯤에 끝남

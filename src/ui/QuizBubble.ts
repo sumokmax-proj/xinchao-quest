@@ -38,12 +38,12 @@ export class QuizBubble {
 
   /**
    * 말풍선 머리띠 한 줄 (따로 띄우면 문제를 가림).
-   * phase: 지역 보스의 HP 단계 퀴즈, revive: 부활한 복습 단어, talk: 용의 마지막 대화
+   * phase: 지역 보스의 HP 단계 퀴즈, revive: 부활한 복습 단어, talk·king: 용·고블린 왕의 마지막 대화
    */
-  setHead(kind: 'phase' | 'revive' | 'talk' | null): void {
+  setHead(kind: 'phase' | 'revive' | 'talk' | 'king' | null): void {
     this.phaseHead.hidden = !kind;
     this.phaseHead.classList.toggle('revive', kind === 'revive');
-    if (kind) this.phaseHead.textContent = { phase: L('왕이 비틀거린다! 맞히면 큰 피해'), revive: L('부활한 단어! 맞히면 보너스'), talk: L('용이 말을 걸어온다') }[kind];
+    if (kind) this.phaseHead.textContent = { phase: L('왕이 비틀거린다! 맞히면 큰 피해'), revive: L('부활한 단어! 맞히면 보너스'), talk: L('용이 말을 걸어온다'), king: L('배고픈 왕이 말을 걸어온다') }[kind];
   }
 
   /** 처음 퀴즈를 만난 사람에게 ←/→ 답 버튼을 깜빡여 보여준다 */

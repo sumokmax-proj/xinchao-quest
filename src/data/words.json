@@ -1,7 +1,7 @@
 [
   {"vi": "xin chào", "ko": "안녕하세요", "topic": "인사"},
-  {"vi": "cảm ơn", "ko": "감사합니다", "topic": "인사"},
-  {"vi": "xin lỗi", "ko": "죄송합니다", "topic": "인사"},
+  {"vi": "cảm ơn", "ko": "감사합니다", "topic": "인사", "reply": ["Không có gì", "천만에요", "Xin lỗi"]},
+  {"vi": "xin lỗi", "ko": "죄송합니다", "topic": "인사", "reply": ["Không sao đâu", "괜찮아요", "Xin chào"]},
   {"vi": "tạm biệt", "ko": "잘 가요", "topic": "인사"},
   {"vi": "vâng", "ko": "네 (공손하게)", "topic": "인사"},
   {"vi": "không", "ko": "아니요", "topic": "인사"},

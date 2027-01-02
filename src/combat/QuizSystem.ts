@@ -107,6 +107,26 @@ const PARTICLES = koreanTalk.particles as [string, string][];
 export const particlePair = (q: Question): [string, string] | null =>
   (q.kind === 'blank' && PARTICLES.find((p) => p.every((x) => q.options.includes(x)))) || null;
 
+/**
+ * 처음 만난 말을 틀린 뒤 바로 다시 묻는 문제 (결정 #57): 같은 말을 거꾸로 묻는다
+ * (뜻을 골랐으면 이번엔 말을 고르기). 거꾸로 만들 수 없는 문제는 보기 순서만 섞는다.
+ */
+export function secondChance(q: Question, words: readonly Word[], rng: Rng): Question {
+  const wrong = q.options.find((o) => o !== q.answer)!;
+  const other = q.kind === 'normal' ? words.find((w) => (q.viToKo ? w.ko : w.vi) === wrong) : undefined;
+  if (!other) return { ...q, options: shuffle(rng, [...q.options]) as [string, string] };
+  const viToKo = !q.viToKo;
+  const [a, b] = shuffle(rng, viToKo ? [q.word.ko, other.ko] : [q.word.vi, other.vi]);
+  return {
+    ...q,
+    viToKo,
+    prompt: viToKo ? q.word.vi : q.word.ko,
+    kindLabel: q.word.read ? (viToKo ? L('어떻게 읽을까?') : L('어느 글자일까?')) : viToKo ? L('무슨 뜻?') : L('베트남어로?'),
+    options: [a, b],
+    answer: viToKo ? q.word.ko : q.word.vi,
+  };
+}
+
 /** 최근에 나온 단어를 뺀 목록. 다 빠지면 원래대로 */
 export function rested<W extends { vi: string }>(words: readonly W[], recent: readonly string[]): readonly W[] {
   const left = recent.length ? words.filter((w) => !recent.includes(w.vi)) : words;

@@ -53,7 +53,7 @@ export class QuizBubble {
 
   setQuestion(q: Question, remaining: number, isBoss: boolean): void {
     this.kind.textContent = isBoss && remaining > 1 ? L`${q.kindLabel} · ${remaining}문제 남음` : q.kindLabel;
-    this.root.classList.remove('result', 'good', 'bad');
+    this.root.classList.remove('result', 'good', 'bad', 'meet');
     this.text.textContent = q.prompt;
     this.root.classList.toggle('hear', q.kind === 'hear');
     this.root.classList.toggle('blank', q.kind === 'blank');
@@ -96,6 +96,14 @@ export class QuizBubble {
       if (opt === q.answer) this.btns[i].classList.add('right');
       else if (i === side) this.btns[i].classList.add('wrong');
     });
+  }
+
+  /** 처음 만난 말을 틀렸을 때: 문제 자리에 "말 = 뜻" */
+  showPair(word: string, meaning: string): void {
+    this.kind.textContent = L('처음 만난 말');
+    this.root.classList.remove('hear', 'blank');
+    this.root.classList.add('meet');
+    this.text.replaceChildren(Object.assign(document.createElement('b'), { textContent: word, lang: LEARN }), ` = ${meaning}`);
   }
 
   /** 말풍선을 고블린 머리(px) 위에 두되 화면 밖으로 나가지 않게, 꼬리는 고블린을 가리키게 */

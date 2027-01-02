@@ -3,7 +3,7 @@ import { course, LEARN, L } from './Lang';
 import koreanTalk from '../data/korean-talk.json';
 import { CONFIG, type EnemyKind } from '../config';
 import { decideBump, faceAngle } from '../combat/BumpAttack';
-import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, particlePair, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
+import { recallChoices, bossLine, paired, isCorrect, makeQuestion, makeToneQuestion, resolveQuiz, hearWait, lesson, toHearing, toReply, particlePair, secondChance, tonePair, updateWrongNote, type Question, type Word } from '../combat/QuizSystem';
 import { applyDamage, gainExp, recoverHp, rollDamage } from '../combat/rules';
 import { crossedPhase, phaseBonusHp } from '../combat/BossPhases';
 import { assignPackSlots } from '../entities/monsterBrain';
@@ -2323,8 +2323,9 @@ export class Game {
     const g = quiz.goblin;
     const ok = isCorrect(q, side);
     quiz.locked = true;
-    this.run.quiz++;
     this.bubble.markResult(q, side);
+    if (!ok && !this.save.dex[q.word.vi]) return this.meetWord(quiz, side);
+    this.run.quiz++;
     if (this.bonus.momentum > 0) this.momentum = nextMomentum(this.momentum, this.bonus.momentum, CONFIG.run.momentumMax, ok);
     const wasWrong = q.word.vi in this.save.wrong;
     this.save.wrong = updateWrongNote(this.save.wrong, q.word.vi, ok);
@@ -2429,6 +2430,32 @@ export class Game {
         this.endQuiz();
       });
     }
+  }
+
+  /**
+   * 처음 만난 말을 틀렸다 (결정 #57): 몰라서 손해 보지 않게 몬스터는 회복하지 않고 연속 정답·정답률도 그대로.
+   * 말과 뜻을 보여 준 뒤 바로 다시 묻는다. 두 번째부터는 보통 규칙.
+   */
+  private meetWord(quiz: NonNullable<Game['quiz']>, side: 0 | 1 | null): void {
+    const w = quiz.question.word;
+    this.save.wrong = updateWrongNote(this.save.wrong, w.vi, false); // 곧 다시 만나게
+    this.save.dex = recordAnswer(this.save.dex, w.vi, false, Date.now()).dex;
+    this.countReview(w.vi, false);
+    if (side !== null) {
+      this.save.answeredQuiz = true;
+      this.bubble.setTeach(false);
+    }
+    persist(this.save);
+    this.bubble.showPair(w.vi, w.ko);
+    sfx.bump();
+    speak(w.vi);
+    this.timers.after(hearWait(w.vi, CONFIG.quiz.meet), () => {
+      if (this.quiz !== quiz) return;
+      quiz.question = secondChance(quiz.question, WORDS, this.rng);
+      quiz.timeLeft = quiz.limit;
+      quiz.locked = false;
+      this.showQuestion();
+    });
   }
 
   /** 성조 문제를 틀리면: 헷갈린 두 말을 뜻과 함께 나란히 (퀴즈가 끝난 뒤 알림으로) */

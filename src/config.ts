@@ -579,6 +579,7 @@ export const CONFIG = {
     hearPerSyllable: 0.2, // 실제 음성을 재 보니 한 음절 1.4초, 다섯 음절 2.1초쯤에 끝남
     toneChance: 0.4, // 성조만 다른 짝이 있는 단어일 때 성조 구별 문제가 나올 확률
     reviewClearAt: 3, // 오답노트 점수가 이 값이 되면 오답노트에서 빠짐 (틀리면 1, 맞힐 때마다 +1)
+    meet: { hearReveal: 1.2, hearPerSyllable: 0.15 }, // 처음 만난 말을 틀렸을 때 "말 = 뜻"을 보여 주는 시간(초): 기본 + 음절마다. 그 뒤 바로 다시 묻는다
     nextQuestionDelay: 0.5, // 대장: 정답 후 다음 문제까지
     finishDelay: 0.35, // 정답 후 처치 연출까지
     recoverDelay: 0.5, // 오답 후 고블린이 회복하기까지

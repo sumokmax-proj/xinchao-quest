@@ -1,9 +1,10 @@
 // @ts-expect-error node 타입 패키지를 따로 깔지 않아서
 import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { toKorean, toKoreanWords } from '../src/core/CourseData';
+import { jamoWords, toKorean, toKoreanWords } from '../src/core/CourseData';
 import type { Word } from '../src/combat/QuizSystem';
 import bonuses from '../src/data/bonuses.json';
+import hangul from '../src/data/hangul.json';
 import materials from '../src/data/materials.json';
 import shop from '../src/data/shop.json';
 import stages from '../src/data/stages.json';
@@ -41,8 +42,9 @@ export function codeKeys(): { keys: Set<string>; bare: string[] } {
 export function dataKeys(): Set<string> {
   const keys = new Set<string>();
   const note = (k: string) => (keys.add(k), k);
-  for (const d of [stages, bonuses, materials, shop, story, village]) toKorean(d, note);
+  for (const d of [hangul.stage, stages, bonuses, materials, shop, story, village]) toKorean(d, note);
   toKoreanWords(words as Word[], note);
+  jamoWords(note);
   return keys;
 }
 

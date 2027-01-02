@@ -11,10 +11,10 @@ import { el } from './ui/dom';
 import { Hud } from './ui/Hud';
 import { isOverlayOpen, showError } from './ui/Overlays';
 import { loadProps } from './render/props';
-import { bindWho } from './ui/WhoView';
+import { bindWho, drawHangulTable } from './ui/WhoView';
 import { bindMove } from './ui/MoveView';
-import { words } from './core/CourseData';
-import { localizePage } from './core/Lang';
+import { hangulTable, words } from './core/CourseData';
+import { course, localizePage } from './core/Lang';
 import { startPwa } from './pwa';
 import type * as THREE from 'three';
 
@@ -80,6 +80,14 @@ async function boot(): Promise<void> {
     item: (slot) => game.eat(slot),
     blocked: isOverlayOpen,
     answering: () => game.answering,
+  });
+  drawHangulTable(hangulTable);
+  // 한글을 익힌 뒤에는 설정에서 표를 끌 수 있다 (자음·모음 스테이지도 함께 사라짐)
+  el('btnJamo').hidden = course !== 'ko';
+  el('btnJamo').innerHTML = L`한글 표 <b>${hangulTable ? L('켬') : L('끔')}</b>`;
+  el('btnJamo').addEventListener('click', () => {
+    game.setHangul(!!hangulTable);
+    location.reload();
   });
   bindWho(() => game.settings, (reads) => game.setHangul(reads));
   el('btnStart').addEventListener('click', () => game.start());

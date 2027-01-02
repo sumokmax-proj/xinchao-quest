@@ -18,6 +18,8 @@ export interface StageData {
   /** 적 공격 피해 배율 (1 = 기본) */
   damage: number;
   waves: WaveData[];
+  /** 맵을 좌우로 뒤집어 쓴다 */
+  mirror?: boolean;
   /** 보스 스테이지 (배경음) */
   boss?: boolean;
   /** 오답노트 단어가 나올 확률 (없으면 quiz.reviewChance) */
@@ -93,6 +95,10 @@ export function stageWords<W extends TopicWord>(words: readonly W[], stages: rea
   const older = words.filter((w) => w.topic !== undefined && olderTopics.has(w.topic) && !st.topics.includes(w.topic));
   return st.topics.length ? { main, older } : { main: older, older: [] };
 }
+
+/** 웨이브에 주제가 정해져 있으면 그 주제만 (자음·모음 스테이지: 모음 → 자음 → 글자 순서로) */
+export const waveWords = <W extends TopicWord>(pools: { main: W[]; older: W[] }, topics: readonly string[] | undefined): { main: W[]; older: W[] } =>
+  topics ? { main: pools.main.filter((w) => w.topic !== undefined && topics.includes(w.topic)), older: [] } : pools;
 
 /** 이번 문제를 어느 묶음에서 낼지: olderChance 확률로 앞 스테이지 단어까지 섞은 묶음 */
 export function pickPool<W>(pools: { main: W[]; older: W[] }, rng: Rng, olderChance: number): W[] {

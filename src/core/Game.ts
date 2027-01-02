@@ -75,9 +75,11 @@ import { activeNpcs, answerLines, builtSet, newlyBuilt, rebuiltSentence, pickVil
 import { pierceHp, styleOf, weaponFeel } from '../combat/Weapon';
 import { bagSize, buy, equip, gearEffects, guardedDamage, suggestPurchase, takeFromBag, type GearEffects, type ShopItem } from './Shop';
 import { BADGES, badgesFor, ghostWords, hardStage, recordBadges, type BadgeId } from './Replay';
-import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, type StageData } from './Stages';
+import { finaleText, isUnlocked, lastUnlocked, pickPool, recordClear, starsFor, scaleEnemy, waveHp, stageWords, waveWords, type StageData } from './Stages';
 
 const STAGES = stagesData as StageData[];
+/** 자음·모음 스테이지를 뺀 원래 순서 ("2스테이지를 깬 뒤부터" 같은 조건용) */
+const CORE = STAGES.filter((s) => s.id !== 'hangul');
 const WORDS = wordsData as Word[];
 const SHOP = shopData as ShopItem[];
 const MATERIALS = materialsData as Material[];
@@ -316,7 +318,7 @@ export class Game {
   private twistData: StageData | null = null;
 
   private get mirrored(): boolean {
-    return !!this.hardData || this.twistData?.twist === 'mirror';
+    return (!!this.hardData || this.twistData?.twist === 'mirror') !== !!this.stage.mirror;
   }
 
   /** 오늘 바뀌는 스테이지 (깬 것 중에서) */
@@ -760,7 +762,7 @@ export class Game {
 
   /** 오늘의 심부름 (2스테이지를 깬 뒤부터). 없으면 null */
   private errandNow(): Errand | null {
-    if (!this.save.stages[STAGES[1].id]?.clears) return null;
+    if (!this.save.stages[CORE[1].id]?.clears) return null;
     const now = errandOf(VILLAGE.errands, this.save.errand, dayKey(new Date()), this.npcs.map((n) => n.npc.id), (id) => !!this.save.stages[id]?.clears);
     if (!now) return null;
     this.save.errand = now.state;
@@ -835,7 +837,7 @@ export class Game {
 
   /** 오늘 도울 수 있나: 숫자를 배웠고(3스테이지), 카페가 있고, 마을 바닥을 쓰는 심부름 중이 아닐 때 */
   private cafeReady(): boolean {
-    return !this.cafe && !!this.save.stages[STAGES[2].id]?.clears && this.save.cafe !== dayKey(new Date()) && !this.phrase && this.npcs.some((n) => n.npc.id === VILLAGE.cafe.host);
+    return !this.cafe && !!this.save.stages[CORE[2].id]?.clears && this.save.cafe !== dayKey(new Date()) && !this.phrase && this.npcs.some((n) => n.npc.id === VILLAGE.cafe.host);
   }
 
   private closeCafe(): void {
@@ -2188,7 +2190,7 @@ export class Game {
 
   private pickQuestion(g: Goblin | null, phase: boolean): Question {
     const st = this.stage;
-    let pool = pickPool(this.pools, this.rng, CONFIG.quiz.olderChance);
+    let pool = pickPool(waveWords(this.pools, this.huntData ? undefined : this.runWaves[this.flow.index]?.topics), this.rng, CONFIG.quiz.olderChance);
     // 복습 스테이지(용): 지금까지 틀린 단어를 모두 섞는다
     if (st.review) pool = [...pool, ...WORDS.filter((w) => w.vi in this.save.wrong && !pool.includes(w))];
     const ghost = g && this.ghostOf.get(g);

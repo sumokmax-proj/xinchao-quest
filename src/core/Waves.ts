@@ -7,6 +7,8 @@ export interface WaveData extends FlowWave {
   enemies: EnemyKind[];
   /** 사냥터: 이 웨이브의 마당 맵 */
   map?: string;
+  /** 이 웨이브에서 낼 단어 주제 (없으면 스테이지 전체) */
+  topics?: string[];
   /** 첫 몬스터가 정예로 나온다 (단단하고 보상이 큼) */
   elite?: boolean;
 }

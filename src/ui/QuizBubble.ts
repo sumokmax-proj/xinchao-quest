@@ -65,6 +65,7 @@ export class QuizBubble {
       this.text.append(line);
     }
     this.root.classList.toggle('tone', q.kind === 'tone');
+    this.root.classList.toggle('read', !!q.word.read);
     this.root.classList.toggle('reply', q.kind === 'reply');
     this.text.lang = q.viToKo || q.kind === 'reply' ? 'vi' : 'ko';
     q.options.forEach((opt, i) => {

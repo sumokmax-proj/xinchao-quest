@@ -516,3 +516,11 @@ body.quizzing #quizLayer{z-index:6}
 .whobtn svg,.face svg{display:block;width:100%}
 .hangul{margin:0;text-align:center;font-size:72px;font-weight:800;color:var(--ink);line-height:1.1}
 [data-course='ko'] #startOv .sub{display:none} /* 제목과 같은 글이라서 */
+.jamo{position:absolute;z-index:5;left:3px;bottom:calc(6px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:3px;border-radius:8px;background:rgba(14,28,24,.82);pointer-events:none}
+.jamo[hidden]{display:none}
+.jamo ul{margin:0;padding:0;list-style:none}
+.jamo li{display:flex;gap:1px;align-items:baseline;font-size:9px;line-height:14px;color:var(--gold);white-space:nowrap}
+.jamo b{font-size:12px;color:var(--ink);width:12px}
+@media (min-width:360px){.jamo{left:6px;gap:6px;padding:5px 6px}.jamo li{font-size:12px;line-height:16px}.jamo b{font-size:14px;width:14px}}
+#game:has(#jamo:not([hidden])) .hint{bottom:calc(256px + env(safe-area-inset-bottom))}
+#quiz.read .qa button{font-size:24px} /* 낱글자는 획이 가늘어 크게 */

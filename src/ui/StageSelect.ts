@@ -32,7 +32,7 @@ export class StageSelect {
       b.disabled = !unlocked;
       const num = document.createElement('span');
       num.className = 'num';
-      num.textContent = unlocked ? String(i + 1) : '';
+      num.textContent = !unlocked ? '' : st.id === 'hangul' ? 'ㄱ' : String(i + (stages[0].id === 'hangul' ? 0 : 1));
       const body = document.createElement('span');
       body.className = 'body';
       const name = document.createElement('b');

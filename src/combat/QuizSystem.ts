@@ -13,6 +13,8 @@ export interface Word {
   blank?: string[];
   /** 대답 고르기 문제: [알맞은 대답, 그 뜻, 엉뚱한 대답]. 이 말을 들었을 때 할 말 */
   reply?: string[];
+  /** 한글 읽기: 뜻이 아니라 소리(알파벳)를 묻는다 */
+  read?: boolean;
   status?: string; // "check": Claude 1차 검수에서 자신이 없어 사람 확인이 필요한 것 (note에 이유)
 }
 
@@ -141,7 +143,7 @@ export function makeQuestion(
     kind: 'normal',
     viToKo,
     prompt: viToKo ? word.vi : word.ko,
-    kindLabel: viToKo ? L('무슨 뜻?') : L('베트남어로?'),
+    kindLabel: word.read ? (viToKo ? L('어떻게 읽을까?') : L('어느 글자일까?')) : viToKo ? L('무슨 뜻?') : L('베트남어로?'),
     options: [a, b],
     answer: viToKo ? word.ko : word.vi,
   };

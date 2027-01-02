@@ -1,5 +1,6 @@
 import bonusesJson from '../data/bonuses.json';
 import fixes from '../data/korean-fixes.json';
+import hangulJson from '../data/hangul.json';
 import materialsJson from '../data/materials.json';
 import shopJson from '../data/shop.json';
 import stagesJson from '../data/stages.json';
@@ -8,6 +9,7 @@ import villageJson from '../data/village.json';
 import wordsJson from '../data/words.json';
 import type { Word } from '../combat/QuizSystem';
 import { course, L } from './Lang';
+import { loadSave } from './Save';
 
 /**
  * 배우는 말에 맞춘 데이터 (결정 #54). 데이터 파일은 하나이고, 한국어 배우기에서는 읽어 올 때 방향을 바꾼다.
@@ -51,10 +53,16 @@ export function toKoreanWords<W extends { vi: string; ko: string; pair?: string;
 
 const pick = <T>(data: T): T => (course === 'ko' ? toKorean(data, L) : data);
 
-export const stages = pick(stagesJson);
+/** 한글을 못 읽는 베트남인 캐릭터: 맨 앞에 자음·모음 스테이지, 화면 구석에 한글 표 (결정 #54). 답을 바꾸면 페이지를 새로 연다 */
+const beginner = course === 'ko' && loadSave().readsHangul === false;
+export const hangulTable: string[][][] | null = beginner ? hangulJson.table : null;
+/** 자음·모음 단어. vi = 한글, ko = 알파벳. 뜻이 아니라 읽는 법을 묻는다(read) */
+export const jamoWords = (tr: (ko: string) => string): Word[] => hangulJson.words.map((w) => ({ ...w, topic: tr(w.topic), read: true }));
+
+export const stages = beginner ? [toKorean(hangulJson.stage, L), ...pick(stagesJson)] : pick(stagesJson);
 export const bonuses = pick(bonusesJson);
 export const materials = pick(materialsJson);
 export const shop = pick(shopJson);
 export const story = pick(storyJson);
 export const village = pick(villageJson);
-export const words = course === 'ko' ? toKoreanWords(wordsJson as Word[], L) : (wordsJson as Word[]);
+export const words: Word[] = course === 'ko' ? [...(beginner ? jamoWords(L) : []), ...toKoreanWords(wordsJson as Word[], L)] : (wordsJson as Word[]);

@@ -55,8 +55,10 @@ const GALLERY = args.includes('--gallery');
 const REVIEW = Number(opt('review', 0));
 const NO_SHOP = args.includes('--no-shop');
 const GOLDEN = args.includes('--golden');
+/** --course ko: 베트남인 캐릭터(한글 읽음), ko0: 한글을 못 읽음 (맨 앞에 자음·모음 스테이지) */
+const COURSE = opt('course', 'vi');
 const WORDS = JSON.parse(readFileSync('src/data/words.json', 'utf8'));
-const STAGES = JSON.parse(readFileSync('src/data/stages.json', 'utf8'));
+const STAGES = [...(COURSE === 'ko0' ? [JSON.parse(readFileSync('src/data/hangul.json', 'utf8')).stage] : []), ...JSON.parse(readFileSync('src/data/stages.json', 'utf8'))];
 /** --stage로 건너뛸 때 시작 레벨 추정 (캠페인 점검 결과로 맞춤) */
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -514,13 +516,16 @@ async function playOnce(context, url, run) {
     const stages = Object.fromEntries(STAGES.slice(0, START_STAGE - (HARD ? 0 : 1)).map((st) => [st.id, { clears: 1, best: 0 }]));
     const review = Object.fromEntries(WORDS.slice(0, REVIEW).map((w) => [w.vi, { step: 0, due: '2000-01-01' }]));
     await page.evaluate(
-      ({ level, stages, skip, review, kit }) => {
+      ({ level, stages, skip, review, kit, course }) => {
         try {
           localStorage.clear();
-          if (skip) localStorage.setItem('xinchao-3d-v1', JSON.stringify({ answeredQuiz: true, stages, review, ...kit, profile: { level, exp: 0, gold: 0, runs: 1 } }));
+          if (course !== 'vi') localStorage.setItem('xinchao-course', 'ko');
+          const hangul = { readsHangul: course !== 'ko0' };
+          if (course !== 'vi' && !skip) localStorage.setItem('xinchao-3d-ko1', JSON.stringify(hangul));
+          if (skip) localStorage.setItem(course === 'vi' ? 'xinchao-3d-v1' : 'xinchao-3d-ko1', JSON.stringify({ ...hangul, answeredQuiz: true, stages, review, ...kit, profile: { level, exp: 0, gold: 0, runs: 1 } }));
         } catch {}
       },
-      { level, stages, skip: START_STAGE > 1, review, kit },
+      { level, stages, skip: START_STAGE > 1, review, kit, course: COURSE },
     );
     await page.reload();
     await page.waitForFunction(() => window.__game !== undefined, null, { timeout: 30000 });
@@ -615,7 +620,7 @@ async function playOnce(context, url, run) {
     const fin = await snap(page);
     if (HUMAN) await page.waitForTimeout(3000); // 결과 화면을 본다
     const bigText = await page.textContent('#btnRetry');
-    if (row.result === 'win' && !bigText.includes('마을') && fin.player.hp / fin.player.maxHp >= CONTINUE_HP) {
+    if (row.result === 'win' && !/마을|[Ll]àng/.test(bigText) && fin.player.hp / fin.player.maxHp >= CONTINUE_HP) {
       await page.click('#btnRetry');
       await page.waitForTimeout(1200);
       continue;
